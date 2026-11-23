@@ -4,6 +4,8 @@ use super::*;
 
 pub struct App {
     pub(crate) model: Model,
+    /// Phone: the zoom factor when the current pinch began
+    pub(crate) pinch_base: Option<f32>,
     /// The shared-XDG theme host for chrome and shell-following reading palettes.
     pub themes: ThemeIntegration,
     pub(crate) window_width: f32,

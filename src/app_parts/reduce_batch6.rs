@@ -36,6 +36,78 @@ impl App {
         Task::none()
     }
 
+    /// Phone: a pinch zooms relative to the factor it began at (steps under 3 % are skipped:
+    /// every change re-renders the visible pages); the page realigns when the fingers lift
+    pub(crate) fn batch6_pinch(
+        &mut self,
+        event: enzui_iced_widgets::pinch::PinchEvent,
+    ) -> Task<Msg> {
+        use enzui_iced_widgets::pinch::PinchEvent;
+        if !self.model.page_view_controls_supported() {
+            return Task::none();
+        }
+        match event {
+            PinchEvent::Start => {
+                self.leave_page_fit();
+                self.pinch_base = Some(self.model.zoom.factor());
+            }
+            PinchEvent::Change { scale, .. } => {
+                if let Some(base) = self.pinch_base {
+                    let now = self.model.zoom.factor();
+                    let next = base * scale;
+                    if (next - now).abs() > now * 0.03 {
+                        self.model.zoom.set(next);
+                    }
+                }
+            }
+            PinchEvent::End => {
+                if self.pinch_base.take().is_some() {
+                    return self.realign_current_page();
+                }
+            }
+        }
+        Task::none()
+    }
+
+    /// Phone Back: the top thing closes first (file chooser, menus, dialog, overlay, sidebar
+    /// drawer), then a document goes back to the library; on the library nothing redraws and
+    /// the compositor leaves the app
+    pub(crate) fn phone_back(&mut self) -> Task<Msg> {
+        if self.picker.fallback_is_open() {
+            self.picker
+                .cancel(enzui_iced_widgets::file_chooser::CancelReason::Application);
+            return Task::none();
+        }
+        if self.model.context_menu.take().is_some() {
+            return Task::none();
+        }
+        if self.model.toolbar_overflow_open {
+            return self.update(Msg::CloseToolbarOverflow);
+        }
+        if self.model.reading_theme_menu_open {
+            return self.update(Msg::CloseReadingThemeMenu);
+        }
+        if let Some(key) = self.model.dialogs.topmost().cloned() {
+            return self
+                .model
+                .dialogs
+                .dismiss(&key, enzui_iced_core::modal::DismissCause::Escape)
+                .1;
+        }
+        if self.model.overlay.is_some() {
+            return self.update(Msg::CloseOverlay);
+        }
+        let before = self.model.nav;
+        self.model.nav.dismiss_overlay();
+        if self.model.nav != before {
+            return Task::none();
+        }
+        if self.model.screen == crate::model::Screen::Reading {
+            return self.update(Msg::GoLibrary);
+        }
+        Task::none()
+    }
+
     fn leave_page_fit(&mut self) {
         if self.model.zoom.mode() != crate::viewport::ZoomMode::FitPage {
             return;

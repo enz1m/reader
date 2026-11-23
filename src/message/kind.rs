@@ -142,6 +142,8 @@ impl enzui_iced_core::crash_report::MessageKind for Msg {
             Self::ZoomOut => "ZoomOut",
             Self::ZoomFitWidth => "ZoomFitWidth",
             Self::ZoomFitPage => "ZoomFitPage",
+            Self::Pinch(..) => "Pinch",
+            Self::PhoneBack => "PhoneBack",
             Self::RotateClockwise => "RotateClockwise",
             Self::ToggleSpread => "ToggleSpread",
             Self::TogglePageViewMode => "TogglePageViewMode",

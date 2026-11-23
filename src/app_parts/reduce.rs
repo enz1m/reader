@@ -568,6 +568,8 @@ impl App {
             Msg::ZoomOut => self.batch6_zoom_out(),
             Msg::ZoomFitWidth => self.batch6_zoom_fit_width(),
             Msg::ZoomFitPage => self.batch6_zoom_fit_page(),
+            Msg::Pinch(event) => self.batch6_pinch(event),
+            Msg::PhoneBack => self.phone_back(),
             Msg::RotateClockwise => self.batch6_rotate_clockwise(),
             Msg::ToggleSpread => self.batch6_toggle_spread(),
             Msg::TogglePageViewMode => self.toggle_page_view_mode(),

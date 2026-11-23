@@ -78,7 +78,8 @@ pub fn view<'a>(
 
     let filter = enz_search_field(&model.library_query, Msg::LibraryQueryChanged)
         .placeholder(LIBRARY_FILTER_LABEL)
-        .focus_on_mount(true)
+        // a phone: a field focused on arrival would raise the on-screen keyboard over the library
+        .focus_on_mount(!enzui_iced_widgets::phone::is_phone())
         .id("reader-library-filter");
 
     let mut content = column![header, filter]

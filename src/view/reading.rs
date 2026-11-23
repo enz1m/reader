@@ -49,10 +49,17 @@ pub fn view<'a>(
             let pages = enzui_iced_widgets::responsive::enz_responsive(move |size| {
                 pages_view(model, theme, size.width, window_height)
             });
-            iced::widget::keyed_column([(model.document_load_attempt, pages.into())])
-                .width(Length::Fill)
-                .height(Length::Fill)
-                .into()
+            let column: Element<'a, Msg> =
+                iced::widget::keyed_column([(model.document_load_attempt, pages.into())])
+                    .width(Length::Fill)
+                    .height(Length::Fill)
+                    .into();
+            // a phone: two fingers zoom the pages
+            if enzui_iced_widgets::phone::is_phone() {
+                enzui_iced_widgets::pinch::enz_pinch_area(column, Msg::Pinch)
+            } else {
+                column
+            }
         }
     }
 }

@@ -45,6 +45,7 @@ impl App {
             // 0 = not yet reported; `pagination_metrics` falls back to the opening size.
             window_height: 0.0,
             persist_enabled: true,
+            pinch_base: None,
             xdg_resolver,
             app_data_resolver,
             annotations_root,

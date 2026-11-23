@@ -564,6 +564,10 @@ pub enum Msg {
     /// `Fit width`: back to the identity factor and to `FitWidth` mode.
     ZoomFitWidth,
     ZoomFitPage,
+    /// Phone: a two-finger pinch on the pages zooms them
+    Pinch(enzui_iced_widgets::pinch::PinchEvent),
+    /// Phone: the system Back (Alt+Left from the compositor)
+    PhoneBack,
     /// `Rotate` / `Rotate Clockwise`: turns the whole reading surface a quarter turn
     /// clockwise.
     RotateClockwise,

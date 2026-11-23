@@ -10,6 +10,13 @@ pub fn classify_event(event: &iced::Event) -> Option<Msg> {
 /// Map events while respecting widget capture; uncaptured document keys still require reducer
 /// focus checks.
 pub fn classify_event_in(event: &iced::Event, status: iced::event::Status) -> Option<Msg> {
+    // phone Back, whatever widget took the key
+    if let iced::Event::Keyboard(iced::keyboard::Event::KeyPressed { key, modifiers, .. }) = event
+        && enzui_iced_widgets::phone::is_phone()
+        && enzui_iced_widgets::phone::is_back_key(key, *modifiers)
+    {
+        return Some(Msg::PhoneBack);
+    }
     if let Some(traversal) = enzui_iced_core::focus::traversal_from_event(event, status) {
         return Some(match traversal {
             Traversal::Next => Msg::FocusNext,

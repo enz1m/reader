@@ -56,6 +56,7 @@ impl App {
             window_width: 0.0,
             window_height: 0.0,
             persist_enabled: false,
+            pinch_base: None,
             xdg_resolver: XdgResolver::default(),
             app_data_resolver: AppDataResolver::default(),
             // The test thread's annotation root, carried to the blocking owner's workers.
