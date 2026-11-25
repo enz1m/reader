@@ -46,6 +46,8 @@ impl App {
             window_height: 0.0,
             persist_enabled: true,
             pinch_base: None,
+            pinch_anchor: None,
+            pages_scroll_x: 0.0,
             xdg_resolver,
             app_data_resolver,
             annotations_root,

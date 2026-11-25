@@ -171,6 +171,8 @@ pub enum Msg {
     PagesScrolled {
         generation: u64,
         offset: f32,
+        /// Horizontal offset (a zoomed page wider than the view)
+        offset_x: f32,
         viewport_height: f32,
         viewport_width: f32,
     },

@@ -497,6 +497,7 @@ fn pages_view<'a>(
             .on_scroll(move |viewport| Msg::PagesScrolled {
                 generation,
                 offset: viewport.absolute_offset().y,
+                offset_x: viewport.absolute_offset().x,
                 viewport_height: viewport.bounds().height,
                 viewport_width: viewport.bounds().width,
             })

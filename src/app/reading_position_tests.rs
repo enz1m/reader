@@ -155,6 +155,7 @@ fn pdf_and_epub_restore_the_persisted_reading_position() {
         drop(app.update(Msg::PagesScrolled {
             generation,
             offset: target,
+            offset_x: 0.0,
             viewport_height: 500.0,
             viewport_width: 0.0,
         }));
@@ -329,6 +330,7 @@ fn changed_documents_and_user_navigation_supersede_saved_anchors() {
         drop(app.update(Msg::PagesScrolled {
             generation: restore_generation,
             offset: 10.0,
+            offset_x: 0.0,
             viewport_height: 100.0,
             viewport_width: 0.0,
         }));
@@ -344,6 +346,7 @@ fn changed_documents_and_user_navigation_supersede_saved_anchors() {
         drop(app.update(Msg::PagesScrolled {
             generation: restore_generation,
             offset: stale_target,
+            offset_x: 0.0,
             viewport_height: 100.0,
             viewport_width: 2048.0,
         }));

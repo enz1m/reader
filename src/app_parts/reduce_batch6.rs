@@ -37,7 +37,8 @@ impl App {
     }
 
     /// Phone: a pinch zooms relative to the factor it began at (steps under 3 % are skipped:
-    /// every change re-renders the visible pages); the page realigns when the fingers lift
+    /// every change re-renders the visible pages); when the fingers lift, what was between them
+    /// is scrolled back between them (it used to jump to the top of the page)
     pub(crate) fn batch6_pinch(
         &mut self,
         event: enzui_iced_widgets::pinch::PinchEvent,
@@ -50,8 +51,13 @@ impl App {
             PinchEvent::Start => {
                 self.leave_page_fit();
                 self.pinch_base = Some(self.model.zoom.factor());
+                self.pinch_anchor = Some(((self.pages_scroll_x, self.model.pages_scroll_offset), None));
             }
-            PinchEvent::Change { scale, .. } => {
+            PinchEvent::Change { scale, center } => {
+                if let Some((start, None)) = self.pinch_anchor {
+                    let y = (center.y - crate::view::widgets::TITLEBAR_HEIGHT).max(0.0);
+                    self.pinch_anchor = Some((start, Some((center.x, y))));
+                }
                 if let Some(base) = self.pinch_base {
                     let now = self.model.zoom.factor();
                     let next = base * scale;
@@ -61,8 +67,24 @@ impl App {
                 }
             }
             PinchEvent::End => {
-                if self.pinch_base.take().is_some() {
-                    return self.realign_current_page();
+                let anchor = self.pinch_anchor.take();
+                if let Some(base) = self.pinch_base.take() {
+                    return match anchor {
+                        Some(((sx, sy), Some((x, y)))) if base > 0.0 => {
+                            // page sizes scale with the zoom, so the document point under the
+                            // fingers moves by the same factor (sideways too, once wider than the view)
+                            let k = self.model.zoom.factor() / base;
+                            self.model.pages_scroll_offset = ((sy + y) * k - y).max(0.0);
+                            let new_x = ((sx + x) * k - x).max(0.0);
+                            self.pages_scroll_x = new_x;
+                            iced::widget::operation::scroll_to(
+                                crate::view::reading::pages_scroll_id(),
+                                iced::widget::scrollable::AbsoluteOffset { x: new_x, y: self.model.pages_scroll_offset },
+                                iced::advanced::widget::operation::Animation::Instant,
+                            )
+                        }
+                        _ => self.realign_current_page(),
+                    };
                 }
             }
         }

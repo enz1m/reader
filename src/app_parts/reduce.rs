@@ -231,9 +231,13 @@ impl App {
             Msg::PagesScrolled {
                 generation,
                 offset,
+                offset_x,
                 viewport_height,
                 viewport_width,
-            } => self.batch1_pages_scrolled(generation, offset, viewport_height, viewport_width),
+            } => {
+                self.pages_scroll_x = offset_x;
+                self.batch1_pages_scrolled(generation, offset, viewport_height, viewport_width)
+            }
             Msg::PagesRasterised {
                 generation,
                 requested,

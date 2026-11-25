@@ -6,6 +6,10 @@ pub struct App {
     pub(crate) model: Model,
     /// Phone: the zoom factor when the current pinch began
     pub(crate) pinch_base: Option<f32>,
+    /// The pages' scroll offset (x, y) as a pinch began, and where the fingers met (in the view)
+    pub(crate) pinch_anchor: Option<((f32, f32), Option<(f32, f32)>)>,
+    /// The pages' horizontal scroll offset (a zoomed page wider than the view)
+    pub(crate) pages_scroll_x: f32,
     /// The shared-XDG theme host for chrome and shell-following reading palettes.
     pub themes: ThemeIntegration,
     pub(crate) window_width: f32,
