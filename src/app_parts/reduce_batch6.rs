@@ -109,6 +109,10 @@ impl App {
         if self.model.reading_theme_menu_open {
             return self.update(Msg::CloseReadingThemeMenu);
         }
+        // a footnote popup closes before anything under it
+        if self.model.active_footnote.is_some() {
+            return self.update(Msg::DismissFootnote);
+        }
         if let Some(key) = self.model.dialogs.topmost().cloned() {
             return self
                 .model
@@ -119,10 +123,37 @@ impl App {
         if self.model.overlay.is_some() {
             return self.update(Msg::CloseOverlay);
         }
+        // in the Annotations drawer, an inline note edit is cancelled and the annotation tools
+        // fold before the drawer closes
+        if self.model.nav.overlay_open
+            && self.model.sidebar_tab == crate::model::SidebarTab::Annotations
+        {
+            if self.model.editing_annotation.is_some() {
+                return self.update(Msg::CancelEditAnnotation);
+            }
+            if self.model.annotation_tools_expanded {
+                return self.update(Msg::ToggleAnnotationTools(false));
+            }
+        }
         let before = self.model.nav;
         self.model.nav.dismiss_overlay();
         if self.model.nav != before {
             return Task::none();
+        }
+        // on the page: the page-number entry, then a selection's actions and the selection
+        // itself are dropped before going back to the library
+        if self.model.page_entry.is_some() {
+            self.model.page_entry = None;
+            return Task::none();
+        }
+        if self.model.pdf_selection_actions {
+            return self.update(Msg::DismissPdfSelectionActions);
+        }
+        if self.model.pdf_selection.is_some() {
+            return self.update(Msg::ClearPdfSelection);
+        }
+        if self.model.active_selection.is_some() {
+            return self.update(Msg::DismissSelectionActions);
         }
         if self.model.screen == crate::model::Screen::Reading {
             return self.update(Msg::GoLibrary);
