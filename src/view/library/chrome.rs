@@ -54,6 +54,12 @@ pub fn view<'a>(
         .size(TextSize::Title3)
         .tone(TextTone::Default)
         .heading(HeadingLevel::Page);
+    // a phone's root page: the large title the other apps' root pages have
+    let title = if enzui_iced_widgets::phone::is_phone() {
+        title.size_px(30.0).weight(iced::font::Weight::Bold)
+    } else {
+        title
+    };
     let subtitle = enz_text(count_label(books.len(), model.library.len()))
         .size(TextSize::Caption)
         .tone(TextTone::Muted);
