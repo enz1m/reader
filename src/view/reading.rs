@@ -41,6 +41,17 @@ pub fn view<'a>(
     window_height: f32,
 ) -> Element<'a, Msg> {
     match model.format {
+        // a phone turns a paginated book's pages with a sideways swipe, as e-readers do
+        Format::Epub
+            if enzui_iced_widgets::phone::is_phone()
+                && model.epub_view_mode == crate::model::EpubViewMode::Paginated =>
+        {
+            enzui_iced_widgets::phone::enz_swipe_pages(
+                epub_view(model, theme, window_width),
+                Some(Msg::PrevPage),
+                Some(Msg::NextPage),
+            )
+        }
         Format::Epub => epub_view(model, theme, window_width),
         // The rendered-page column realises only the reachable band, so it needs the height.
         Format::Pdf | Format::Cbz => {
