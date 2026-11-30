@@ -31,7 +31,17 @@ pub fn view<'a>(
         return container(
             enz_status_page("Your library is empty")
                 .icon("book-open")
-                .description("Open a PDF, EPUB or CBZ from the titlebar to add it here."),
+                .description(if enzui_iced_widgets::phone::is_phone() {
+                    "Open a PDF, EPUB or CBZ to add it here."
+                } else {
+                    "Open a PDF, EPUB or CBZ from the titlebar to add it here."
+                })
+                // a phone's empty library offers the file chooser itself (otherwise the titlebar's
+                // small folder icon is the only way in)
+                .primary_action(
+                    enzui_iced_core::action::Action::new("reader.open-empty", Msg::OpenDialog)
+                        .with_label("Open File"),
+                ),
         )
         .center_x(Length::Fill)
         .center_y(Length::Fill)
