@@ -2,7 +2,7 @@
   "app-id": "io.github.enzui.Reader",
   "branch": "stable",
   "runtime": "org.freedesktop.Platform",
-  "runtime-version": "26.08",
+  "runtime-version": "25.08",
   "sdk": "org.freedesktop.Sdk",
   "sdk-extensions": [
     "org.freedesktop.Sdk.Extension.rust-stable"
@@ -80,8 +80,8 @@
         },
         {
           "type": "archive",
-          "url": "https://github.com/enz1m/reader/releases/download/v0.1.4/reader-cargo-vendor-0.1.4.tar.xz",
-          "sha256": "5c90bef8d61465250ce9aabb9839a9fb9d48073f7ae173b855288987e201121f",
+          "url": "https://github.com/enz1m/reader/releases/download/v0.1.5/reader-cargo-vendor-0.1.5.tar.xz",
+          "sha256": "f09bfee0b4a8682726ce6b3fd957cb1f8f3d6897d49ef966c81d60f7c3801dee",
           "strip-components": 1
         },
         {
