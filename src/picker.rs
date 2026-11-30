@@ -185,12 +185,13 @@ impl Picker {
         }
     }
 
-    /// Whether a request is in flight. The completion subscription is gated on
-    /// this, so an app with no chooser open holds no portal wake source.
+    /// The in-app (phone) chooser is on screen
     pub fn fallback_is_open(&self) -> bool {
         self.session.is_fallback_open()
     }
 
+    /// Whether a request is in flight. The completion subscription is gated on
+    /// this, so an app with no chooser open holds no portal wake source.
     pub fn is_pending(&self) -> bool {
         self.session.is_pending()
     }
