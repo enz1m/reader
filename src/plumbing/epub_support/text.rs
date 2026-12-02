@@ -123,47 +123,39 @@ pub fn locate_footnote_refs(
         }
         // Short numeric labels prefer word-attached positions ("reference1") over
         // standalone ones ("Chapter 1"), avoiding heading and prose digits.
+        let is_short_numeric = label_len <= 3 && label.bytes().all(|byte| byte.is_ascii_digit());
         let label_lower = label.to_lowercase();
-        let label_lower_chars: Vec<char> = label_lower.chars().collect();
-        let is_short_numeric = label_len <= 3 && label.chars().all(|c| c.is_ascii_digit());
-
-        // Collect ALL candidate positions.
-        let mut candidates: Vec<usize> = Vec::new();
-        let mut search_from = 0usize;
-        while search_from + label_len <= chars.len() {
-            let candidate: String = chars[search_from..search_from + label_len]
-                .iter()
-                .collect::<String>()
-                .to_lowercase();
-            let candidate_chars: Vec<char> = candidate.chars().collect();
-            if candidate_chars == label_lower_chars && !used_positions[search_from] {
-                // For short numeric labels, skip if the digit is part of
-                // a larger number (preceded or followed by another digit).
-                if is_short_numeric {
-                    let prev_digit = search_from > 0 && chars[search_from - 1].is_ascii_digit();
-                    let next_digit = search_from + label_len < chars.len()
-                        && chars[search_from + label_len].is_ascii_digit();
-                    if prev_digit || next_digit {
-                        search_from += 1;
-                        continue;
-                    }
-                }
-                candidates.push(search_from);
+        let mut best = None;
+        for (pos, window) in chars.windows(label_len).enumerate() {
+            if used_positions[pos] {
+                continue;
             }
-            search_from += 1;
-        }
+            if !is_short_numeric {
+                if window.iter().collect::<String>().to_lowercase() == label_lower {
+                    best = Some(pos);
+                    break;
+                }
+                continue;
+            }
+            if window != label_chars {
+                continue;
+            }
 
-        // For short numeric labels, prefer word-attached positions
-        // (preceded by an alphanumeric letter) over standalone ones.
-        let best = if is_short_numeric && candidates.len() > 1 {
-            candidates
-                .iter()
-                .copied()
-                .find(|&pos| pos > 0 && chars[pos - 1].is_alphabetic())
-                .or_else(|| candidates.first().copied())
-        } else {
-            candidates.first().copied()
-        };
+            // A numeric label must span the entire number. Prefer a marker
+            // attached to a word, retaining the first standalone match as fallback.
+            let previous = pos.checked_sub(1).map(|index| chars[index]);
+            let next = chars.get(pos + label_len);
+            if previous.is_some_and(|c| c.is_ascii_digit())
+                || next.is_some_and(char::is_ascii_digit)
+            {
+                continue;
+            }
+            if previous.is_some_and(char::is_alphabetic) {
+                best = Some(pos);
+                break;
+            }
+            best.get_or_insert(pos);
+        }
 
         if let Some(pos) = best {
             used_positions[pos..pos + label_len].fill(true);
@@ -179,4 +171,40 @@ pub fn locate_footnote_refs(
 
     results.sort_by_key(|r| r.char_pos);
     results
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn footnote_labels_prefer_attached_numbers_and_keep_unicode_matching() {
+        let source = "2 berth12 café2 deck2 ΟΣ";
+        let refs = [
+            ("first", "2"),
+            ("second", "2"),
+            ("fallback", "2"),
+            ("greek", "ος"),
+        ]
+        .map(|(target_id, label)| FootnoteRef {
+            chapter: 0,
+            target_id: target_id.into(),
+            target_href: None,
+            label: label.into(),
+        });
+        let located = locate_footnote_refs(source, 0, &refs);
+        let positions: Vec<_> = located
+            .iter()
+            .map(|r| (r.target_id.as_str(), r.char_pos))
+            .collect();
+        assert_eq!(
+            positions,
+            [
+                ("fallback", 0),
+                ("first", 14),
+                ("second", 20),
+                ("greek", 22)
+            ]
+        );
+    }
 }
