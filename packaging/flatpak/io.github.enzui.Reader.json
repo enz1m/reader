@@ -80,8 +80,8 @@
         },
         {
           "type": "archive",
-          "url": "https://github.com/enz1m/reader/releases/download/v0.1.6/reader-cargo-vendor-0.1.6.tar.xz",
-          "sha256": "ce1c74ca2301aa451dbef4608500c7c3d1c6110adf495097eb0869adadf4af57",
+          "url": "https://github.com/enz1m/reader/releases/download/v0.1.7/reader-cargo-vendor-0.1.7.tar.xz",
+          "sha256": "b9151b22991dbbff888c96ce4c3b07ee8ac661d5b887f7fcf2873964ef7c6162",
           "strip-components": 1
         },
         {

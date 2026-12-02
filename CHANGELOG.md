@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.7 — 2026-12-02
+
+- Zoom documents with a pinch or by holding Ctrl while scrolling.
+
 ## 0.1.5 — 2026-11-30
 
 - Translate the app into the supported desktop languages.
