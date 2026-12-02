@@ -21,6 +21,9 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.1.10" date="2026-12-02">
+      <description><p>The Flatpak follows your system theme.</p></description>
+    </release>
     <release version="0.1.9" date="2026-12-02">
       <description><p>Find EPUB footnotes faster and open search previews more quickly. Zoom documents with a pinch or by holding Ctrl while scrolling.</p></description>
     </release>
