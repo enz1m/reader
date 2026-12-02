@@ -38,4 +38,12 @@ fn epub_search_bounds_results_and_preserves_unicode_character_offsets() {
             "char offsets must index the original text, got start={start} end={end} → {recovered:?}"
         );
     }
+    {
+        let context = "é".repeat(20);
+        let text = format!("前{context}İ{context}後");
+        let hits = find_hits(&[ch(0, "one", &text)], "i\u{307}");
+        assert_eq!(hits.len(), 1);
+        assert_eq!((hits[0].char_start, hits[0].char_end), (21, 22));
+        assert_eq!(hits[0].preview, format!("…{context}İ{context}…"));
+    }
 }

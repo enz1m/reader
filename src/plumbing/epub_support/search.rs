@@ -61,7 +61,7 @@ pub fn find_hits_in<'a>(
                 // which can differ from `needle.len()` if a matched char
                 // expanded on lowercasing.
                 let char_end = i + consumed;
-                let preview = preview_slice(plain_text, char_start, char_end, 20);
+                let preview = preview_slice(&hay, char_start, char_end, 20);
                 out.push(EpubHit {
                     chapter: chapter_index,
                     char_start,
@@ -105,19 +105,15 @@ fn char_window_matches_lower(hay: &[char], needle_lower: &[char]) -> Option<usiz
     }
 }
 
-pub(crate) fn preview_slice(text: &str, start: usize, end: usize, ctx_chars: usize) -> String {
-    let total = text.chars().count();
+fn preview_slice(text: &[char], start: usize, end: usize, ctx_chars: usize) -> String {
+    let total = text.len();
     let before_start = start.saturating_sub(ctx_chars);
     let after_end = (end + ctx_chars).min(total);
     let mut out = String::new();
     if before_start > 0 {
         out.push('…');
     }
-    out.extend(
-        text.chars()
-            .skip(before_start)
-            .take(after_end - before_start),
-    );
+    out.extend(&text[before_start..after_end]);
     if after_end < total {
         out.push('…');
     }
