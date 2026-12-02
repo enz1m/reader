@@ -72,27 +72,17 @@ impl App {
         self.model.error = Some(failure.user_summary());
     }
 
-    // The document's page-tree length for arranger purposes.
-    //
-    // `total_page_count`, not `pages.len()`, which is capped at the eager-render limit
-    // and would drop later pages on reorder.
+    // Use the full page count because eagerly rendered pages are capped.
     pub(crate) fn page_tree_len(&self) -> usize {
         self.model.total_page_count.max(self.model.page_count)
     }
 
-    // Present a confirm dialog for `action`.
-    //
-    // A fresh [`ConfirmState`] every time, so reopening never inherits the previous
-    // answer.
+    // Reopening confirmation requires fresh state so it cannot inherit an answer.
     pub(crate) fn ask(&mut self, action: model::PendingPageAction) {
         self.model.page_confirm_state = enzui_iced_core::confirm::ConfirmState::new(None);
         self.model.pending_page_action = Some(action);
     }
 
-    // Fold a confirm-dialog exit.
-    //
-    // Declining clears the pending action and runs no mutation branch, so the document
-    // is unchanged by construction.
     pub(crate) fn on_page_confirm(
         &mut self,
         event: enzui_iced_widgets::confirm_dialog::ConfirmDialogEvent,
@@ -110,7 +100,6 @@ impl App {
             enzui_iced_core::confirm::ConfirmState::new(None),
         );
         if !state.snapshot(cause).is_confirmed() {
-            // Declined (Cancel, Escape or scrim).
             self.model.announce("Cancelled");
             return Task::none();
         }
@@ -229,9 +218,7 @@ impl App {
         }
     }
 
-    // Extract the arranger pages `ids` into one new PDF beside this one.
-    // Every page must still live in the open document, as for
-    // [`Self::extract_page`].
+    // Extraction requires every selected page to remain in the open document.
     pub(crate) fn extract_pages(&mut self, ids: &[u64]) {
         let mut indices = Vec::with_capacity(ids.len());
         for id in ids {
@@ -277,9 +264,7 @@ impl App {
         }
     }
 
-    // Move a failing extract's or split's [`plumbing::pdf_ops::ExtractPublicationDebt`]
-    // onto [`Self::extract_publication_debt`] and install a summary naming the retained
-    // count and custody kind without any pathname. Called only on failure.
+    // Keep path details in diagnostics and retain partial output custody.
     pub(crate) fn install_extract_publication_debt(
         &mut self,
         debt: plumbing::pdf_ops::ExtractPublicationDebt,
@@ -357,9 +342,7 @@ impl App {
             self.model.refuse(format!("File missing: {name}"));
             return;
         }
-        // One pathname read yields both the page count and the identity, so a
-        // substitution between two reads cannot pair one file's count with another's
-        // fingerprint.
+        // Read count and identity together so a replacement cannot mix two documents.
         let snapshot = match plumbing::pdf_ops::read_document_annotations(&path) {
             Ok(snapshot) => snapshot,
             Err(diagnostic) => {
@@ -443,9 +426,7 @@ impl App {
         self.model.arrangement_publish_failure = None;
         self.model.error = None;
 
-        // Handoff slot for a Save As `create_new` that ends `PublishedButNotDurable` or
-        // `Lost`. In-place publication never fills it, but it is always installed so
-        // `finish_arrangement_publication` need not branch on the destination.
+        // Retain the new output's authority until Save As settles.
         let custody_slot: crate::plumbing::pdf_ops::ArrangementUncertainSlot =
             std::sync::Arc::new(std::sync::Mutex::new(None));
         self.arrangement_publication_slot = Some(std::sync::Arc::clone(&custody_slot));
@@ -482,8 +463,7 @@ impl App {
         arrangement: crate::pages::PageArrangement,
         result: Result<plumbing::pdf_ops::ArrangementPublication, plumbing::pdf_ops::PdfWriteError>,
     ) -> Task<Msg> {
-        // Drain the slot first so a handed-off authority is available to both branches;
-        // dropping it stops a stale completion from writing into it.
+        // Release the handoff so stale completions cannot write into it.
         let handed_off_authority = self
             .arrangement_publication_slot
             .take()
@@ -553,8 +533,6 @@ impl App {
                 };
                 self.model.arrangement_publish_failure = Some(message.clone());
                 self.model.error = Some(message);
-                // Retain the handed-off authority and install the typed summary, so the
-                // banner names the custody variant and close-drain vetoes.
                 if error.was_published()
                     && let Some(authority) = handed_off_authority
                 {
@@ -655,8 +633,6 @@ impl App {
 }
 
 impl App {
-    // Open `Protect with Password…`, or `Remove Password…` when the open
-    // PDF was unlocked with one.
     pub(crate) fn open_pdf_password_form(&mut self) -> Task<Msg> {
         if self.model.format != Format::Pdf || self.model.file_path.is_none() {
             return Task::none();

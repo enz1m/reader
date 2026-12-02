@@ -4,8 +4,6 @@ use super::*;
 
 /// Map window and keyboard events to commands; document-focus checks remain in the reducer.
 pub fn classify_event(event: &iced::Event) -> Option<Msg> {
-    // Assumes nothing captured the key; capture-guard assertions use `classify_event_in`,
-    // which the real subscription calls.
     classify_event_in(event, iced::event::Status::Ignored)
 }
 
@@ -29,8 +27,6 @@ pub fn classify_event_in(event: &iced::Event, status: iced::event::Status) -> Op
             key: iced::keyboard::Key::Named(iced::keyboard::key::Named::F1),
             ..
         }) => Some(Msg::OpenShortcuts),
-        // Every command chord resolves against the one binding table through
-        // `Shortcut::matches_event`.
         iced::Event::Keyboard(key_event @ iced::keyboard::Event::KeyPressed { .. })
             if !captured =>
         {
@@ -76,10 +72,7 @@ pub(crate) fn probe_exists(path: &str) -> bool {
     std::path::Path::new(path).exists()
 }
 
-// Build one bounded blocking-task owner and its clonable dispatcher.
-//
-// At most one owner per `App`. A refused thread set degrades to the `unavailable` owner,
-// whose submissions settle immediately as a terminal error without spawning a thread.
+// If worker startup fails, submissions settle as errors without spawning a thread.
 pub(crate) fn new_blocking_owner() -> (
     enzui_iced_core::blocking_task::BlockingTaskOwner,
     enzui_iced_core::blocking_task::BlockingTaskDispatcher,

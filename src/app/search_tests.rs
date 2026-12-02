@@ -69,7 +69,7 @@ fn select_first_paragraph(app: &mut App, start: usize, end: usize) {
 fn epub_highlights_and_notes_keep_passage_anchors_through_editing() {
     {
         let mut app = app_with_epub(None);
-        select_first_paragraph(&mut app, 4, 9); // "quick"
+        select_first_paragraph(&mut app, 4, 9);
 
         let _ = app.update(Msg::HighlightSelection);
         assert!(
@@ -149,7 +149,7 @@ fn epub_highlights_and_notes_keep_passage_anchors_through_editing() {
     }
     {
         let mut app = app_with_epub(None);
-        select_first_paragraph(&mut app, 10, 15); // "brown"
+        select_first_paragraph(&mut app, 10, 15);
         let _ = app.update(Msg::AddNoteToSelection);
         assert_eq!(app.model.overlay, Some(model::Overlay::NoteEditor));
         assert_eq!(
@@ -160,7 +160,7 @@ fn epub_highlights_and_notes_keep_passage_anchors_through_editing() {
                 char_end: 15,
             })
         );
-        app.model.epub_current_chapter = 1; // the captured anchor must win
+        app.model.epub_current_chapter = 1;
         let _ = app.type_into_note_composer_for_test("remember this");
         let _ = app.update(Msg::CommitNoteEditor);
         let note = app.model.annotations.annotations.last().unwrap();

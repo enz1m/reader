@@ -98,9 +98,7 @@ impl App {
         self.recompute_persistence_alert();
     }
 
-    // Re-issue every failed destination under a fresh ticket generation, writing the
-    // exact retained snapshot. Library and annotation destinations dispatch as
-    // independent tasks.
+    // Retry the exact retained snapshot for each failed destination.
     pub(crate) fn retry_persistence(&mut self) -> Task<Msg> {
         let mut prepared: Vec<PendingPersistence> = Vec::new();
         for entry in self.persistence_debt.values_mut() {
@@ -323,9 +321,6 @@ impl App {
         self.flush_persistence()
     }
 
-    // Refresh `model.persistence_alert` from the current debt map. Set to
-    // `Some(bounded_safe_summary)` when at least one destination is in
-    // [`DebtStatus::Failed`]; `None` otherwise.
     pub(crate) fn recompute_persistence_alert(&mut self) {
         let failed_summary = self
             .persistence_debt
@@ -340,8 +335,6 @@ impl App {
         self.model.persistence_alert = failed_summary;
     }
 
-    // Whether the debt map contains any `Failed` entry: the shell raises the persistence
-    // banner and close vetoes on it.
     pub(crate) fn has_persistence_failure(&self) -> bool {
         self.persistence_debt
             .values()
@@ -479,8 +472,7 @@ impl App {
         }
         if now >= deadline {
             let summary = self.compose_close_veto_summary();
-            // The shell shows the bounded summary; per-destination diagnostics stay in the
-            // structured log. The window id is retained for `Msg::RetryClose`.
+            // Report the bounded summary and retain per-destination diagnostics in the log.
             self.model.error = Some(summary.clone());
             self.model.persistence_alert_hidden = false;
             self.close_state = CloseState::Vetoed { window, summary };

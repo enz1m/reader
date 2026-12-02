@@ -71,7 +71,6 @@ impl App {
         self.active_load_origin = Some(persistence::StateOrigin::Annotations {
             source_path: source_path.clone(),
         });
-        // Annotation reload dispatched through the shared bounded owner.
         let task = self
             .load_controller
             .begin(&self.blocking_dispatcher, move || {
@@ -282,8 +281,6 @@ impl App {
         self.model.pdf_navigation_error = None;
         self.model.pdf_outline_error = None;
         let password = self.model.pdf_password.clone();
-        // PDF outline/navigation read dispatched through the shared
-        // bounded owner (latest-wins gated by generation).
         self.dispatch_blocking(move || plumbing::pdf_navigation::load(&path, password.as_deref()))
             .map(move |result| Msg::PdfNavigationLoaded {
                 generation,
@@ -301,8 +298,6 @@ impl App {
         }
         self.model.pdf_annotation_generation = self.model.pdf_annotation_generation.wrapping_add(1);
         let generation = self.model.pdf_annotation_generation;
-        // Native PDF annotation read dispatched through the shared
-        // bounded owner (latest-wins gated by generation).
         self.dispatch_blocking(move || plumbing::pdf_ops::read_document_annotations(&path))
             .map(move |result| Msg::NativePdfAnnotationsLoaded {
                 generation,

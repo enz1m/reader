@@ -14,8 +14,6 @@
     </filter>
   </defs>
 
-  <!-- portrait keyline; page 64 x 86 (32..96 x 18..104) with an 18 px dog-ear; sheet turned 8 deg about (64 61);
-       glasses: lenses r 11 at (51 94) and (79 94), 4.5 px rims -->
   <g filter="url(#enz-reader-drop)">
     <rect x="32" y="18" width="64" height="86" rx="9" fill="#D9622B" transform="rotate(8 64 61)"/>
     <path d="M41 18 H78 L96 36 V95 A9 9 0 0 1 87 104 H41 A9 9 0 0 1 32 95 V27 A9 9 0 0 1 41 18 Z" fill="#FFFFFF"/>

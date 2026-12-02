@@ -2,9 +2,7 @@
 
 use super::*;
 
-// Drives the real `app.view()` with a retained renderer and cache so focus and caret
-// survive rebuilds; every event goes back through `app.update`, the only path that
-// advances the editor `Content`.
+// Retain the renderer and cache so focus and caret survive rebuilds.
 struct ComposerHarness {
     renderer: iced_test::renderer::Renderer,
     cache: iced_test::runtime::user_interface::Cache,

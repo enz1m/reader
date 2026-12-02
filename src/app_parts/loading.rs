@@ -29,7 +29,6 @@ impl App {
         self.model.file_name = services::file_name(&path);
         self.model.format = format;
         self.model.sidebar_tab = self.model.default_sidebar_tab();
-        // Start the reading-session clock so time spent in this book accrues.
         self.model.session_start_secs = persistence::now_unix_secs();
         self.model.loading = true;
         self.model.screen = Screen::Reading;
@@ -60,8 +59,6 @@ impl App {
         }
         self.pending_document_load = None;
         let worker_path = path.clone();
-        // Document open (poppler/EPUB/CBZ parse + first raster band)
-        // is submitted through the shared bounded owner.
         let task = self
             .document_load_controller
             .begin(&self.blocking_dispatcher, move || {

@@ -102,10 +102,7 @@ impl App {
         crate::view::sidebar_presentation(&self.model, self.window_width)
     }
 
-    // Ensure the sidebar is visible at the current width so a targeted panel is on screen.
-    //
-    // Inline needs nothing; Overlay opens the drawer without touching the durable
-    // preference; Hidden restores `Shown`, which resolves to a drawer or inline by width.
+    // Open an overlay drawer without changing the saved sidebar preference.
     fn ensure_sidebar_visible(&mut self) {
         use enzui_iced_widgets::nav_split::{SidebarPreference, SidebarPresentation};
         match self.sidebar_presentation() {
@@ -209,15 +206,12 @@ pub fn display_title(metadata_title: &str, file_name: &str) -> String {
     if trimmed.is_empty() {
         file_name.to_string()
     } else {
-        // Trimmed: fixture titles carry trailing spaces that would reach the titlebar and
-        // the library record.
         trimmed.to_string()
     }
 }
 
 pub fn first_readable_chapter(chapters: &[plumbing::epub_support::EpubChapter]) -> usize {
-    // Shares `content_chapter_indices`' definition of content, so the first open lands on
-    // the chapter the counter labels "Chapter 1"; falls back to 0.
+    // Start where the chapter counter begins counting content.
     plumbing::epub_support::content_chapter_indices(chapters)
         .first()
         .copied()
@@ -230,7 +224,6 @@ fn load_document_blocking(path: PathBuf, format: Format) -> LoadOutcome {
             Ok(load) => LoadOutcome::Epub(Box::new(load)),
             Err(summary) => LoadOutcome::Refused(summary),
         },
-        // `render_pdf` fails only with the classifier's bounded summary.
         Format::Pdf => match pdf::render_pdf(&path.to_string_lossy(), None) {
             Ok(render) => LoadOutcome::Pages {
                 pages: render.pages,
@@ -260,7 +253,6 @@ fn unlock_pdf_blocking(path: PathBuf, password: String) -> LoadOutcome {
     }
 }
 
-// Rasterise one band of PDF or CBZ pages off the render thread.
 fn rasterise_band_blocking(
     path: PathBuf,
     format: Format,

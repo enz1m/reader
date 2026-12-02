@@ -10,11 +10,9 @@ pub struct App {
     // The last known window height: paginated EPUB cuts pages to the viewport, so the
     // reducer needs it to clamp `next`/`previous`.
     pub(crate) window_height: f32,
-    // When `false`, the reducer never writes to disk. [`App::test_new`] clears it so
-    // parallel tests cannot touch the developer's real state; `App::new` sets it.
+    // Disable persistence in parallel tests to protect user state.
     pub(crate) persist_enabled: bool,
-    // XDG roots captured once at production boot or supplied literally by a
-    // persistence test. Keeping this as data avoids process-global env races.
+    // Literal test roots avoid process-global environment races.
     pub(crate) xdg_resolver: XdgResolver,
     pub(crate) app_data_resolver: AppDataResolver,
     // Snapshot the configured annotation root so later environment changes cannot redirect writes.
@@ -28,8 +26,6 @@ pub struct App {
         expect(dead_code, reason = "held for its Drop, which drains the pool")
     )]
     pub(crate) blocking_tasks: enzui_iced_core::blocking_task::BlockingTaskOwner,
-    // Cloned once at boot so `&self` helpers can dispatch without borrowing
-    // `self.blocking_tasks` again.
     pub(crate) blocking_dispatcher: enzui_iced_core::blocking_task::BlockingTaskDispatcher,
     // Monotonic per-submission generation for diagnostic snapshot accuracy.
     pub(crate) blocking_generation: std::sync::atomic::AtomicU64,
@@ -51,8 +47,6 @@ pub struct App {
     // cleared when the retry pumps. It drives the [`BUSY_RETRY_INTERVAL`] wake, so a
     // resubmit never spins within one reducer turn.
     pub(crate) busy_retry_pending: bool,
-    // The single accepted native-PDF annotation mutation on the shared
-    // bounded owner.
     pub(crate) pdf_mutation_active: Option<PdfMutationInFlight>,
     // The busied active operation awaiting re-dispatch, set only by
     // [`Msg::PdfMutationRefusedBusy`] and drained before any newer

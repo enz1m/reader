@@ -47,8 +47,6 @@ fn booted(root: &Path) -> App {
     app
 }
 
-// The reducer only starts the load; `finish_pages`, which resolves the
-// annotation authority, runs from the tasks fed back here.
 fn open(app: &mut App, path: &Path) {
     let mut pending = vec![Msg::OpenPath(path.to_path_buf())];
     for _ in 0..8 {

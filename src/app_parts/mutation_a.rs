@@ -98,9 +98,6 @@ impl App {
         false
     }
 
-    // Reference the current writer's handoff slot at terminal time, or `None` when no
-    // writer dispatch is in flight. The returned `Arc` is the reducer's
-    // [`Self::pdf_mutation_writer_authority_slot`].
     pub(crate) fn claim_writer_authority(
         &mut self,
     ) -> Option<
@@ -120,7 +117,6 @@ impl App {
             return;
         };
         self.pdf_mutation_writer_authority_slot = None;
-        // Only peeks `is_some()`; the writer has released occupancy, so nothing contends.
         let has_authority = slot_arc
             .lock()
             .map(|guard| guard.is_some())
@@ -310,7 +306,6 @@ impl App {
         intent: PdfMutationIntent,
         outcome: Result<plumbing::pdf_ops::PdfMutationOutcome, BlockingTaskError>,
     ) -> Task<Msg> {
-        // A stale terminal usually arrives with a stale pending, so re-validate here.
         self.discard_stale_pending_slots();
         let matches_current = self.pdf_mutation_active.as_ref().is_some_and(|active| {
             active.op_token == op_token
@@ -369,7 +364,6 @@ impl App {
             retry_active: false,
             lost_authority: None,
         });
-        // Claim the handoff now in case the closure already exited.
         self.finalize_writer_authority_handoff();
     }
 
@@ -377,7 +371,6 @@ impl App {
     // `document_generation` or `intent.path()` no longer matches the open PDF is
     // discarded. Blocked while uncertainty is unresolved.
     pub(crate) fn release_retained_pdf_mutation(&mut self) -> Task<Msg> {
-        // Same handoff claim as `admit_pdf_mutation`, before the occupancy gates.
         self.finalize_writer_authority_handoff();
         self.finalize_retry_authority_handoff();
         if self.pdf_mutation_active.is_some()

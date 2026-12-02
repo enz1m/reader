@@ -21,14 +21,11 @@ impl App {
         let app_data_resolver = AppDataResolver::from_env();
         let annotations_root =
             std::env::var_os(persistence::ANNOTATIONS_DIR_ENV).map(PathBuf::from);
-        // File parsing and the OS snapshot return as a `Task`, so nothing blocks on I/O.
-        // `boot()` captures the probe, XDG paths and OS feed once.
+        // Parse files and read the OS theme off the UI thread.
         let app_id = enzui_iced_core::app_data::AppId::new(crate::DESKTOP_APP_ID)
             .expect("DESKTOP_APP_ID is a portable application identifier");
         let (themes, theme_boot) = ThemeIntegration::boot_for(app_id);
         let mut model = Model::new();
-        // Synchronous seed: a probe-pinned light capture opens light, otherwise dark. The
-        // async XDG load and OS snapshot change chrome only.
         model.reading_theme = reading_theme_for_mode(themes.theme().mode());
 
         let state_location_available = persistence::state_location_available(&xdg_resolver);
@@ -43,8 +40,7 @@ impl App {
         let mut app = Self {
             model,
             themes,
-            // 0 until the first size event: a larger default would show the sidebar at
-            // 375px if the first paint precedes the event.
+            // Default to compact until the compositor reports the opening size.
             window_width: 0.0,
             // 0 = not yet reported; `pagination_metrics` falls back to the opening size.
             window_height: 0.0,
@@ -122,7 +118,6 @@ impl App {
             None => Task::none(),
         });
 
-        // The theme host's boot task routes back through `Msg::Theme`.
         let theme_boot = theme_boot.map(|event| Msg::Theme(Box::new(event)));
         let generation = app.library_recovery_generation;
         let base_revision = app.library_state_revision;
