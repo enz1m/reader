@@ -23,7 +23,16 @@ pub(crate) fn content_area<'a>(
         Screen::Reading if model.overlay == Some(crate::model::Overlay::PageArranger) => {
             super::super::page_arranger::view(model, theme, content_width)
         }
-        Screen::Reading => reading::view(model, theme, content_width, window_height),
+        // Pinching the document on a touch screen or touchpad, or Ctrl+wheel, zooms it.
+        Screen::Reading => enzui_iced_widgets::zoom_wheel::enz_zoom_wheel(
+            reading::view(model, theme, content_width, window_height),
+            |step| match step {
+                enzui_iced_core::zoom_levels::ZoomStep::In => Msg::ZoomIn,
+                enzui_iced_core::zoom_levels::ZoomStep::Out => Msg::ZoomOut,
+                enzui_iced_core::zoom_levels::ZoomStep::Reset => Msg::ZoomFitWidth,
+            },
+        )
+        .into_element(),
     };
     let content = container(inner).width(Length::Fill).height(Length::Fill);
     enzui_iced_widgets::file_drop::enz_file_drop_target_with_receipt(content, Msg::FilesDropped)
