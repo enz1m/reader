@@ -21,6 +21,9 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.1.8" date="2026-12-02">
+      <description><p>Find EPUB footnotes faster and open search previews more quickly.</p></description>
+    </release>
     <release version="0.1.7" date="2026-12-02">
       <description><p>Zoom documents with a pinch or by holding Ctrl while scrolling.</p></description>
     </release>

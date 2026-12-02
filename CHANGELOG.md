@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.8 — 2026-12-02
+
+- Find EPUB footnotes faster and open search previews more quickly.
+
 ## 0.1.7 — 2026-12-02
 
 - Zoom documents with a pinch or by holding Ctrl while scrolling.
