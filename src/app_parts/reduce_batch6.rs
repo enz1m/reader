@@ -500,6 +500,17 @@ impl App {
             return Task::none();
         }
         use enzui_iced_core::portal::PortalOutcome;
+        if self.recovery_location_opener.is_document_link() {
+            if !matches!(
+                outcome,
+                PortalOutcome::Completed(()) | PortalOutcome::Cancelled(_)
+            ) {
+                self.model.refuse(crate::actions::translated_label(
+                    crate::document_link::OPEN_LINK_ERROR,
+                ));
+            }
+            return Task::none();
+        }
         match outcome {
             PortalOutcome::Completed(()) => {
                 self.model.announce("Opened recovery location.");

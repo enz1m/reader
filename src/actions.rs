@@ -261,6 +261,7 @@ pub(crate) fn translated_label(label: &str) -> String {
         "Remove the modification date from this PDF?" => "reader-confirm-remove-modification-date",
         "No PDF dates are selected for removal." => "reader-confirm-no-dates",
         "Pass a document path on the command line instead." => "reader-chooser-cli-hint",
+        crate::document_link::OPEN_LINK_ERROR => "reader-open-link-error",
         _ => return label.to_string(),
     };
     match enzui_iced_core::localization::scoped() {

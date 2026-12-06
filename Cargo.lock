@@ -4287,6 +4287,7 @@ dependencies = [
  "lopdf",
  "openssl",
  "poppler-rs",
+ "quick-xml",
  "serde",
  "serde_json",
  "tempfile",

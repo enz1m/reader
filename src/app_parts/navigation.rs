@@ -255,6 +255,66 @@ impl App {
         }
     }
 
+    pub(crate) fn follow_document_link(
+        &mut self,
+        generation: u64,
+        target: crate::document_link::DocumentLink,
+    ) -> Task<Msg> {
+        use crate::document_link::DocumentLink;
+        if !self.model.admits_document_load(generation)
+            || self.model.screen != Screen::Reading
+            || self.model.loading
+        {
+            return Task::none();
+        }
+        match target {
+            DocumentLink::PdfPage(page) => self.update(Msg::GoToPage(page)),
+            DocumentLink::EpubAnchor { chapter, offset }
+                if chapter < self.model.epub_chapter_count() =>
+            {
+                self.cancel_position_restore();
+                self.model.active_selection = None;
+                self.model.active_footnote = None;
+                self.bump_selection_clear();
+                let scroll = self.go_to_epub_anchor(chapter, offset);
+                self.save_position();
+                scroll
+            }
+            DocumentLink::External(uri) => {
+                if self
+                    .recovery_location_opener
+                    .open_document_link(uri)
+                    .is_err()
+                {
+                    self.model.refuse(crate::actions::translated_label(
+                        crate::document_link::OPEN_LINK_ERROR,
+                    ));
+                }
+                Task::none()
+            }
+            _ => Task::none(),
+        }
+    }
+
+    pub(crate) fn go_to_epub_anchor(&mut self, chapter: usize, offset: usize) -> Task<Msg> {
+        self.enter_chapter(chapter);
+        self.model.epub_page_offset = offset.min(self.chapter_char_len().saturating_sub(1));
+        self.model.epub_scroll_fraction = self.scroll_fraction_for_offset();
+        self.repaginate();
+        if self.model.epub_is_paginated() {
+            Task::none()
+        } else {
+            iced::widget::operation::snap_to(
+                crate::view::reading::epub_scroll_id(),
+                iced::widget::scrollable::RelativeOffset {
+                    x: 0.0,
+                    y: self.model.epub_scroll_fraction,
+                },
+                iced::advanced::widget::operation::Animation::Instant,
+            )
+        }
+    }
+
     pub(crate) fn current_epub_progress_anchor(&self) -> Option<persistence::EpubProgressAnchor> {
         if self.model.format != Format::Epub {
             return None;
@@ -333,6 +393,7 @@ impl App {
     // Reset chapter-local anchors on chapter changes so offsets from a longer chapter cannot
     // open the last page.
     pub(crate) fn enter_chapter(&mut self, chapter: usize) {
+        self.model.epub_hovered_link = None;
         self.model.epub_current_chapter = chapter;
         self.ensure_chapter_paragraphs();
         self.model.epub_page_offset = 0;
@@ -571,8 +632,15 @@ impl App {
         // Footnote refs render as clickable underlined spans.
         let located =
             epub_support::locate_footnote_refs(&ch.plain_text, chapter, &epub.load.footnote_refs);
-        let paras: Vec<ReadingParagraph> =
-            epub_support::build_chapter_reading_paragraphs(ch, &highlights, &located);
+        let paras: Vec<ReadingParagraph> = epub_support::build_chapter_reading_paragraphs(
+            ch,
+            &highlights,
+            &located,
+            epub.load
+                .chapter_links
+                .get(chapter)
+                .map_or(&[], Vec::as_slice),
+        );
         epub.chapter_paragraphs.insert(chapter, paras);
         if carries_search_highlight {
             epub.highlighted_chapter = Some(chapter);

@@ -10,6 +10,7 @@ pub mod app;
 #[cfg(feature = "center")]
 pub mod center;
 pub mod context_menu;
+pub mod document_link;
 mod localization;
 pub mod message;
 pub mod model;

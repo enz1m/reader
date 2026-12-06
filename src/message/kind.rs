@@ -50,6 +50,8 @@ impl enzui_iced_core::crash_report::MessageKind for Msg {
             Self::ToggleReadingThemeMenu => "ToggleReadingThemeMenu",
             Self::CloseReadingThemeMenu => "CloseReadingThemeMenu",
             Self::FootnoteClicked(..) => "FootnoteClicked",
+            Self::FollowDocumentLink { .. } => "FollowDocumentLink",
+            Self::EpubLinkHovered { .. } => "EpubLinkHovered",
             Self::DismissFootnote => "DismissFootnote",
             Self::CopiedSelection(..) => "CopiedSelection",
             Self::SelectionCopied(..) => "SelectionCopied",

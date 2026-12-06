@@ -102,3 +102,4 @@ reader-confirm-remove-modification-date = هل تريد إزالة تاريخ ا
 reader-confirm-no-dates = لم تُحدد تواريخ PDF للإزالة.
 
 reader-chooser-cli-hint = يمكنك بدلًا من ذلك تمرير مسار مستند عبر سطر الأوامر.
+reader-open-link-error = تعذّر على سطح المكتب فتح الرابط.

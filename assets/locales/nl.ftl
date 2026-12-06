@@ -101,3 +101,4 @@ reader-confirm-remove-creation-date = De aanmaakdatum uit deze PDF verwijderen?
 reader-confirm-remove-modification-date = De wijzigingsdatum uit deze PDF verwijderen?
 reader-confirm-no-dates = Er zijn geen datums geselecteerd om uit de PDF te verwijderen.
 reader-chooser-cli-hint = Geef het pad naar een document op de opdrachtregel op.
+reader-open-link-error = De desktop kon de link niet openen.

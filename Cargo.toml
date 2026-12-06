@@ -54,6 +54,7 @@ enzui-iced-parent-lease = { package = "enzui-parent-lease", git = "https://githu
 enzui-iced-icons = { package = "enzui-icons", git = "https://github.com/enz1m/enzui.git", rev = "63046a9428e23e520211a68423e96f99fc94bca9" }
 enzui-resources = { default-features = false, git = "https://github.com/enz1m/enzui.git", rev = "63046a9428e23e520211a68423e96f99fc94bca9" }
 epub = "2.1"
+quick-xml = "0.41"
 zip = "3"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
 lopdf = "0.44"

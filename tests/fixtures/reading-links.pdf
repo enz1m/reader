@@ -1,0 +1,58 @@
+%PDF-1.7
+%‚„œ”
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> /Contents 6 0 R /Annots [8 0 R 9 0 R] >>
+endobj
+4 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> /Contents 7 0 R >>
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+6 0 obj
+<< /Length 147 >>
+stream
+BT /F1 12 Tf
+1 0 0 1 40 740 Tm (INDEPENDENT_LINK_PAGE_ONE) Tj
+1 0 0 1 40 712 Tm (Internal page link) Tj
+1 0 0 1 40 684 Tm (External URI link) Tj
+ET
+endstream
+endobj
+7 0 obj
+<< /Length 71 >>
+stream
+BT /F1 12 Tf
+1 0 0 1 40 740 Tm (INDEPENDENT_LINK_PAGE_TWO target) Tj
+ET
+endstream
+endobj
+8 0 obj
+<< /Type /Annot /Subtype /Link /Rect [40 690 220 720] /Border [0 0 0] /Dest [4 0 R /Fit] >>
+endobj
+9 0 obj
+<< /Type /Annot /Subtype /Link /Rect [40 655 260 685] /Border [0 0 0] /A << /S /URI /URI (https://example.invalid/v-r39-link) >> >>
+endobj
+xref
+0 10
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000127 00000 n 
+0000000275 00000 n 
+0000000401 00000 n 
+0000000471 00000 n 
+0000000669 00000 n 
+0000000790 00000 n 
+0000000897 00000 n 
+trailer
+<< /Size 10 /Root 1 0 R >>
+startxref
+1044
+%%EOF

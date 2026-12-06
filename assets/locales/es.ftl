@@ -101,3 +101,4 @@ reader-confirm-remove-creation-date = ¿Quitar la fecha de creación de este PDF
 reader-confirm-remove-modification-date = ¿Quitar la fecha de modificación de este PDF?
 reader-confirm-no-dates = No hay fechas del PDF seleccionadas para quitar.
 reader-chooser-cli-hint = Pasa la ruta de un documento en la línea de comandos.
+reader-open-link-error = El escritorio no pudo abrir el enlace.

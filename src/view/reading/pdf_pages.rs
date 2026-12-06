@@ -161,6 +161,59 @@ pub(super) fn placed<'a>(content: Element<'a, Msg>, x: f32, y: f32) -> Element<'
         .into()
 }
 
+fn with_pdf_links<'a>(
+    model: &Model,
+    page: Element<'a, Msg>,
+    text: &crate::pdf::PdfPageText,
+    page_w: f32,
+    page_h: f32,
+    rotation: crate::viewport::PageRotation,
+) -> Element<'a, Msg> {
+    if text.links.is_empty() {
+        return page;
+    }
+    let mut layers = vec![page];
+    for link in &text.links {
+        let [left, bottom, right, top] = link.rect;
+        let [x, y, w, h] = displayed_page_rect(
+            [
+                left / text.width_pts,
+                1.0 - top / text.height_pts,
+                (right - left) / text.width_pts,
+                (top - bottom) / text.height_pts,
+            ],
+            page_w,
+            page_h,
+            rotation,
+        );
+        let hit: Element<'a, Msg> = iced::widget::button(Space::new().width(w).height(h))
+            .padding(0)
+            .style(|_, _| iced::widget::button::Style::default())
+            .on_press(Msg::FollowDocumentLink {
+                generation: model.document_load_attempt,
+                target: link.target.clone(),
+            })
+            .into();
+        let hit = match &link.target {
+            crate::document_link::DocumentLink::External(uri) => iced::widget::tooltip(
+                hit,
+                enz_surface(enz_text(uri.as_str().to_owned()).size(TextSize::Footnote))
+                    .padding(6)
+                    .into_element(),
+                iced::widget::tooltip::Position::FollowCursor,
+            )
+            .into(),
+            _ => hit,
+        };
+        layers.push(placed(hit, x, y));
+    }
+    iced::widget::Stack::with_children(layers)
+        .width(page_w)
+        .height(page_h)
+        .clip(true)
+        .into()
+}
+
 // Select using source glyph boxes; textless pages remain plain rasters.
 pub(super) fn selectable_page<'a>(
     model: &'a Model,
@@ -176,8 +229,11 @@ pub(super) fn selectable_page<'a>(
     let Some(text) = model.pdf_text.get(page_index) else {
         return raster;
     };
-    if text.glyphs.is_empty() || text.width_pts <= 0.0 || text.height_pts <= 0.0 {
+    if text.width_pts <= 0.0 || text.height_pts <= 0.0 {
         return raster;
+    }
+    if text.glyphs.is_empty() {
+        return with_pdf_links(model, raster, text, page_w, page_h, rotation);
     }
     let upright_width = if rotation.swaps_axes() {
         page_h
@@ -214,6 +270,7 @@ pub(super) fn selectable_page<'a>(
         .width(Length::Fixed(page_w))
         .height(Length::Fixed(page_h))
         .into();
+    let area = with_pdf_links(model, area, text, page_w, page_h, rotation);
     match model
         .pdf_selection
         .as_ref()

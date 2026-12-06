@@ -41,7 +41,22 @@ pub fn view<'a>(
     window_height: f32,
 ) -> Element<'a, Msg> {
     match model.format {
-        Format::Epub => epub_view(model, theme, window_width),
+        Format::Epub => {
+            let reader = epub_view(model, theme, window_width);
+            let mut layers = vec![reader];
+            if let Some((_, uri)) = &model.epub_hovered_link {
+                let target = enz_surface(enz_text(uri.clone()).size(TextSize::Footnote))
+                    .padding(6)
+                    .into_element();
+                layers.push(
+                    container(target)
+                        .width(Length::Fill)
+                        .align_bottom(Length::Fill)
+                        .into(),
+                );
+            }
+            iced::widget::Stack::with_children(layers).into()
+        }
         // The rendered-page column realises only the reachable band, so it needs the height.
         Format::Pdf | Format::Cbz => {
             // ShellGeometry describes the destination allocation. During a sidebar
@@ -124,6 +139,25 @@ fn epub_view<'a>(model: &'a Model, theme: &'a EnzTheme, window_width: f32) -> El
     // The selection document holds only the realised paragraphs, so its
     // indices are shifted to the chapter's before they reach the model.
     let first = window.as_ref().map_or(0, |window| window.range.start);
+    let generation = model.document_load_attempt;
+    let make_link = move |kind: &crate::epub_support::InlineSpanKind| match kind {
+        crate::epub_support::InlineSpanKind::FootnoteRef { target_id } => {
+            Some(Msg::FootnoteClicked(target_id.clone()))
+        }
+        crate::epub_support::InlineSpanKind::DocumentLink(target) => {
+            Some(Msg::FollowDocumentLink {
+                generation,
+                target: target.clone(),
+            })
+        }
+        _ => None,
+    };
+    let hover = move |chapter, paragraph, uri| Msg::EpubLinkHovered {
+        generation,
+        chapter,
+        paragraph,
+        uri,
+    };
     let body: Element<'a, Msg> = match paragraphs {
         Some(paras) if !paras.is_empty() => chapter_view(
             heading,
@@ -132,9 +166,9 @@ fn epub_view<'a>(model: &'a Model, theme: &'a EnzTheme, window_width: f32) -> El
             model.epub_font_size as f32,
             model.epub_line_spacing,
             column_width_for(window_width),
-            // make_link: footnote target id → String payload.
-            |id| id.to_string(),
-            Msg::FootnoteClicked,
+            make_link,
+            std::convert::identity,
+            hover,
             Msg::CopiedSelection,
             move |selection: Option<enzui_iced_widgets::selection_scope::ScopeSelection>| {
                 Msg::SelectionChanged(
@@ -154,8 +188,9 @@ fn epub_view<'a>(model: &'a Model, theme: &'a EnzTheme, window_width: f32) -> El
             model.epub_font_size as f32,
             model.epub_line_spacing,
             column_width_for(window_width),
-            |id| id.to_string(),
-            Msg::FootnoteClicked,
+            make_link,
+            std::convert::identity,
+            hover,
             Msg::CopiedSelection,
             Msg::SelectionChanged,
             model.selection_clear_generation,

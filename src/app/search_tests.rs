@@ -33,6 +33,7 @@ fn app_with_epub(path: Option<PathBuf>) -> App {
         toc: Vec::new(),
         footnotes: Vec::new(),
         footnote_refs: Vec::new(),
+        chapter_links: Vec::new(),
     };
     // Built as `finish_epub` does, which this helper bypasses.
     app.model.search_index = crate::search::SearchIndex::build(&load.chapters);

@@ -33,77 +33,83 @@ pub fn readable_column_width() -> f32 {
     enzui_iced_theme::SizingTokens::default().container_default
 }
 
-// Build the iced `Span`s for one paragraph, slicing its text at the char
-// ranges of its typed inline spans.
-//
-// `Link` is the click payload fired by `Rich::on_link_click`; only footnote refs carry
-// one. A range starting inside an already-emitted one is skipped; the plumbing sorts
-// and de-overlaps ranges.
+mod link_hover;
+
 fn paragraph_spans<'a, Link: Clone>(
     para: &'a ReadingParagraph,
     colors: &ReadingThemeColors,
-    make_link: &impl Fn(&str) -> Link,
-) -> Vec<Span<'a, Link>> {
+    make_link: &impl Fn(&InlineSpanKind) -> Option<Link>,
+) -> (Vec<Span<'a, Link>>, Vec<link_hover::Target>) {
     let fg = rgb(colors.fg);
     let paper = rgb(colors.bg);
     let link_color = rgb(colors.link);
-
     let text = para.text.as_str();
+    if para.spans.is_empty() {
+        return (vec![span(text).color(fg)], Vec::new());
+    }
     let char_to_byte: Vec<usize> = text
         .char_indices()
-        .map(|(b, _)| b)
+        .map(|(byte, _)| byte)
         .chain(std::iter::once(text.len()))
         .collect();
-    let n_chars = char_to_byte.len().saturating_sub(1);
+    let n_chars = char_to_byte.len() - 1;
+    let mut boundaries = vec![0, n_chars];
+    let (mut highlights, mut links): (Vec<_>, Vec<_>) = para
+        .spans
+        .iter()
+        .filter(|s| s.char_start < n_chars && s.char_start < s.char_end)
+        .inspect(|s| boundaries.extend([s.char_start, s.char_end.min(n_chars)]))
+        .partition(|s| matches!(s.kind, InlineSpanKind::Highlight { .. }));
+    highlights.sort_by_key(|s| s.char_start);
+    links.sort_by_key(|s| s.char_start);
+    boundaries.sort_unstable();
+    boundaries.dedup();
 
-    let mut spans: Vec<Span<'a, Link>> = Vec::new();
-    let mut cursor = 0usize;
-
-    for s in &para.spans {
-        let start = s.char_start.min(n_chars);
-        let end = s.char_end.min(n_chars);
-        if end <= start || start < cursor {
-            // Out of range or overlapping an already-emitted span: skip.
-            continue;
+    let mut spans = Vec::new();
+    let mut targets: Vec<link_hover::Target> = Vec::new();
+    let mut highlights = highlights.into_iter().peekable();
+    let mut links = links.into_iter().peekable();
+    for (&start, &end) in boundaries.iter().zip(boundaries.iter().skip(1)) {
+        while highlights.peek().is_some_and(|s| s.char_end <= start) {
+            highlights.next();
         }
-        // Gap before the decorated range → plain span.
-        if start > cursor {
-            let slice = &text[char_to_byte[cursor]..char_to_byte[start]];
-            spans.push(span(slice).color(fg));
+        while links.peek().is_some_and(|s| s.char_end <= start) {
+            links.next();
         }
-        let slice = &text[char_to_byte[start]..char_to_byte[end]];
-        match &s.kind {
-            InlineSpanKind::Highlight { color } => {
-                let tint = highlight_rgb(color);
-                let ink = annotation_glyph_ink(fg, tint, paper, ContrastFloor::Text);
-                spans.push(
-                    span(slice)
-                        .color(ink)
-                        .background(tint)
-                        .padding(Padding::from([0.0, 1.0])),
-                );
-            }
-            InlineSpanKind::FootnoteRef { target_id } => {
-                spans.push(
-                    span(slice)
-                        .color(link_color)
-                        .underline(true)
-                        .link(make_link(target_id)),
-                );
+        let bytes = char_to_byte[start]..char_to_byte[end];
+        let mut run = span(&text[bytes.clone()]).color(fg);
+        if let Some(link) = links.peek().filter(|s| s.char_start <= start)
+            && let Some(payload) = make_link(&link.kind)
+        {
+            run = run.color(link_color).underline(true).link(payload);
+            if let InlineSpanKind::DocumentLink(crate::document_link::DocumentLink::External(uri)) =
+                &link.kind
+            {
+                if let Some(previous) = targets.last_mut().filter(|previous| {
+                    previous.bytes.end == bytes.start && previous.uri == uri.as_str()
+                }) {
+                    previous.bytes.end = bytes.end;
+                } else {
+                    targets.push(link_hover::Target {
+                        bytes,
+                        uri: uri.as_str().to_owned(),
+                    });
+                }
             }
         }
-        cursor = end;
+        if let Some(highlight) = highlights.peek().filter(|s| s.char_start <= start)
+            && let InlineSpanKind::Highlight { color } = &highlight.kind
+        {
+            let tint = highlight_rgb(color);
+            let ink = annotation_glyph_ink(fg, tint, paper, ContrastFloor::Text);
+            run = run
+                .color(ink)
+                .background(tint)
+                .padding(Padding::from([0.0, 1.0]));
+        }
+        spans.push(run);
     }
-    // Trailing plain text after the last decorated range.
-    if cursor < n_chars {
-        let slice = &text[char_to_byte[cursor]..];
-        spans.push(span(slice).color(fg));
-    }
-    // A paragraph with no decorations at all still needs its text.
-    if spans.is_empty() {
-        spans.push(span(text).color(fg));
-    }
-    spans
+    (spans, targets)
 }
 
 /// Render a single paragraph as a rich-text element.
@@ -112,14 +118,15 @@ pub fn paragraph_view<'a, Message, Link>(
     colors: &ReadingThemeColors,
     font_size: f32,
     line_spacing: f32,
-    make_link: impl Fn(&str) -> Link,
+    make_link: impl Fn(&InlineSpanKind) -> Option<Link>,
     on_link_click: impl Fn(Link) -> Message + 'a,
+    on_link_hover: impl Fn(usize, usize, Option<String>) -> Message + 'a,
 ) -> Element<'a, Message>
 where
     Message: 'a,
     Link: Clone + 'static,
 {
-    let spans = paragraph_spans(para, colors, &make_link);
+    let (spans, targets) = paragraph_spans(para, colors, &make_link);
     // Raw `rich_text` rather than a typography token: `.size(font_size)` is the reader's
     // persisted font-size control.
     let el: Element<'a, Message> = rich_text(spans)
@@ -130,6 +137,9 @@ where
         .width(Length::Fill)
         .into();
     // `enz_prose_semantics` exposes this paragraph's text to the selection scope.
+    let el = link_hover::track(el, targets, move |uri| {
+        on_link_hover(para.chapter, para.para_index, uri)
+    });
     enz_prose_semantics(el, para.text.clone())
 }
 
@@ -143,8 +153,7 @@ pub fn column_width_for(viewport_width: f32) -> f32 {
 
 /// Render a whole chapter as a centred, readable-width column of paragraphs.
 ///
-/// `column_width` is clamped to the viewport. `make_link` converts a footnote target id
-/// into the payload that `on_link_click` turns into a `Message`. `heading` is the first
+/// `column_width` is clamped to the viewport. `heading` is the first
 /// child of the same column, so it shares the body's left edge.
 #[allow(clippy::too_many_arguments)]
 pub fn chapter_view<'a, Message, Link>(
@@ -154,8 +163,9 @@ pub fn chapter_view<'a, Message, Link>(
     font_size: f32,
     line_spacing: f32,
     column_width: f32,
-    make_link: impl Fn(&str) -> Link + Copy + 'a,
+    make_link: impl Fn(&InlineSpanKind) -> Option<Link> + Copy + 'a,
     on_link_click: impl Fn(Link) -> Message + Copy + 'a,
+    on_link_hover: impl Fn(usize, usize, Option<String>) -> Message + Copy + 'a,
     on_copy: impl Fn(String) -> Message + 'a,
     on_selection_change: impl Fn(Option<ScopeSelection>) -> Message + 'a,
     // Required so the pane cannot be built without forwarding
@@ -187,6 +197,7 @@ where
             line_spacing,
             make_link,
             on_link_click,
+            on_link_hover,
         ));
     }
 

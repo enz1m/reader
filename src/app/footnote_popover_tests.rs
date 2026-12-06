@@ -29,6 +29,7 @@ fn app_with_footnotes(footnotes: Vec<Footnote>, footnote_refs: Vec<FootnoteRef>)
             toc: Vec::new(),
             footnotes,
             footnote_refs,
+            chapter_links: Vec::new(),
         },
         chapter_paragraphs: HashMap::new(),
         highlighted_chapter: None,

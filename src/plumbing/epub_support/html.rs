@@ -83,9 +83,29 @@ pub fn strip_footnote_bodies(html: &str) -> String {
     out
 }
 
+#[derive(Default)]
+pub(super) struct ReadingHtml {
+    pub text: String,
+    pub links: Vec<(std::ops::Range<usize>, String)>,
+    pub anchors: std::collections::HashMap<String, usize>,
+}
+
 /// Strip HTML tags and return plain text content.
 pub fn html_to_plain_text(html: &str) -> String {
+    project_html(html, false).text
+}
+
+pub(super) fn project_html(html: &str, retain_links: bool) -> ReadingHtml {
+    use quick_xml::events::BytesStart;
+    const MAX_LINKS: usize = 2048;
+    const MAX_ID_BYTES: usize = 8192;
+    let mut links = Vec::new();
+    let mut anchors = std::collections::HashMap::new();
+    let mut active_link: Option<(usize, String)> = None;
+    let mut tag_start = 0;
+    let mut tag_quote = None;
     let mut result = String::with_capacity(html.len());
+    let mut char_count = 0usize;
     let mut in_tag = false;
     let mut in_style = false;
     let mut in_script = false;
@@ -98,6 +118,7 @@ pub fn html_to_plain_text(html: &str) -> String {
     while i < len {
         if !in_tag && chars[i] == '<' {
             in_tag = true;
+            tag_start = i + 1;
             // Check for block elements that need newlines
             let rest_end = std::cmp::min(i + 20, len);
             let rest: String = chars[i..rest_end].iter().collect();
@@ -117,6 +138,7 @@ pub fn html_to_plain_text(html: &str) -> String {
                 && !result.ends_with('\n')
             {
                 result.push('\n');
+                char_count += 1;
                 last_was_space = true;
             }
             if rest_lower.starts_with("<style") {
@@ -129,8 +151,55 @@ pub fn html_to_plain_text(html: &str) -> String {
             continue;
         }
 
-        if in_tag && chars[i] == '>' {
+        if in_tag {
+            match (tag_quote, chars[i]) {
+                (Some(quote), ch) if ch == quote => tag_quote = None,
+                (None, ch @ ('"' | '\'')) => tag_quote = Some(ch),
+                _ => {}
+            }
+        }
+        if in_tag && tag_quote.is_none() && chars[i] == '>' {
             in_tag = false;
+            if retain_links && !in_style && !in_script {
+                let tag: String = chars[tag_start..i].iter().collect();
+                let name = tag
+                    .split_once(char::is_whitespace)
+                    .map_or(tag.as_str(), |(name, _)| name);
+                let element = BytesStart::from_content(tag.as_str(), name.len());
+                let attr = |key: &[u8]| {
+                    let attr = element
+                        .html_attributes()
+                        .filter_map(Result::ok)
+                        .find(|attribute| attribute.key.as_ref().eq_ignore_ascii_case(key))?;
+                    let value =
+                        quick_xml::escape::unescape(std::str::from_utf8(&attr.value).ok()?).ok()?;
+                    (!value.is_empty() && value.len() <= MAX_ID_BYTES).then(|| value.into_owned())
+                };
+                if name.eq_ignore_ascii_case("/a") || name.eq_ignore_ascii_case("a") {
+                    if let Some((start, href)) = active_link.take()
+                        && start < char_count
+                        && links.len() < MAX_LINKS
+                    {
+                        links.push((start..char_count, href));
+                    }
+                    if name.eq_ignore_ascii_case("a")
+                        && links.len() < MAX_LINKS
+                        && let Some(href) = attr(b"href")
+                    {
+                        active_link = Some((char_count, href));
+                    }
+                }
+                if !name.starts_with('/') && anchors.len() < MAX_LINKS {
+                    let id = attr(b"id").or_else(|| {
+                        name.eq_ignore_ascii_case("a")
+                            .then(|| attr(b"name"))
+                            .flatten()
+                    });
+                    if let Some(id) = id {
+                        anchors.entry(id).or_insert(char_count);
+                    }
+                }
+            }
             // Check for closing style/script
             let back_start = i.saturating_sub(8);
             let back: String = chars[back_start..=i].iter().collect();
@@ -150,6 +219,7 @@ pub fn html_to_plain_text(html: &str) -> String {
             if ch == '&' {
                 let rest_end = std::cmp::min(i + 10, len);
                 let rest: String = chars[i..rest_end].iter().collect();
+                let previous_len = result.len();
                 if rest.starts_with("&amp;") {
                     result.push('&');
                     i += 5;
@@ -185,20 +255,45 @@ pub fn html_to_plain_text(html: &str) -> String {
                     result.push('&');
                     i += 1;
                 }
+                char_count += usize::from(result.len() > previous_len);
                 last_was_space = false;
                 continue;
             } else if ch.is_whitespace() {
                 if !last_was_space {
                     result.push(' ');
+                    char_count += 1;
                     last_was_space = true;
                 }
             } else {
                 result.push(ch);
+                char_count += 1;
                 last_was_space = false;
             }
         }
         i += 1;
     }
 
-    result.trim().to_string()
+    if let Some((start, href)) = active_link
+        && start < char_count
+        && links.len() < MAX_LINKS
+    {
+        links.push((start..char_count, href));
+    }
+    let text = result.trim();
+    let leading = result[..result.len() - result.trim_start().len()]
+        .chars()
+        .count();
+    if leading > 0 {
+        for (range, _) in &mut links {
+            *range = range.start.saturating_sub(leading)..range.end.saturating_sub(leading);
+        }
+        for offset in anchors.values_mut() {
+            *offset = offset.saturating_sub(leading);
+        }
+    }
+    ReadingHtml {
+        text: text.to_owned(),
+        links,
+        anchors,
+    }
 }

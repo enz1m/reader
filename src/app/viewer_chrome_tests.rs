@@ -43,6 +43,7 @@ fn synthetic_epub() -> EpubLoadResult {
         toc: Vec::new(),
         footnotes: Vec::new(),
         footnote_refs: Vec::new(),
+        chapter_links: Vec::new(),
     }
 }
 

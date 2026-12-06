@@ -33,6 +33,7 @@ fn app_with_chapter(paragraphs: usize) -> App {
             toc: Vec::new(),
             footnotes: Vec::new(),
             footnote_refs: Vec::new(),
+            chapter_links: Vec::new(),
         },
         chapter_paragraphs: HashMap::from([(0, paras)]),
         highlighted_chapter: None,

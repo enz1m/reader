@@ -223,6 +223,16 @@ pub enum Msg {
     CloseReadingThemeMenu,
 
     FootnoteClicked(String),
+    FollowDocumentLink {
+        generation: u64,
+        target: crate::document_link::DocumentLink,
+    },
+    EpubLinkHovered {
+        generation: u64,
+        chapter: usize,
+        paragraph: usize,
+        uri: Option<String>,
+    },
     DismissFootnote,
 
     CopiedSelection(String),

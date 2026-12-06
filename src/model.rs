@@ -46,6 +46,7 @@ pub struct Model {
     pub reading_theme: ReadingTheme,
     pub epub_view_mode: EpubViewMode,
 
+    pub epub_hovered_link: Option<(usize, String)>,
     /// The last-known relative scroll position (0.0…1.0) within the current EPUB chapter,
     /// from the pane's `on_scroll`, used to restore the position after a reflow.
     pub epub_scroll_fraction: f32,

@@ -159,6 +159,7 @@ fn footnotes_produce_inline_decorations() {
         ch1,
         &[], // no highlights
         &located,
+        &[],
     );
     assert!(
         !paragraphs.is_empty(),

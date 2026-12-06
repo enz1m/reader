@@ -3,6 +3,7 @@
 //! Call on a blocking worker. Raster pixels are straight RGBA; selectable glyphs
 //! use top-left page coordinates in points.
 
+use crate::document_link::{DocumentLink, external_uri};
 use crate::message::{PageBitmap, PageThumbnail};
 use crate::raster::PageExtent;
 
@@ -183,6 +184,13 @@ pub struct PdfTextLine {
     pub rect: [f32; 4],
 }
 
+#[derive(Clone, Debug, PartialEq)]
+pub struct PdfLink {
+    /// Rectangle in Poppler's bottom-left page coordinates.
+    pub rect: [f32; 4],
+    pub target: DocumentLink,
+}
+
 /// The selectable text of a single page, plus the page's own size in points.
 ///
 /// The size maps a bottom-left PDF rectangle onto a top-left widget box; deriving it from
@@ -195,14 +203,17 @@ pub struct PdfPageText {
     /// Every character with its own box, in reading order, in points with a top-left
     /// origin, so a selection can start mid-word. Filled for rendered pages only.
     pub glyphs: enzui_iced_core::glyph_selection::GlyphText,
+    pub links: Vec<PdfLink>,
 }
 
 impl PdfPageText {
     /// Replace this page's text with `text`, keeping a glyph layer already
     /// here when `text` has none (the whole-document text pass carries no
     /// boxes), and synthesizing one from the lines when neither does.
-    pub fn absorb(&mut self, text: PdfPageText) {
+    pub fn absorb(&mut self, mut text: PdfPageText) {
+        let links = std::mem::take(&mut text.links);
         self.absorb_search_text(text);
+        self.links = links;
         if self.glyphs.is_empty() {
             self.glyphs = self.selectable_glyphs().into_owned();
         }
@@ -215,6 +226,7 @@ impl PdfPageText {
         if text.glyphs.is_empty() {
             text.glyphs = std::mem::take(&mut self.glyphs);
         }
+        text.links = std::mem::take(&mut self.links);
         *self = text;
     }
 
@@ -373,6 +385,62 @@ fn reverse_glyph_chars(glyphs: &mut [enzui_iced_core::glyph_selection::Glyph]) {
         glyphs[index].ch = glyphs[other].ch;
         glyphs[other].ch = ch;
     }
+}
+
+#[allow(unsafe_code)] // Poppler exposes annotation actions as a C tagged union.
+fn page_links(document: &poppler::Document, page: &poppler::Page) -> Vec<PdfLink> {
+    use glib::translate::ToGlibPtr;
+    use poppler::ffi;
+    use std::ffi::CStr;
+
+    page.link_mapping()
+        .iter()
+        .take(2048)
+        .filter_map(|mapping| {
+            let raw: *const ffi::PopplerLinkMapping = mapping.to_glib_none().0;
+            // SAFETY: the live mapping owns the action and each action variant's data.
+            let (area, target) = unsafe {
+                let action = (*raw).action.as_ref()?;
+                let target = match action.type_ {
+                    ffi::POPPLER_ACTION_URI => {
+                        let uri = action.uri.uri;
+                        if uri.is_null() {
+                            return None;
+                        }
+                        DocumentLink::External(external_uri(CStr::from_ptr(uri).to_str().ok()?)?)
+                    }
+                    ffi::POPPLER_ACTION_GOTO_DEST => {
+                        let dest = action.goto_dest.dest.as_ref()?;
+                        let page_num = if dest.type_ == ffi::POPPLER_DEST_NAMED {
+                            if dest.named_dest.is_null() {
+                                return None;
+                            }
+                            let name = CStr::from_ptr(dest.named_dest).to_str().ok()?;
+                            let named = document.find_dest(name)?;
+                            let raw: *const ffi::PopplerDest = named.to_glib_none().0;
+                            (*raw).page_num
+                        } else {
+                            dest.page_num
+                        };
+                        if !(1..=document.n_pages()).contains(&page_num) {
+                            return None;
+                        }
+                        DocumentLink::PdfPage((page_num - 1) as usize)
+                    }
+                    _ => return None,
+                };
+                (&(*raw).area, target)
+            };
+            let rect = [
+                area.x1.min(area.x2) as f32,
+                area.y1.min(area.y2) as f32,
+                area.x1.max(area.x2) as f32,
+                area.y1.max(area.y2) as f32,
+            ];
+            (rect.iter().all(|v| v.is_finite()) && rect[0] < rect[2] && rect[1] < rect[3])
+                .then_some(PdfLink { rect, target })
+        })
+        .collect()
 }
 
 const MAX_TEXT_LINE_CHARS: usize = 4_096;
@@ -579,6 +647,7 @@ pub fn render_pages(
         // Collected with the raster so `pages[i]` and `text[i]` describe the same page.
         let mut page_text = rendered_text_lines(&page);
         page_text.glyphs = page_glyphs(&page);
+        page_text.links = page_links(&doc, &page);
         text.push(page_text);
         let scale = RENDER_WIDTH / w_pts;
         let extent = raster_size(w_pts, h_pts);

@@ -34,6 +34,13 @@ pub struct EpubLoadResult {
     /// point at notes.  Used by the UI to render clickable inline markers
     /// in the chapter body.
     pub footnote_refs: Vec<FootnoteRef>,
+    pub chapter_links: Vec<Vec<EpubLink>>,
+}
+
+#[derive(Clone, Debug)]
+pub struct EpubLink {
+    pub range: std::ops::Range<usize>,
+    pub target: crate::document_link::DocumentLink,
 }
 
 impl EpubLoadResult {

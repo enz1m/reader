@@ -10,10 +10,15 @@ use super::*;
 pub enum InlineSpanKind {
     /// A highlight: coloured background over the range. `color` is a palette
     /// key ("yellow", "green", "blue", "pink", "red").
-    Highlight { color: String },
+    Highlight {
+        color: String,
+    },
     /// A clickable footnote / endnote reference. `target_id` is the note id
     /// the reading pane fires on click; the range is drawn underlined.
-    FootnoteRef { target_id: String },
+    FootnoteRef {
+        target_id: String,
+    },
+    DocumentLink(crate::document_link::DocumentLink),
 }
 
 /// One inline decoration over a char range within a paragraph's `text`, relative to the
@@ -48,6 +53,7 @@ pub fn build_chapter_reading_paragraphs(
     chapter: &EpubChapter,
     highlights: &[EpubHighlightRange],
     located_refs: &[LocatedFootnoteRef],
+    links: &[EpubLink],
 ) -> Vec<ReadingParagraph> {
     let plain_text = &chapter.plain_text;
     let total_chars = plain_text.chars().count();
@@ -87,7 +93,7 @@ pub fn build_chapter_reading_paragraphs(
     }
 
     // Fast path: no markers at all → one paragraph per newline-delimited block.
-    if ch_highlights.is_empty() && ch_refs.is_empty() {
+    if ch_highlights.is_empty() && ch_refs.is_empty() && links.is_empty() {
         for &(pstart, pend, pidx) in &para_ranges {
             let text: String = chars_vec[pstart..pend].iter().collect();
             paragraphs.push(ReadingParagraph {
@@ -104,6 +110,7 @@ pub fn build_chapter_reading_paragraphs(
 
     // Build spans from overlapping highlights and footnote refs, with offsets relative to
     // the paragraph.
+    let mut remaining_links = links;
     for &(pstart, pend, pidx) in &para_ranges {
         let text: String = chars_vec[pstart..pend].iter().collect();
         let para_char_count = pend - pstart;
@@ -144,6 +151,33 @@ pub fn build_chapter_reading_paragraphs(
                         },
                     });
                 }
+            }
+        }
+
+        while remaining_links
+            .first()
+            .is_some_and(|link| link.range.end <= pstart)
+        {
+            remaining_links = &remaining_links[1..];
+        }
+        for link in remaining_links
+            .iter()
+            .take_while(|link| link.range.start < pend)
+        {
+            let start = link.range.start.max(pstart) - pstart;
+            let end = link.range.end.min(pend) - pstart;
+            if start < end
+                && !spans.iter().any(|span| {
+                    matches!(span.kind, InlineSpanKind::FootnoteRef { .. })
+                        && span.char_start < end
+                        && start < span.char_end
+                })
+            {
+                spans.push(InlineSpan {
+                    char_start: start,
+                    char_end: end,
+                    kind: InlineSpanKind::DocumentLink(link.target.clone()),
+                });
             }
         }
 
