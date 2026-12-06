@@ -249,18 +249,12 @@ impl PdfPageText {
 // layer cost more than the raster.
 const MAX_PAGE_GLYPHS: usize = 50_000;
 
-/// The page's characters and their boxes, from poppler's text layout.
-///
-/// `poppler_page_get_text_layout` reports one rectangle per character of
-/// `poppler_page_get_text`, newlines included, in points with a top-left origin. Newlines
-/// become line breaks and are not selectable.
-#[allow(unsafe_code)] // reviewed poppler_page_get_text_layout FFI (inventoried).
-fn page_glyphs(page: &poppler::Page) -> enzui_iced_core::glyph_selection::GlyphText {
-    use enzui_iced_core::glyph_selection::{Glyph, GlyphText};
+#[allow(unsafe_code)] // reviewed Poppler layout FFI.
+fn with_text_layout<T>(
+    page: &poppler::Page,
+    read: impl FnOnce(&[poppler::ffi::PopplerRectangle]) -> T,
+) -> T {
     use glib::translate::ToGlibPtr;
-    let Some(text) = page.text() else {
-        return GlyphText::default();
-    };
     let mut rects: *mut poppler::ffi::PopplerRectangle = std::ptr::null_mut();
     let mut count: std::os::raw::c_uint = 0;
     // SAFETY: `page` is a live PopplerPage for the call; on success poppler
@@ -269,38 +263,49 @@ fn page_glyphs(page: &poppler::Page) -> enzui_iced_core::glyph_selection::GlyphT
         poppler::ffi::poppler_page_get_text_layout(page.to_glib_none().0, &mut rects, &mut count)
     };
     if ok == glib::ffi::GFALSE || rects.is_null() {
-        return GlyphText::default();
+        return read(&[]);
     }
     // SAFETY: poppler returned `count` initialised rectangles at `rects`.
     let boxes = unsafe { std::slice::from_raw_parts(rects, count as usize) };
-    let mut glyphs = Vec::new();
-    let mut line = 0u32;
-    for (ch, r) in text.chars().zip(boxes) {
-        if ch == '\n' {
-            line = line.saturating_add(1);
-            continue;
-        }
-        if glyphs.len() >= MAX_PAGE_GLYPHS {
-            break;
-        }
-        let (x0, x1) = (r.x1.min(r.x2), r.x1.max(r.x2));
-        let (y0, y1) = (r.y1.min(r.y2), r.y1.max(r.y2));
-        glyphs.push(Glyph::new(
-            ch,
-            [x0 as f32, y0 as f32, (x1 - x0) as f32, (y1 - y0) as f32],
-            line,
-        ));
-    }
-    // SAFETY: the array was allocated by poppler with g_malloc and is ours.
+    let result = read(boxes);
+    // SAFETY: the array was allocated by Poppler with g_malloc and is ours.
     unsafe { glib::ffi::g_free(rects.cast()) };
-    GlyphText::new(glyphs)
+    result
 }
 
-// How many text lines are collected per page.
-//
-// Each line costs one `poppler_page_find_text` pass, so a noisy page cannot make opening
-// a search storm; longer pages are selectable down to this many lines.
-const MAX_TEXT_LINES: usize = 80;
+// Poppler adds embedding controls to its text output without adding layout entries.
+fn has_layout_entry(ch: char) -> bool {
+    !matches!(ch, '\u{202a}'..='\u{202c}')
+}
+
+fn page_glyphs(page: &poppler::Page) -> enzui_iced_core::glyph_selection::GlyphText {
+    use enzui_iced_core::glyph_selection::{Glyph, GlyphText};
+    let Some(text) = page.text() else {
+        return GlyphText::default();
+    };
+    with_text_layout(page, |boxes| {
+        let mut glyphs = Vec::new();
+        let mut line = 0u32;
+        for (ch, r) in text.chars().zip(boxes) {
+            if ch == '\n' {
+                line = line.saturating_add(1);
+                continue;
+            }
+            if glyphs.len() >= MAX_PAGE_GLYPHS {
+                break;
+            }
+            let (x0, x1) = (r.x1.min(r.x2), r.x1.max(r.x2));
+            let (y0, y1) = (r.y1.min(r.y2), r.y1.max(r.y2));
+            glyphs.push(Glyph::new(
+                ch,
+                [x0 as f32, y0 as f32, (x1 - x0) as f32, (y1 - y0) as f32],
+                line,
+            ));
+        }
+        GlyphText::new(glyphs)
+    })
+}
+
 const MAX_TEXT_LINE_CHARS: usize = 4_096;
 pub const MAX_PDF_SEARCH_PAGES: usize = 4_096;
 pub const MAX_PDF_SEARCH_TEXT_BYTES: usize = 16 * 1024 * 1024;
@@ -312,11 +317,12 @@ pub struct PdfSearchText {
     pub truncated: bool,
 }
 
-// Collect the selectable text lines of `page`.
-//
-// Pairs poppler's page text with `find_text` rectangles. A line poppler cannot locate is
-// skipped rather than given a guessed rectangle.
-fn page_text_lines(page: &poppler::Page) -> PdfPageText {
+fn rendered_text_lines(page: &poppler::Page) -> PdfPageText {
+    let mut budget = MAX_PDF_SEARCH_TEXT_BYTES;
+    page_text_lines(page, &mut budget, &mut false)
+}
+
+fn page_text_lines(page: &poppler::Page, budget: &mut usize, truncated: &mut bool) -> PdfPageText {
     let (w_pts, h_pts) = page.size();
     let mut out = PdfPageText {
         width_pts: w_pts as f32,
@@ -326,28 +332,49 @@ fn page_text_lines(page: &poppler::Page) -> PdfPageText {
     let Some(text) = page.text() else {
         return out;
     };
-    for line in text.lines() {
-        let line = line.trim();
-        if line.is_empty() {
-            continue;
+    with_text_layout(page, |boxes| {
+        let mut offset = 0usize;
+        for line in text.split('\n') {
+            let count = line.chars().filter(|&ch| has_layout_entry(ch)).count();
+            let rects = boxes.get(offset..offset + count);
+            offset += count + 1;
+            let line = line.trim();
+            if line.is_empty() {
+                continue;
+            }
+            let mut chars = line.char_indices();
+            let end = chars
+                .nth(MAX_TEXT_LINE_CHARS)
+                .map_or(line.len(), |(end, _)| end);
+            *truncated |= end < line.len();
+            if end > *budget {
+                *truncated = true;
+                *budget = 0;
+                break;
+            }
+            *budget -= end;
+            let mut rect = [
+                f64::INFINITY,
+                f64::INFINITY,
+                f64::NEG_INFINITY,
+                f64::NEG_INFINITY,
+            ];
+            for r in rects.into_iter().flatten() {
+                rect[0] = rect[0].min(r.x1.min(r.x2));
+                rect[1] = rect[1].min(h_pts - r.y1.max(r.y2));
+                rect[2] = rect[2].max(r.x1.max(r.x2));
+                rect[3] = rect[3].max(h_pts - r.y1.min(r.y2));
+            }
+            out.lines.push(PdfTextLine {
+                text: line[..end].to_owned(),
+                rect: if rect.iter().all(|value| value.is_finite()) {
+                    rect.map(|value| value as f32)
+                } else {
+                    [0.0; 4]
+                },
+            });
         }
-        let bounded_line = line.chars().take(MAX_TEXT_LINE_CHARS).collect::<String>();
-        if bounded_line.is_empty() {
-            continue;
-        }
-        if out.lines.len() >= MAX_TEXT_LINES {
-            break;
-        }
-        let Some(rect) = page.find_text(&bounded_line).into_iter().next() else {
-            continue;
-        };
-        let (x0, x1) = (rect.x1().min(rect.x2()), rect.x1().max(rect.x2()));
-        let (y0, y1) = (rect.y1().min(rect.y2()), rect.y1().max(rect.y2()));
-        out.lines.push(PdfTextLine {
-            text: bounded_line,
-            rect: [x0 as f32, y0 as f32, x1 as f32, y1 as f32],
-        });
-    }
+    });
     out
 }
 
@@ -399,28 +426,16 @@ pub fn searchable_page_text(path: &str, password: Option<&str>) -> Result<PdfSea
     let page_count = doc.n_pages().max(0) as usize;
     let retained = page_count.min(MAX_PDF_SEARCH_PAGES);
     let mut pages = Vec::with_capacity(retained);
-    let mut bytes = 0usize;
+    let mut budget = MAX_PDF_SEARCH_TEXT_BYTES;
     let mut truncated = retained < page_count;
     for index in 0..retained {
-        let mut text = doc
+        let text = doc
             .page(index as i32)
-            .map(|page| page_text_lines(&page))
+            .map(|page| page_text_lines(&page, &mut budget, &mut truncated))
             .unwrap_or_default();
-        let mut budget_exhausted = false;
-        text.lines.retain(|line| {
-            let next = bytes.saturating_add(line.text.len());
-            if next > MAX_PDF_SEARCH_TEXT_BYTES {
-                truncated = true;
-                budget_exhausted = true;
-                false
-            } else {
-                bytes = next;
-                true
-            }
-        });
         pages.push(text);
-        if budget_exhausted || bytes >= MAX_PDF_SEARCH_TEXT_BYTES {
-            truncated = index + 1 < page_count || truncated;
+        if budget == 0 {
+            truncated |= index + 1 < page_count;
             break;
         }
     }
@@ -441,7 +456,8 @@ pub fn page_text(path: &str, password: Option<&str>) -> Vec<PdfPageText> {
     (0..n)
         .map(|i| {
             doc.page(i as i32)
-                .map(|p| page_text_lines(&p))
+                .as_ref()
+                .map(rendered_text_lines)
                 .unwrap_or_default()
         })
         .collect()
@@ -492,7 +508,7 @@ pub fn render_pages(
             continue;
         }
         // Collected with the raster so `pages[i]` and `text[i]` describe the same page.
-        let mut page_text = page_text_lines(&page);
+        let mut page_text = rendered_text_lines(&page);
         page_text.glyphs = page_glyphs(&page);
         text.push(page_text);
         let scale = RENDER_WIDTH / w_pts;
