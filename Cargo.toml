@@ -62,6 +62,7 @@ ab_glyph = "0.2"
 poppler-rs = { version = "0.26", features = ["v25_2"] }
 cairo-rs = { version = "0.22", features = ["png"] }
 glib = "0.22"
+unicode-bidi = "0.3"
 enzui-iced-agent = { package = "enzui-agent", features = ["iced-consumer"], optional = true, git = "https://github.com/enz1m/enzui.git", rev = "63046a9428e23e520211a68423e96f99fc94bca9" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

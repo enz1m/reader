@@ -218,6 +218,36 @@ impl PdfPageText {
         *self = text;
     }
 
+    /// Return a hit-tested range in logical text order.
+    pub fn selected_text(
+        glyphs: &enzui_iced_core::glyph_selection::GlyphText,
+        range: std::ops::Range<usize>,
+    ) -> String {
+        use unicode_bidi::{BidiClass, BidiInfo, bidi_class};
+        let text = glyphs.text(range);
+        if !text
+            .chars()
+            .any(|ch| matches!(bidi_class(ch), BidiClass::R | BidiClass::AL))
+        {
+            return text;
+        }
+        text.split('\n')
+            .map(|line| {
+                let bidi = BidiInfo::new(line, None);
+                let Some(paragraph) = bidi.paragraphs.first() else {
+                    return String::new();
+                };
+                let levels = bidi.reordered_levels_per_char(paragraph, paragraph.range.clone());
+                let chars: Vec<_> = line.chars().collect();
+                BidiInfo::reorder_visual(&levels)
+                    .into_iter()
+                    .map(|index| chars[index])
+                    .collect::<String>()
+            })
+            .collect::<Vec<_>>()
+            .join("\n")
+    }
+
     /// The page's selectable glyphs: poppler's boxes when available, otherwise each line's
     /// characters spread evenly across its rectangle.
     pub fn selectable_glyphs(
@@ -285,25 +315,64 @@ fn page_glyphs(page: &poppler::Page) -> enzui_iced_core::glyph_selection::GlyphT
     };
     with_text_layout(page, |boxes| {
         let mut glyphs = Vec::new();
-        let mut line = 0u32;
-        for (ch, r) in text.chars().zip(boxes) {
-            if ch == '\n' {
-                line = line.saturating_add(1);
-                continue;
+        let mut boxes = boxes.iter();
+        for (line, text) in text.split('\n').enumerate() {
+            let start = glyphs.len();
+            let mut embeddings = Vec::new();
+            let mut bidi = false;
+            for ch in text.chars() {
+                match ch {
+                    '\u{202a}' | '\u{202b}' => {
+                        embeddings.push(glyphs.len());
+                        bidi = true;
+                    }
+                    '\u{202c}' => {
+                        if let Some(start) = embeddings.pop() {
+                            reverse_glyph_chars(&mut glyphs[start..]);
+                        }
+                    }
+                    _ => {
+                        let Some(r) = boxes.next() else { break };
+                        let (x0, x1) = (r.x1.min(r.x2), r.x1.max(r.x2));
+                        let (y0, y1) = (r.y1.min(r.y2), r.y1.max(r.y2));
+                        glyphs.push(Glyph::new(
+                            ch,
+                            [x0 as f32, y0 as f32, (x1 - x0) as f32, (y1 - y0) as f32],
+                            line as u32,
+                        ));
+                        if glyphs.len() == MAX_PAGE_GLYPHS {
+                            break;
+                        }
+                    }
+                }
             }
-            if glyphs.len() >= MAX_PAGE_GLYPHS {
+            // Embedding spans reorder characters within a word; layout boxes stay physical.
+            while let Some(start) = embeddings.pop() {
+                reverse_glyph_chars(&mut glyphs[start..]);
+            }
+            if bidi {
+                // Poppler traverses words right to left on RTL pages; hit testing uses x order.
+                glyphs[start..].sort_by(|a, b| {
+                    let center = |g: &Glyph| g.rect[0] + g.rect[2] * 0.5;
+                    center(a).total_cmp(&center(b))
+                });
+            }
+            if glyphs.len() == MAX_PAGE_GLYPHS {
                 break;
             }
-            let (x0, x1) = (r.x1.min(r.x2), r.x1.max(r.x2));
-            let (y0, y1) = (r.y1.min(r.y2), r.y1.max(r.y2));
-            glyphs.push(Glyph::new(
-                ch,
-                [x0 as f32, y0 as f32, (x1 - x0) as f32, (y1 - y0) as f32],
-                line,
-            ));
+            boxes.next(); // newline
         }
         GlyphText::new(glyphs)
     })
+}
+
+fn reverse_glyph_chars(glyphs: &mut [enzui_iced_core::glyph_selection::Glyph]) {
+    for index in 0..glyphs.len() / 2 {
+        let other = glyphs.len() - index - 1;
+        let ch = glyphs[index].ch;
+        glyphs[index].ch = glyphs[other].ch;
+        glyphs[other].ch = ch;
+    }
 }
 
 const MAX_TEXT_LINE_CHARS: usize = 4_096;
