@@ -21,6 +21,9 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.1.11" date="2026-12-07">
+      <description><p>Search finds text on every line of a PDF, and copied right-to-left text keeps its order. Links inside PDF and EPUB documents now work.</p></description>
+    </release>
     <release version="0.1.10" date="2026-12-02">
       <description><p>The Flatpak follows your system theme.</p></description>
     </release>
