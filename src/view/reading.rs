@@ -336,8 +336,8 @@ mod pdf_pages;
 pub use pdf_pages::effective_page_rotation;
 use pdf_pages::*;
 pub(crate) use pdf_pages::{
-    adjacent_row_page, page_at_scroll_offset, page_display_box, page_fit_width, page_scroll_offset,
-    visible_page_band,
+    adjacent_row_page, bounded_page_box, page_at_scroll_offset, page_display_box, page_fit_width,
+    page_scroll_offset, visible_page_band,
 };
 
 // Reserve the final page geometry while loading or failed so placeholders cannot shift scroll

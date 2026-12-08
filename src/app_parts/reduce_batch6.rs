@@ -51,8 +51,9 @@ impl App {
         let native = (extent.width, extent.height);
         let displayed =
             crate::view::reading::page_display_box(&self.model, theme, native, width, rotation);
-        let base =
-            crate::viewport::page_box(native, width, crate::viewport::Zoom::default(), rotation);
+        let mut custom = crate::viewport::Zoom::default();
+        custom.set(1.0);
+        let base = crate::view::reading::bounded_page_box(native, width, custom, rotation);
         self.model.zoom.set(displayed.0 / base.0);
     }
 
