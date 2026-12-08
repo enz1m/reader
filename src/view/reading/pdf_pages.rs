@@ -333,9 +333,9 @@ pub(crate) fn page_display_box(
     fit_width: f32,
     rotation: crate::viewport::PageRotation,
 ) -> (f32, f32) {
-    let (width, height) = crate::viewport::page_box(native, fit_width, model.zoom, rotation);
+    let (width, height) = bounded_page_box(native, fit_width, model.zoom, rotation);
     if model.zoom.mode() == crate::viewport::ZoomMode::FitWidth {
-        return (fit_width, height * fit_width / width);
+        return (width, height);
     }
     if model.zoom.mode() != crate::viewport::ZoomMode::FitPage {
         return (width, height);
@@ -348,6 +348,33 @@ pub(crate) fn page_display_box(
     .max(1.0);
     let scale = (fit_width / width).min(available_height / height).min(1.0);
     (width * scale, height * scale)
+}
+
+pub(crate) fn bounded_page_box(
+    native: (u32, u32),
+    fit_width: f32,
+    zoom: crate::viewport::Zoom,
+    rotation: crate::viewport::PageRotation,
+) -> (f32, f32) {
+    let (width, height) = crate::viewport::page_box(
+        native,
+        fit_width,
+        crate::viewport::Zoom::default(),
+        rotation,
+    );
+    if native.0.max(native.1) <= native.0.min(native.1).saturating_mul(4)
+        && zoom.mode() != crate::viewport::ZoomMode::FitWidth
+    {
+        return crate::viewport::page_box(native, fit_width, zoom, rotation);
+    }
+    // Keep an extreme portrait's fit-width box within a few scroll lengths.
+    let scale = fit_width / width;
+    let scale = if native.0.max(native.1) > native.0.min(native.1).saturating_mul(4) {
+        scale.min(2.5 * fit_width / height)
+    } else {
+        scale
+    } * zoom.factor();
+    ((width * scale).max(1.0), (height * scale).max(1.0))
 }
 
 // Whether the column shows facing pages: the reader chose them and the
@@ -572,4 +599,21 @@ pub(super) fn run_spacer_height(heights: &[f32], gap: f32) -> f32 {
         return 0.0;
     }
     heights.iter().sum::<f32>() + (heights.len() - 1) as f32 * gap
+}
+
+#[cfg(test)]
+mod geometry_tests {
+    use super::*;
+    use crate::viewport::{PageRotation, Zoom};
+
+    #[test]
+    fn extreme_portrait_fits_a_bounded_column_and_can_zoom() {
+        let fit = bounded_page_box((64, 6400), 900.0, Zoom::default(), PageRotation::default());
+        assert_eq!(fit, (22.5, 2250.0));
+
+        let mut zoom = Zoom::default();
+        zoom.set(2.0);
+        let zoomed = bounded_page_box((64, 6400), 900.0, zoom, PageRotation::default());
+        assert_eq!(zoomed, (45.0, 4500.0));
+    }
 }

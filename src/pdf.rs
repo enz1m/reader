@@ -6,8 +6,10 @@
 use crate::message::{PageBitmap, PageThumbnail};
 use crate::raster::PageExtent;
 
-// Target pixel width for each page raster.
 const RENDER_WIDTH: f64 = 1000.0;
+const MIN_RASTER_SHORT_EDGE: f64 = 64.0;
+const MAX_RASTER_EDGE: f64 = 8192.0;
+const MAX_RASTER_PIXELS: f64 = 4_194_304.0;
 const INITIAL_BAND_PAGES: usize = 4;
 
 /// Target width in device pixels for a "Continue reading" thumbnail: about 2× the 56×72
@@ -74,7 +76,7 @@ pub fn render_first_page_thumbnail(path: &str) -> Option<PageThumbnail> {
     }
     let page = doc.page(0)?;
     let (w_pts, h_pts) = page.size();
-    if w_pts <= 0.0 || h_pts <= 0.0 {
+    if !valid_page_size(w_pts, h_pts) {
         return None;
     }
     let scale = (THUMBNAIL_WIDTH / w_pts).min(THUMBNAIL_MAX_HEIGHT / h_pts);
@@ -127,7 +129,7 @@ pub fn render_page_thumbnails(
             continue;
         };
         let (width_points, height_points) = page.size();
-        if width_points <= 0.0 || height_points <= 0.0 {
+        if !valid_page_size(width_points, height_points) {
             continue;
         }
         let scale = (THUMBNAIL_WIDTH / width_points).min(THUMBNAIL_MAX_HEIGHT / height_points);
@@ -351,16 +353,26 @@ fn page_text_lines(page: &poppler::Page) -> PdfPageText {
     out
 }
 
-/// The raster size in device pixels a page of `w_pts × h_pts` produces.
-///
-/// The one place the render scale is applied, so [`page_extents`] and [`render_pages`]
-/// cannot disagree by a rounded pixel.
+/// The bounded raster size in device pixels for a page of `w_pts × h_pts`.
 pub fn raster_size(w_pts: f64, h_pts: f64) -> PageExtent {
-    let scale = RENDER_WIDTH / w_pts;
-    PageExtent {
-        width: (w_pts * scale).round().max(1.0) as u32,
-        height: (h_pts * scale).round().max(1.0) as u32,
+    if !valid_page_size(w_pts, h_pts) {
+        return raster_size(612.0, 792.0);
     }
+    let long_edge = w_pts.max(h_pts);
+    let width = w_pts / long_edge;
+    let height = h_pts / long_edge;
+    let scale = (RENDER_WIDTH / width)
+        .max(MIN_RASTER_SHORT_EDGE / width.min(height))
+        .min(MAX_RASTER_EDGE)
+        .min((MAX_RASTER_PIXELS / (width * height)).sqrt());
+    PageExtent {
+        width: (width * scale).floor().max(1.0) as u32,
+        height: (height * scale).floor().max(1.0) as u32,
+    }
+}
+
+fn valid_page_size(width: f64, height: f64) -> bool {
+    width.is_finite() && height.is_finite() && width > 0.0 && height > 0.0
 }
 
 /// The extent of every page of `path`, without rasterising any of them.
@@ -383,7 +395,7 @@ fn extent_of(doc: &poppler::Document, index: usize) -> PageExtent {
     let (w, h) = doc
         .page(index as i32)
         .map(|p| p.size())
-        .filter(|(w, h)| *w > 0.0 && *h > 0.0)
+        .filter(|&(w, h)| valid_page_size(w, h))
         .unwrap_or(LETTER);
     raster_size(w, h)
 }
@@ -459,7 +471,7 @@ pub fn render_pdf(path: &str, password: Option<&str>) -> Result<PdfRender, Strin
 
 /// Rasterise exactly the pages in `indices` (0-based, out-of-range ignored).
 ///
-/// Each page renders through poppler→cairo at `RENDER_WIDTH` px with its text collected in
+/// Each page renders within the raster budget with its text collected in
 /// the same pass. Every band also carries the page count and all extents, so a document
 /// that changed cannot desynchronise the column.
 ///
@@ -488,14 +500,13 @@ pub fn render_pages(
             continue;
         };
         let (w_pts, h_pts) = page.size();
-        if w_pts <= 0.0 || h_pts <= 0.0 {
+        if !valid_page_size(w_pts, h_pts) {
             continue;
         }
         // Collected with the raster so `pages[i]` and `text[i]` describe the same page.
         let mut page_text = page_text_lines(&page);
         page_text.glyphs = page_glyphs(&page);
         text.push(page_text);
-        let scale = RENDER_WIDTH / w_pts;
         let extent = raster_size(w_pts, h_pts);
         let (pw, ph) = (extent.width as i32, extent.height as i32);
 
@@ -507,8 +518,10 @@ pub fn render_pages(
             // Poppler renders transparent otherwise.
             ctx.set_source_rgb(1.0, 1.0, 1.0);
             let _ = ctx.paint();
-            ctx.scale(scale, scale);
+            ctx.scale(f64::from(pw) / w_pts, f64::from(ph) / h_pts);
             render_page(&page, &ctx);
+            ctx.status()
+                .map_err(|error| backend_error_summary("render_pages.paint", &error))?;
         }
         let stride = surface.stride() as usize;
         let width = surface.width() as usize;
