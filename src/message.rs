@@ -86,6 +86,11 @@ pub enum Msg {
         copies: Result<enzui_iced_core::drop_files::CopiedFiles, String>,
     },
     OpenDialog,
+    PrintDocument,
+    PrintFinished {
+        generation: u64,
+        failed: bool,
+    },
     /// Drives the portal file chooser's pump; [`crate::app::App::subscription`] emits it
     /// only while [`crate::picker::Picker::is_pending`].
     PortalTick,

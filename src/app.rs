@@ -89,6 +89,8 @@ mod navigation;
 mod persist;
 #[path = "app_parts/preview.rs"]
 mod preview;
+#[path = "app_parts/printing.rs"]
+mod printing;
 #[path = "app_parts/raster.rs"]
 mod raster;
 #[path = "app_parts/reduce.rs"]

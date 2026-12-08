@@ -15,6 +15,8 @@ impl enzui_iced_core::crash_report::MessageKind for Msg {
             Self::FilesDropped(..) => "FilesDropped",
             Self::FilesRetained { .. } => "FilesRetained",
             Self::OpenDialog => "OpenDialog",
+            Self::PrintDocument => "PrintDocument",
+            Self::PrintFinished { .. } => "PrintFinished",
             Self::PortalTick => "PortalTick",
             Self::MainWindowReady(..) => "MainWindowReady",
             Self::MainWindowClosed => "MainWindowClosed",

@@ -408,6 +408,21 @@ pub(crate) fn toolbar_actions<'a>(
         ));
     }
 
+    if model.can_print() {
+        items.push(metadata_action(
+            Descriptor::new("reader.file.print")
+                .with_priority(VisibilityPriority(50))
+                .always_overflow(),
+            "reader.file.print",
+            "Print…",
+            "printer",
+            "document",
+            Msg::PrintDocument,
+            true,
+            move || icon_button("printer", Msg::PrintDocument, "Print…", None),
+        ));
+    }
+
     // Open is pinned last, at the trailing edge.
     items.push(ActionItem::new(
         Descriptor::new("reader.file.open").pinned(),

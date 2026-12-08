@@ -58,6 +58,7 @@ impl App {
         self.picker
             .cancel(enzui_iced_core::portal::CancelReason::ParentClosed);
         self.main_window = None;
+        self.print_job = None;
         self.save_arrangement_pick_source = None;
         if let Some(pick) = self.pending_pick.take() {
             pick.cancel

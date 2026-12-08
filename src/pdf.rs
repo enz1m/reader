@@ -21,11 +21,11 @@ pub const THUMBNAIL_MAX_HEIGHT: f64 = 160.0;
 // Poppler documents hold this lock for their lifetime to protect process-wide LCMS state.
 static POPPLER: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
-struct PopplerGuard {
+pub(crate) struct PopplerGuard {
     _lock: std::sync::MutexGuard<'static, ()>,
 }
 
-fn poppler_lock() -> PopplerGuard {
+pub(crate) fn poppler_lock() -> PopplerGuard {
     let lock = POPPLER
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);

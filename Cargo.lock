@@ -4293,6 +4293,7 @@ dependencies = [
  "tempfile",
  "tokio",
  "unicode-bidi",
+ "zbus",
  "zip",
 ]
 

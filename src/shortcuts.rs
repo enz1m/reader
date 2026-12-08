@@ -35,6 +35,7 @@ pub enum Command {
     FindPrevious,
     /// Open the file picker.
     OpenFile,
+    PrintDocument,
 }
 
 impl Command {
@@ -59,6 +60,7 @@ impl Command {
             Command::FindNext => "Find next",
             Command::FindPrevious => "Find previous",
             Command::OpenFile => "Open file",
+            Command::PrintDocument => "Print…",
         }
     }
 }
@@ -199,6 +201,12 @@ pub static ALL_BINDINGS: LazyLock<Vec<ReaderBinding>> = LazyLock::new(|| {
             Shortcut::new(Modifier::CTRL, 'o'),
             [],
         ),
+        binding(
+            "file.print",
+            Command::PrintDocument,
+            Shortcut::new(Modifier::CTRL, 'p'),
+            [],
+        ),
     ]
 });
 
@@ -242,7 +250,12 @@ pub fn shortcut_dialog_entries_from(bindings: &[ReaderBinding]) -> Vec<ShortcutE
                 .map(ToString::to_string)
                 .collect::<Vec<_>>()
                 .join(", ");
-            ShortcutEntry::new(row.section(), chords, row.description()).stable_key(row.id())
+            let description = if row.id() == "file.print" {
+                crate::actions::translated_label(row.description())
+            } else {
+                row.description().into()
+            };
+            ShortcutEntry::new(row.section(), chords, description).stable_key(row.id())
         })
         .collect()
 }
@@ -274,7 +287,7 @@ pub const fn is_document_command(command: Command) -> bool {
         | Command::Metadata
         | Command::RotateClockwise => false,
         // Find and Open work without an open document.
-        Command::FindInDocument | Command::OpenFile => false,
+        Command::FindInDocument | Command::OpenFile | Command::PrintDocument => false,
     }
 }
 
@@ -299,6 +312,7 @@ pub fn command_message(command: Command) -> Msg {
         Command::FindNext => Msg::NextMatch,
         Command::FindPrevious => Msg::PrevMatch,
         Command::OpenFile => Msg::OpenDialog,
+        Command::PrintDocument => Msg::PrintDocument,
     }
 }
 

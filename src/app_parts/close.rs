@@ -410,6 +410,7 @@ impl App {
     }
 
     pub(crate) fn cancel_expendable_close(&mut self) {
+        self.print_job = None;
         self.picker
             .cancel(enzui_iced_core::portal::CancelReason::ParentClosed);
         if let Some(pick) = self.pending_pick.take() {

@@ -102,3 +102,5 @@ reader-confirm-remove-modification-date = Vill du ta bort ändringsdatumet från
 reader-confirm-no-dates = Inga datum har valts för borttagning från PDF-filen.
 reader-chooser-cli-hint = Ange sökvägen till ett dokument på kommandoraden.
 reader-open-link-error = Skrivbordet kunde inte öppna länken.
+reader-print = Skriv ut…
+reader-print-failed = Det gick inte att skriva ut PDF-filen.

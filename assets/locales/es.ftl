@@ -102,3 +102,5 @@ reader-confirm-remove-modification-date = ¿Quitar la fecha de modificación de 
 reader-confirm-no-dates = No hay fechas del PDF seleccionadas para quitar.
 reader-chooser-cli-hint = Pasa la ruta de un documento en la línea de comandos.
 reader-open-link-error = El escritorio no pudo abrir el enlace.
+reader-print = Imprimir…
+reader-print-failed = No se pudo imprimir el PDF.

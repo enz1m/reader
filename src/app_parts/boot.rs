@@ -90,6 +90,7 @@ impl App {
             progress_dirty: false,
             annotations_dirty: false,
             picker: crate::picker::Picker::new(),
+            print_job: None,
             instance: None,
             pending_launch_document: None,
             recovery_location_opener: crate::recovery_location::RecoveryLocationOpener::new(),

@@ -194,6 +194,8 @@ impl App {
                 window,
                 outcome,
             } => self.batch1_pick_resolved(generation, target, window, outcome),
+            Msg::PrintDocument => self.print_document(),
+            Msg::PrintFinished { generation, failed } => self.finish_print(generation, failed),
             Msg::PortalTick => self.batch1_portal_tick(),
             Msg::GoLibrary => self.batch1_go_library(),
             Msg::LibraryQueryChanged(q) => self.batch1_library_query_changed(q),

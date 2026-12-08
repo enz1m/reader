@@ -145,6 +145,8 @@ pub const PREV_PAGE_GLYPH_LABEL: &str = "◀ Prev";
 pub(crate) fn translated_label(label: &str) -> String {
     let key = match label {
         "Open document" => "reader-open",
+        "Print…" => "reader-print",
+        "Couldn’t print the PDF." => "reader-print-failed",
         "Browse library" => "reader-library",
         "Previous chapter" => "reader-previous-chapter",
         "Next chapter" => "reader-next-chapter",

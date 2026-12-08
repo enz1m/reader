@@ -102,3 +102,5 @@ reader-confirm-remove-modification-date = Usunąć datę modyfikacji z tego plik
 reader-confirm-no-dates = Nie wybrano żadnej daty do usunięcia z pliku PDF.
 reader-chooser-cli-hint = Zamiast tego podaj ścieżkę do dokumentu w wierszu poleceń.
 reader-open-link-error = Pulpit nie mógł otworzyć odnośnika.
+reader-print = Drukuj…
+reader-print-failed = Nie udało się wydrukować pliku PDF.

@@ -123,6 +123,7 @@ pub struct App {
     pub(crate) annotations_dirty: bool,
     // Create the portal runtime lazily on the first chooser request.
     pub(crate) picker: crate::picker::Picker,
+    pub(crate) print_job: Option<(u64, iced::task::Handle)>,
     pub(crate) instance: Option<enzui_iced_widgets::single_instance::SingleInstance>,
     pub(crate) pending_launch_document: Option<PathBuf>,
     pub(crate) recovery_location_opener: crate::recovery_location::RecoveryLocationOpener,
