@@ -103,4 +103,5 @@ reader-confirm-no-dates = No PDF dates are selected for removal.
 reader-chooser-cli-hint = Pass a document path on the command line instead.
 reader-open-link-error = The desktop could not open the link.
 reader-print = Print…
+reader-print-pdf-only = Print (saved PDFs only)
 reader-print-failed = Couldn’t print the PDF.

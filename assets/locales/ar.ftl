@@ -104,4 +104,5 @@ reader-confirm-no-dates = لم تُحدد تواريخ PDF للإزالة.
 reader-chooser-cli-hint = يمكنك بدلًا من ذلك تمرير مسار مستند عبر سطر الأوامر.
 reader-open-link-error = تعذّر على سطح المكتب فتح الرابط.
 reader-print = طباعة…
+reader-print-pdf-only = طباعة (ملفات PDF المحفوظة فقط)
 reader-print-failed = تعذّرت طباعة ملف PDF.

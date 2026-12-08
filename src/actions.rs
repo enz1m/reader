@@ -146,6 +146,7 @@ pub(crate) fn translated_label(label: &str) -> String {
     let key = match label {
         "Open document" => "reader-open",
         "Print…" => "reader-print",
+        "Print (saved PDFs only)" => "reader-print-pdf-only",
         "Couldn’t print the PDF." => "reader-print-failed",
         "Browse library" => "reader-library",
         "Previous chapter" => "reader-previous-chapter",

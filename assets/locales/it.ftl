@@ -103,4 +103,5 @@ reader-confirm-no-dates = Nessuna data del PDF selezionata per la rimozione.
 reader-chooser-cli-hint = Specifica il percorso di un documento sulla riga di comando.
 reader-open-link-error = Il desktop non è riuscito ad aprire il collegamento.
 reader-print = Stampa…
+reader-print-pdf-only = Stampa (solo PDF salvati)
 reader-print-failed = Impossibile stampare il PDF.

@@ -103,4 +103,5 @@ reader-confirm-no-dates = Aucune date du PDF n’est sélectionnée pour être r
 reader-chooser-cli-hint = Indiquez le chemin du document sur la ligne de commande.
 reader-open-link-error = Le bureau n’a pas pu ouvrir le lien.
 reader-print = Imprimer…
+reader-print-pdf-only = Imprimer (PDF enregistrés uniquement)
 reader-print-failed = Impossible d’imprimer le PDF.

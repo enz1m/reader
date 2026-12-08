@@ -103,4 +103,5 @@ reader-confirm-no-dates = Nie wybrano żadnej daty do usunięcia z pliku PDF.
 reader-chooser-cli-hint = Zamiast tego podaj ścieżkę do dokumentu w wierszu poleceń.
 reader-open-link-error = Pulpit nie mógł otworzyć odnośnika.
 reader-print = Drukuj…
+reader-print-pdf-only = Drukuj (tylko zapisane pliki PDF)
 reader-print-failed = Nie udało się wydrukować pliku PDF.

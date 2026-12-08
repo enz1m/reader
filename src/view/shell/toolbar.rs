@@ -270,6 +270,28 @@ pub(crate) fn toolbar_actions<'a>(
         ));
     }
 
+    let print_binding = crate::shortcuts::binding_for(crate::shortcuts::Command::PrintDocument)
+        .expect("Print has a shortcut binding");
+    let print_label = if model.screen != Screen::Reading
+        || model.format != Format::Pdf
+        || model.file_path.is_none()
+    {
+        "Print (saved PDFs only)"
+    } else {
+        print_binding.description()
+    };
+    items.push(
+        ActionItem::command(
+            Descriptor::new("reader.file.print").always_overflow(),
+            Action::new("reader.file.print", Msg::PrintDocument)
+                .with_label(crate::actions::translated_label(print_label))
+                .with_icon(Icon::named("printer"))
+                .with_shortcut(print_binding.primary().clone())
+                .with_enabled(model.can_print()),
+        )
+        .group("document"),
+    );
+
     // PDF structure editing folds first: rare acts with their own dialogs, priority
     // 20/15/10/5. Highlight and comment live in the selection's actions strip.
     if model.page_editing_supported() {
@@ -405,21 +427,6 @@ pub(crate) fn toolbar_actions<'a>(
                     None,
                 )
             },
-        ));
-    }
-
-    if model.can_print() {
-        items.push(metadata_action(
-            Descriptor::new("reader.file.print")
-                .with_priority(VisibilityPriority(50))
-                .always_overflow(),
-            "reader.file.print",
-            "Print…",
-            "printer",
-            "document",
-            Msg::PrintDocument,
-            true,
-            move || icon_button("printer", Msg::PrintDocument, "Print…", None),
         ));
     }
 
