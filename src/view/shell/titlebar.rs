@@ -33,6 +33,11 @@ pub(crate) fn titlebar<'a>(
         bar = bar.leading(icon_disabled("book-open", "Browse library"));
     }
 
+    // a phone's library is the app's main screen: its large title, as the other apps'
+    if model.screen == Screen::Library && enzui_iced_widgets::phone::is_phone() {
+        bar = bar.title("Library").phone_large_title(true);
+    }
+
     if is_reading {
         bar = bar.title(super::super::states::document_name(model));
         if window_width >= 520.0 {
