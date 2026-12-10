@@ -21,6 +21,9 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.1.13" date="2026-12-10">
+      <description><p>Interface and accessibility improvements.</p></description>
+    </release>
     <release version="0.1.12" date="2026-12-09">
       <description><p>Print PDFs using the desktop print dialog. Reader also limits memory used to render unusually large PDF pages.</p></description>
     </release>
