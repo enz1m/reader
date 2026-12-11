@@ -612,11 +612,9 @@ pub fn page_text(path: &str, password: Option<&str>) -> Vec<PdfPageText> {
         .collect()
 }
 
-/// Open `path` and rasterise only the first band.
+/// Open a PDF and return its complete geometry plus the initial page rasters.
 ///
-/// Returns every page's geometry plus the first `INITIAL_BAND_PAGES` rasters; later pages
-/// arrive through [`render_pages`]. Encrypted PDFs without `password` return a classified
-/// error.
+/// Encrypted PDFs without a password return a classified error.
 pub fn render_pdf(path: &str, password: Option<&str>) -> Result<PdfRender, String> {
     let indices: Vec<usize> = (0..INITIAL_BAND_PAGES).collect();
     render_pages(path, password, &indices)
@@ -624,9 +622,7 @@ pub fn render_pdf(path: &str, password: Option<&str>) -> Result<PdfRender, Strin
 
 /// Rasterise exactly the pages in `indices` (0-based, out-of-range ignored).
 ///
-/// Each page renders within the raster budget with its text collected in
-/// the same pass. Every band also carries the page count and all extents, so a document
-/// that changed cannot desynchronise the column.
+/// Includes the geometry of every page for callers building the whole page column.
 ///
 /// # Blocking
 ///
@@ -636,13 +632,46 @@ pub fn render_pages(
     password: Option<&str>,
     indices: &[usize],
 ) -> Result<PdfRender, String> {
+    with_render_document(path, password, |doc, total_pages| {
+        let extents = (0..total_pages).map(|i| extent_of(doc, i)).collect();
+        let (pages, text) = rasterise_requested(doc, total_pages, indices)?;
+        Ok(PdfRender {
+            pages,
+            total_pages,
+            extents,
+            text,
+        })
+    })
+}
+
+pub(crate) fn render_page_band(
+    path: &str,
+    password: Option<&str>,
+    indices: &[usize],
+) -> Result<(Vec<PageBitmap>, Vec<PdfPageText>), String> {
+    with_render_document(path, password, |doc, total_pages| {
+        rasterise_requested(doc, total_pages, indices)
+    })
+}
+
+fn with_render_document<T>(
+    path: &str,
+    password: Option<&str>,
+    render: impl FnOnce(&poppler::Document, usize) -> Result<T, String>,
+) -> Result<T, String> {
     let uri = path_to_uri(path);
     let _poppler = poppler_lock();
     let doc = poppler::Document::from_file(&uri, password)
         .map_err(|error| open_error_summary("render_pages.open", &error))?;
     let n = doc.n_pages().max(0) as usize;
-    let extents: Vec<PageExtent> = (0..n).map(|i| extent_of(&doc, i)).collect();
+    render(&doc, n)
+}
 
+fn rasterise_requested(
+    doc: &poppler::Document,
+    n: usize,
+    indices: &[usize],
+) -> Result<(Vec<PageBitmap>, Vec<PdfPageText>), String> {
     let mut out = Vec::with_capacity(indices.len());
     let mut text = Vec::with_capacity(indices.len());
     for &i in indices {
@@ -659,7 +688,7 @@ pub fn render_pages(
         // Collected with the raster so `pages[i]` and `text[i]` describe the same page.
         let mut page_text = rendered_text_lines(&page);
         page_text.glyphs = page_glyphs(&page);
-        page_text.links = page_links(&doc, &page);
+        page_text.links = page_links(doc, &page);
         text.push(page_text);
         let extent = raster_size(w_pts, h_pts);
         let (pw, ph) = (extent.width as i32, extent.height as i32);
@@ -692,12 +721,7 @@ pub fn render_pages(
             height: height as u32,
         });
     }
-    Ok(PdfRender {
-        pages: out,
-        total_pages: n,
-        extents,
-        text,
-    })
+    Ok((out, text))
 }
 
 // Convert cairo ARGB32 (premultiplied, native-endian → BGRA on LE) to straight

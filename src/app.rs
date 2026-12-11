@@ -264,10 +264,8 @@ fn rasterise_band_blocking(
 ) -> (Vec<message::PageBitmap>, Vec<pdf::PdfPageText>) {
     match format {
         Format::Pdf => {
-            match pdf::render_pages(&path.to_string_lossy(), password.as_deref(), &indices) {
-                Ok(render) => (render.pages, render.text),
-                Err(_) => (Vec::new(), Vec::new()),
-            }
+            pdf::render_page_band(&path.to_string_lossy(), password.as_deref(), &indices)
+                .unwrap_or_default()
         }
         Format::Cbz => match plumbing::cbz_support::render_pages(&path, &cbz_entries, &indices) {
             Ok(pages) => {
