@@ -4266,7 +4266,7 @@ dependencies = [
 
 [[package]]
 name = "reader-app"
-version = "0.1.15"
+version = "0.1.16"
 dependencies = [
  "ab_glyph",
  "cairo-rs",
