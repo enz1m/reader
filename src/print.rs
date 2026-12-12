@@ -33,6 +33,8 @@ pub(crate) async fn print(
 ) -> Result<(), PrintError> {
     let bus = zbus::Connection::session().await?;
     let empty = Dict::new();
+    // Scale the source page before compositing it onto the selected paper.
+    let hints = HashMap::from([("print-scaling", Value::from("auto"))]);
     let prepare_options = HashMap::from([
         ("handle_token", Value::from("reader_prepare")),
         ("modal", Value::from(true)),
@@ -46,7 +48,7 @@ pub(crate) async fn print(
         &(
             parent,
             source.title.as_str(),
-            &empty,
+            &hints,
             &empty,
             prepare_options,
         ),
@@ -140,7 +142,9 @@ struct PrintPlan {
     pages: Vec<usize>,
     copies: usize,
     collate: bool,
+    pad_copies: bool,
     paper: Paper,
+    scaling: Scaling,
     dpi: (f64, f64),
 }
 
@@ -171,7 +175,17 @@ impl PrintPlan {
         }
         let copies: usize = setting(settings, "n-copies").unwrap_or("1").parse()?;
         let copies = if render_copies { copies } else { 1 };
-        if copies == 0 || pages.is_empty() || pages.len().saturating_mul(copies) > MAX_JOB_PAGES {
+        let collate = setting(settings, "collate") != Some("false");
+        let pad_copies = collate
+            && pages.len() % 2 == 1
+            && matches!(setting(settings, "duplex"), Some("vertical" | "horizontal"));
+        let blanks = if pad_copies {
+            copies.saturating_sub(1)
+        } else {
+            0
+        };
+        let total = pages.len().saturating_mul(copies).saturating_add(blanks);
+        if copies == 0 || pages.is_empty() || total > MAX_JOB_PAGES {
             return Err("Empty or oversized print job".into());
         }
         let dpi = |axis| {
@@ -183,8 +197,14 @@ impl PrintPlan {
         Ok(Self {
             pages,
             copies,
-            collate: setting(settings, "collate") != Some("false"),
+            collate,
+            pad_copies,
             paper: Paper::new(setup, settings)?,
+            scaling: match setting(settings, "print-scaling") {
+                Some("fit") => Scaling::Fit,
+                Some("none") => Scaling::Actual,
+                _ => Scaling::Shrink,
+            },
             dpi: (dpi("resolution-x"), dpi("resolution-y")),
         })
     }
@@ -222,6 +242,23 @@ fn page_ranges(spec: &str, count: usize) -> Result<Vec<usize>, PrintError> {
         .enumerate()
         .filter_map(|(page, &yes)| yes.then_some(page))
         .collect())
+}
+
+enum Scaling {
+    Shrink,
+    Fit,
+    Actual,
+}
+
+impl Scaling {
+    fn factor(&self, available: (f64, f64), page: (f64, f64)) -> f64 {
+        let fit = (available.0 / page.0).min(available.1 / page.1);
+        match self {
+            Self::Fit => fit,
+            Self::Actual => 1.0,
+            Self::Shrink => fit.min(1.0),
+        }
+    }
 }
 
 struct Paper {
@@ -289,9 +326,13 @@ fn render(
     let max_dpi = 72.0 * 8192.0 / width.max(height);
     surface.set_fallback_resolution(plan.dpi.0.min(max_dpi), plan.dpi.1.min(max_dpi));
     let ctx = cairo::Context::new(&surface)?;
-    for page in plan.pages() {
+    for (index, page) in plan.pages().enumerate() {
         if cancelled() {
             return Err("Print rendering cancelled".into());
+        }
+        // Keep the first page of each collated copy on a fresh sheet.
+        if plan.pad_copies && index > 0 && index % plan.pages.len() == 0 {
+            ctx.show_page()?;
         }
         let page = pdf.page(page as i32).ok_or("Missing PDF page")?;
         let (w, h) = page.size();
@@ -300,7 +341,7 @@ fn render(
         }
         let [top, right, bottom, left] = plan.paper.margins;
         let (print_width, print_height) = (width - left - right, height - top - bottom);
-        let scale = (print_width / w).min(print_height / h).min(1.0);
+        let scale = plan.scaling.factor((print_width, print_height), (w, h));
         ctx.save()?;
         if plan.paper.reverse {
             ctx.translate(width, height);
