@@ -2,23 +2,15 @@ use lopdf::{Document, Object, Stream, dictionary};
 use reader_app::pdf;
 
 #[test]
-fn tall_pdf_page_renders_ink_with_bounded_memory() {
-    check_geometry(72.0, 7_200.0);
-}
-
-#[test]
-fn wide_pdf_page_renders_with_detail_to_zoom() {
-    check_geometry(7_200.0, 72.0);
-}
-
-#[test]
-fn tiny_pdf_page_renders_at_readable_size() {
-    check_geometry(7.2, 7.2);
-}
-
-#[test]
-fn large_pdf_page_renders_with_bounded_memory() {
-    check_geometry(14_400.0, 14_400.0);
+fn extreme_page_sizes_preserve_ink_and_aspect_ratio_with_bounded_memory() {
+    for (width, height) in [
+        (72.0, 7_200.0),
+        (7_200.0, 72.0),
+        (7.2, 7.2),
+        (14_400.0, 14_400.0),
+    ] {
+        check_geometry(width, height);
+    }
 }
 
 fn check_geometry(width: f32, height: f32) {
