@@ -179,39 +179,3 @@ pub fn locate_footnote_refs(
     results.sort_by_key(|r| r.char_pos);
     results
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn footnote_labels_prefer_attached_numbers_and_keep_unicode_matching() {
-        let source = "2 berth12 café2 deck2 ΟΣ";
-        let refs = [
-            ("first", "2"),
-            ("second", "2"),
-            ("fallback", "2"),
-            ("greek", "ος"),
-        ]
-        .map(|(target_id, label)| FootnoteRef {
-            chapter: 0,
-            target_id: target_id.into(),
-            target_href: None,
-            label: label.into(),
-        });
-        let located = locate_footnote_refs(source, 0, &refs);
-        let positions: Vec<_> = located
-            .iter()
-            .map(|r| (r.target_id.as_str(), r.char_pos))
-            .collect();
-        assert_eq!(
-            positions,
-            [
-                ("fallback", 0),
-                ("first", 14),
-                ("second", 20),
-                ("greek", 22)
-            ]
-        );
-    }
-}

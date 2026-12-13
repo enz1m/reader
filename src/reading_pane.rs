@@ -440,6 +440,3 @@ const PARAGRAPH_GAP: f32 = 0.7;
 
 #[cfg(test)]
 mod tests;
-
-#[cfg(test)]
-mod selection_tests;

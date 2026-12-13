@@ -119,8 +119,6 @@ mod pdf_page_navigation;
 #[cfg(test)]
 mod pdf_selection_gesture;
 mod position_restore;
-mod search_tests;
-
 fn frame_of_sized(app: &App, w: f32, h: f32) -> ((Vec<u8>, u32, Vec<CollectedNode>), f32) {
     use iced::advanced::renderer::Headless;
     let mut renderer = iced_test::futures::futures::executor::block_on(

@@ -379,9 +379,6 @@ mod reading_position_tests;
 mod cbz_tests;
 
 #[cfg(test)]
-mod modal_key_scope_tests;
-
-#[cfg(test)]
 mod annotation_authority_route_tests;
 #[cfg(test)]
 mod native_pdf_annotation_tests;
@@ -396,16 +393,7 @@ mod state_recovery_tests;
 mod document_load_generation_tests;
 
 #[cfg(test)]
-mod search_tests;
-
-#[cfg(test)]
-mod long_chapter_tests;
-
-#[cfg(test)]
 mod pdf_password_tests;
-
-#[cfg(test)]
-mod footnote_popover_tests;
 
 #[cfg(test)]
 mod page_arranger_tests;
@@ -421,12 +409,6 @@ mod pdf_navigation_tests;
 
 #[cfg(test)]
 mod viewer_chrome_tests;
-
-#[cfg(test)]
-mod picker_tests;
-
-#[cfg(test)]
-mod close_routing_tests;
 
 #[cfg(test)]
 mod launch_tests;

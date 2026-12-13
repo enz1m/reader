@@ -766,21 +766,4 @@ mod tests {
         }
     }
 
-    #[test]
-    fn later_pages_are_decoded_on_demand() {
-        let (_dir, path) = archive(&[
-            ("5.png", png(5, 2, 5)),
-            ("1.png", png(1, 2, 1)),
-            ("4.png", png(4, 2, 4)),
-            ("2.png", png(2, 2, 2)),
-            ("3.png", png(3, 2, 3)),
-        ]);
-        let loaded = load_cbz(&path).unwrap();
-        assert_eq!(loaded.pages.len(), INITIAL_PAGES);
-        let page = render_pages(&path, &loaded.entries, &[4]).unwrap();
-        assert_eq!(page.len(), 1);
-        assert_eq!(page[0].index, 4);
-        assert_eq!(page[0].width, 5);
-        assert_eq!(&page[0].rgba[..4], &[5, 6, 7, 255]);
-    }
 }

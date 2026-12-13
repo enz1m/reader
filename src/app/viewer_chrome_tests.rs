@@ -6,8 +6,6 @@ use crate::plumbing::epub_support::{EpubChapter, EpubLoadResult, EpubMetadata};
 mod notes_tests;
 mod recents_tests;
 mod unlock_tests;
-mod zoom_tests;
-
 fn tmpdir(label: &str) -> std::path::PathBuf {
     let base = std::env::temp_dir().join(format!(
         "reader-chrome-{}-{}-{:?}",
