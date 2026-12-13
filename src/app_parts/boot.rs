@@ -51,7 +51,7 @@ impl App {
             annotation_probe_observer: None,
             library_store,
             annotation_store: None,
-            blocking_tasks,
+            _blocking_tasks: blocking_tasks,
             blocking_dispatcher,
             blocking_generation: std::sync::atomic::AtomicU64::new(0),
             #[cfg(feature = "center")]

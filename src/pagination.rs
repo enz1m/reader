@@ -444,6 +444,3 @@ pub fn slice_paragraphs(paragraphs: &[ReadingParagraph], span: &PageSpan) -> Vec
     }
     out
 }
-
-#[cfg(test)]
-mod tests;

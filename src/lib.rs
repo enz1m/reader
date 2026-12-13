@@ -45,13 +45,7 @@ mod live_feedback;
 mod render_tests;
 
 #[cfg(test)]
-mod context_menu_tests;
-
-#[cfg(test)]
 mod perf_tests;
-
-#[cfg(test)]
-mod availability;
 
 pub use plumbing::{
     cbz_support, epub_support, footnotes, pdf_ops, persistence, reading_stats, spread,

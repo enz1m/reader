@@ -21,11 +21,7 @@ pub struct App {
     pub(crate) library_store: persistence::AppStateStore,
     pub(crate) annotation_store: Option<AnnotationCustody>,
     // Keep blocking work on the bounded owner; async wrapping alone does not move it off-thread.
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "held for its Drop, which drains the pool")
-    )]
-    pub(crate) blocking_tasks: enzui_iced_core::blocking_task::BlockingTaskOwner,
+    pub(crate) _blocking_tasks: enzui_iced_core::blocking_task::BlockingTaskOwner,
     pub(crate) blocking_dispatcher: enzui_iced_core::blocking_task::BlockingTaskDispatcher,
     // Monotonic per-submission generation for diagnostic snapshot accuracy.
     pub(crate) blocking_generation: std::sync::atomic::AtomicU64,

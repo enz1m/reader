@@ -1,4 +1,4 @@
-use reader_app::{pdf, search::PdfSearchIndex};
+use reader_app::pdf;
 
 #[test]
 fn pdf_links_expose_only_document_destinations_and_allowed_uris() {

@@ -1,11 +1,4 @@
 use super::*;
-use crate::view::widgets::page_selection_id;
-use iced::mouse;
-use iced_test::Simulator;
-
-fn app_reading_pdf_copy(dir: &std::path::Path) -> (App, std::path::PathBuf) {
-    app_reading_fixture_copy(dir, "test-multipage.pdf")
-}
 
 fn app_reading_fixture_copy(dir: &std::path::Path, fixture: &str) -> (App, std::path::PathBuf) {
     let path = dir.join("selectable.pdf");
@@ -15,46 +8,6 @@ fn app_reading_fixture_copy(dir: &std::path::Path, fixture: &str) -> (App, std::
     app.open_settled_for_test(path.clone());
     let _ = app.update(Msg::WindowResized(iced::Size::new(DESKTOP_W, DESKTOP_H)));
     (app, path)
-}
-
-fn drag_on_page(app: &mut App, (x0, y0): (f32, f32), (x1, y1): (f32, f32)) -> Vec<Msg> {
-    let mut sim = Simulator::with_size(
-        iced::Settings::default(),
-        iced::Size::new(DESKTOP_W, DESKTOP_H),
-        App::view(app),
-    );
-    let target = sim
-        .find(iced_test::selector::id(page_selection_id(0)))
-        .expect("page 0 must publish a selection layer");
-    let b = target.bounds();
-    let at = |x: f32, y: f32| iced::Point::new(b.x + x, b.y + y);
-    let ev = |p: iced::Point| iced::Event::Mouse(mouse::Event::CursorMoved { position: p });
-    // Widgets see the simulator's cursor, which only `point_at` moves, so each step points
-    // before delivering the event.
-    let step = |sim: &mut Simulator<'_, Msg>, p: iced::Point, e: iced::Event| {
-        sim.point_at(p);
-        sim.simulate([e]);
-    };
-    step(&mut sim, at(x0, y0), ev(at(x0, y0)));
-    step(
-        &mut sim,
-        at(x0, y0),
-        iced::Event::Mouse(mouse::Event::ButtonPressed(mouse::Button::Left)),
-    );
-    // The first move crosses the drag threshold; the second is the band itself.
-    let mid = at((x0 + x1) / 2.0, (y0 + y1) / 2.0);
-    step(&mut sim, mid, ev(mid));
-    step(&mut sim, at(x1, y1), ev(at(x1, y1)));
-    step(
-        &mut sim,
-        at(x1, y1),
-        iced::Event::Mouse(mouse::Event::ButtonReleased(mouse::Button::Left)),
-    );
-    let messages: Vec<Msg> = sim.into_messages().collect();
-    for m in messages.clone() {
-        let _ = app.update(m);
-    }
-    messages
 }
 
 #[test]

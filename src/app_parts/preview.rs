@@ -64,42 +64,6 @@ impl App {
         self.busy_retry_pending = true;
     }
 
-    #[cfg(test)]
-    pub(crate) fn busy_retry_is_armed(&self) -> bool {
-        self.busy_retry_pending
-    }
-
-    #[cfg(test)]
-    pub(crate) fn preview_pending_snapshot(&self) -> Vec<(String, PreviewSource)> {
-        self.preview_pending.iter().cloned().collect()
-    }
-
-    #[cfg(test)]
-    pub(crate) fn push_preview_pending_for_test(&mut self, path: String, source: PreviewSource) {
-        self.preview_pending.push_back((path, source));
-    }
-
-    #[cfg(test)]
-    pub(crate) fn replace_blocking_owner_for_test(
-        &mut self,
-        owner: enzui_iced_core::blocking_task::BlockingTaskOwner,
-        dispatcher: enzui_iced_core::blocking_task::BlockingTaskDispatcher,
-    ) -> enzui_iced_core::blocking_task::BlockingTaskOwner {
-        let old = std::mem::replace(&mut self.blocking_tasks, owner);
-        self.blocking_dispatcher = dispatcher;
-        old
-    }
-
-    #[cfg(test)]
-    pub(crate) fn close_state_for_test(&self) -> &CloseState {
-        &self.close_state
-    }
-
-    #[cfg(test)]
-    pub(crate) fn force_close_state_for_test(&mut self, state: CloseState) {
-        self.close_state = state;
-    }
-
     pub(crate) fn pump_busy_retry(&mut self) -> Task<Msg> {
         if !self.busy_retry_pending {
             return Task::none();

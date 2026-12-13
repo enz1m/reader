@@ -1,8 +1,7 @@
 use super::*;
 use crate::message::Msg;
-use crate::model::{EpubDoc, Format, Screen};
+use crate::model::{Format, Screen};
 use crate::pages::PageArrangement;
-use crate::plumbing::epub_support::{EpubChapter, EpubLoadResult, EpubMetadata};
 use crate::plumbing::pdf_navigation::PdfOutlineEntry;
 
 fn tmpdir(label: &str) -> std::path::PathBuf {
@@ -71,32 +70,6 @@ fn build_outlined_pdf(path: &std::path::Path, pages: usize) {
     );
     document.catalog_mut().unwrap().set("Outlines", outlines_id);
     document.save(path).unwrap();
-}
-
-fn epub_with_two_chapters() -> EpubLoadResult {
-    EpubLoadResult {
-        metadata: EpubMetadata::default(),
-        chapters: vec![
-            EpubChapter {
-                title: "One".into(),
-                heading: String::new(),
-                content_html: String::new(),
-                plain_text: "one".into(),
-                index: 0,
-            },
-            EpubChapter {
-                title: "Two".into(),
-                heading: String::new(),
-                content_html: String::new(),
-                plain_text: "two".into(),
-                index: 1,
-            },
-        ],
-        toc: Vec::new(),
-        footnotes: Vec::new(),
-        footnote_refs: Vec::new(),
-        chapter_links: Vec::new(),
-    }
 }
 
 #[test]

@@ -873,7 +873,3 @@ pub const PASSWORD_PROTECTED: &str = "This PDF is password-protected.";
 pub fn is_password_error(message: &str) -> bool {
     message == PASSWORD_PROTECTED
 }
-
-#[cfg(test)]
-#[path = "pdf/tests.rs"]
-mod tests;

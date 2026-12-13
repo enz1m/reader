@@ -1,12 +1,4 @@
 use super::*;
-use zbus::zvariant::Str;
-
-fn settings(pairs: &[(&str, &str)]) -> Dict {
-    pairs
-        .iter()
-        .map(|(key, value)| ((*key).into(), OwnedValue::from(Str::from(*value))))
-        .collect()
-}
 
 #[test]
 fn cancelled_render_does_not_produce_a_spool_file() {

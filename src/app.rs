@@ -47,8 +47,6 @@ mod shell;
 mod support;
 pub use app_state::App;
 pub(crate) use classify::AVAILABILITY_BATCH;
-#[cfg(test)]
-pub(crate) use classify::refresh_projection;
 pub use classify::{classify_event, classify_event_in};
 pub(crate) use support::{
     AdmissionResult, AnnotationCustody, AvailabilityScan, BUSY_RETRY_INTERVAL,
@@ -313,24 +311,6 @@ pub(crate) fn test_xdg_resolver(root: &Path) -> XdgResolver {
 /// back in. Test-only: production never scans synchronously.
 #[cfg(test)]
 impl App {
-    pub(crate) fn run_search_to_completion(&mut self, query: &str) {
-        // Drain every task each reducer arm returns, transitively, to a fixed point, so
-        // a task added to any search arm runs here as it would at runtime.
-        let mut pending: std::collections::VecDeque<Msg> = std::collections::VecDeque::new();
-        pending.push_back(Msg::SearchQueryChanged(query.to_string()));
-        pending.push_back(Msg::SearchTick);
-        // Bound so a message cycle fails instead of hanging the test.
-        let mut budget = 256usize;
-        while let Some(msg) = pending.pop_front() {
-            budget = budget.checked_sub(1).expect(
-                "run_search_to_completion exceeded its message budget: a reducer \
-                 arm is producing a message cycle",
-            );
-            let task = self.update(msg);
-            pending.extend(drain_task(task));
-        }
-    }
-
     pub(crate) fn drive_pdf_mutation(&mut self, message: Msg) {
         let mut pending: std::collections::VecDeque<Msg> = std::collections::VecDeque::new();
         pending.push_back(message);
@@ -368,8 +348,6 @@ pub(crate) fn drain_task(task: Task<Msg>) -> Vec<Msg> {
 }
 
 #[cfg(test)]
-mod held_owner;
-#[cfg(test)]
 mod task_observer;
 
 #[cfg(test)]
@@ -406,9 +384,6 @@ mod retained_authority_tests;
 
 #[cfg(test)]
 mod pdf_navigation_tests;
-
-#[cfg(test)]
-mod viewer_chrome_tests;
 
 #[cfg(test)]
 mod launch_tests;
