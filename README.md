@@ -32,6 +32,17 @@ and photography from [Unsplash](https://unsplash.com/license).
 - Native file opening, drag and drop, clipboard text and recent-document sharing.
 - Desktop/theme fonts, light and dark themes, and partial German/Arabic translations.
 
+## Install with Flatpak
+
+Run these commands on an x86-64 Linux desktop with Flatpak.
+
+```sh
+flatpak remote-add --user --if-not-exists enzimos https://flatpak.enzim.dev/enzimos.flatpakrepo
+flatpak install --user enzimos io.github.enzui.Reader
+```
+
+If the launcher opens an older build, see [Flatpak troubleshooting](https://enzim.dev/docs/apps#install-with-flatpak).
+
 ## Build and run
 
 Linux, Rust **1.99.1**, a C compiler, pkg-config, OpenSSL, Poppler-GLib **25.2 or
