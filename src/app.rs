@@ -386,4 +386,7 @@ mod retained_authority_tests;
 mod pdf_navigation_tests;
 
 #[cfg(test)]
+mod viewer_chrome_tests;
+
+#[cfg(test)]
 mod launch_tests;
