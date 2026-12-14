@@ -765,5 +765,4 @@ mod tests {
             assert_eq!(load_cbz(&entry_path).unwrap_err(), CbzError::TooManyEntries);
         }
     }
-
 }
