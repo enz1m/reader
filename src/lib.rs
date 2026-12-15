@@ -89,7 +89,7 @@ pub fn run() -> iced::Result {
     )
 }
 
-const DESKTOP_APP_ID: &str = "io.github.enzui.Reader";
+const DESKTOP_APP_ID: &str = "dev.enzim.Reader";
 
 fn with_desktop_identity(settings: iced::window::Settings) -> iced::window::Settings {
     enzui_iced_widgets::app_shell::DesktopApplicationIdentity::new(DESKTOP_APP_ID)

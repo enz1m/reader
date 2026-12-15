@@ -1,6 +1,6 @@
 [package]
 name = "reader-app"
-version = "0.1.16"
+version = "0.1.17"
 authors = ["enzUI contributors"]
 edition = "2024"
 publish = false

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.17 — 2026-12-15
+
+- The app ID is now dev.enzim.Reader.
+
 ## 0.1.8 — 2026-12-02
 
 - Find EPUB footnotes faster and open search previews more quickly.

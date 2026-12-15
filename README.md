@@ -38,7 +38,7 @@ Run these commands on an x86-64 Linux desktop with Flatpak.
 
 ```sh
 flatpak remote-add --user --if-not-exists enzimos https://flatpak.enzim.dev/enzimos.flatpakrepo
-flatpak install --user enzimos io.github.enzui.Reader
+flatpak install --user enzimos dev.enzim.Reader
 ```
 
 If the launcher opens an older build, see [Flatpak troubleshooting](https://enzim.dev/docs/apps#install-with-flatpak).
@@ -70,7 +70,7 @@ needed. Wayland is the default; enable X11 with `--features x11`. The optional
 
 Open a local document through Ctrl+O, a file drop, a command-line path or Linux
 “Open With”. Later launches forward to the existing window. The
-[desktop entry](assets/io.github.enzui.Reader.desktop) advertises PDF, EPUB and
+[desktop entry](assets/dev.enzim.Reader.desktop) advertises PDF, EPUB and
 CBZ; desktop integration installs it and refreshes the applications cache without
 changing your default file associations.
 
@@ -82,7 +82,7 @@ extract and split operations publish separate files with overwrite protection.
 Invalid or newer saved state is preserved for explicit recovery.
 
 Ctrl+F opens search, Ctrl+C copies selected text and F1 lists shortcuts. The
-interface follows the enzUI theme for `io.github.enzui.Reader`; EPUB reading
+interface follows the enzUI theme for `dev.enzim.Reader`; EPUB reading
 palettes can be selected separately. See [format and editing support](docs/FORMAT_SUPPORT.md)
 for supported operations and current limits.
 

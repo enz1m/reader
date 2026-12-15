@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <component type="desktop-application">
-  <id>io.github.enzui.Reader</id>
+  <id>dev.enzim.Reader</id>
   <name>Reader</name>
   <summary>Read PDFs, EPUBs, and comic books</summary>
   <metadata_license>MIT</metadata_license>
@@ -8,7 +8,7 @@
   <developer id="io.github.enz1m">
     <name>enzUI contributors</name>
   </developer>
-  <launchable type="desktop-id">io.github.enzui.Reader.desktop</launchable>
+  <launchable type="desktop-id">dev.enzim.Reader.desktop</launchable>
   <content_rating type="oars-1.1" />
   <description>
     <p>Read PDF and EPUB documents and CBZ comic books. Open files from your file manager, search your documents, and keep a local reading library.</p>
@@ -21,6 +21,7 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.1.17" date="2026-12-15"><description><p>The app ID is now dev.enzim.Reader.</p></description></release>
     <release version="0.1.16" date="2026-12-12">
       <description><p>Printing scales pages before placing them on paper, and each two-sided copy starts on a new sheet.</p></description>
     </release>

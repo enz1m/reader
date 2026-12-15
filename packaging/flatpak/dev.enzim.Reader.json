@@ -1,5 +1,5 @@
 {
-  "app-id": "io.github.enzui.Reader",
+  "app-id": "dev.enzim.Reader",
   "branch": "stable",
   "runtime": "org.freedesktop.Platform",
   "runtime-version": "25.08",
@@ -66,10 +66,10 @@
       "build-commands": [
         "cargo build --locked --offline --release --jobs \"${FLATPAK_BUILDER_N_JOBS:-2}\" --bin reader-app",
         "install -Dm755 target/release/reader-app /app/bin/reader-app",
-        "install -Dm644 assets/io.github.enzui.Reader.desktop /app/share/applications/io.github.enzui.Reader.desktop",
-        "install -Dm644 packaging/flatpak/io.github.enzui.Reader.metainfo.xml /app/share/metainfo/io.github.enzui.Reader.metainfo.xml",
-        "install -Dm644 assets/io.github.enzui.Reader.svg /app/share/icons/hicolor/scalable/apps/io.github.enzui.Reader.svg",
-        "install -Dm644 LICENSE /app/share/licenses/io.github.enzui.Reader/LICENSE"
+        "install -Dm644 assets/dev.enzim.Reader.desktop /app/share/applications/dev.enzim.Reader.desktop",
+        "install -Dm644 packaging/flatpak/dev.enzim.Reader.metainfo.xml /app/share/metainfo/dev.enzim.Reader.metainfo.xml",
+        "install -Dm644 assets/dev.enzim.Reader.svg /app/share/icons/hicolor/scalable/apps/dev.enzim.Reader.svg",
+        "install -Dm644 LICENSE /app/share/licenses/dev.enzim.Reader/LICENSE"
       ],
       "sources": [
         {
@@ -80,7 +80,7 @@
         },
         {
           "type": "archive",
-          "url": "https://github.com/enz1m/reader/releases/download/v0.1.16/reader-cargo-vendor-0.1.16.tar.xz",
+          "url": "https://github.com/enz1m/reader/releases/download/v0.1.17/reader-cargo-vendor-0.1.17.tar.xz",
           "sha256": "f9239a22e62ce0f8ed08dd1e62421f734e148f1d6218a90993c449fbce248094",
           "strip-components": 1
         },
