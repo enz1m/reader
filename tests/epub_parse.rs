@@ -1,6 +1,6 @@
 //! Tests for EPUB parsing: spine order, TOC extraction, metadata, chapter rendering.
 
-use reader_app::epub_support;
+use enzim_reader::epub_support;
 
 const QUIET_COAST: &str = "tests/fixtures/quiet-coast.epub";
 
@@ -44,13 +44,13 @@ fn real_epub_loads_metadata_toc_and_ordered_chapters() {
 
 #[test]
 fn epub_links_keep_their_own_ranges_and_resolve_spine_destinations() {
-    use reader_app::document_link::DocumentLink;
+    use enzim_reader::document_link::DocumentLink;
 
     let path = concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/tests/fixtures/reading-links.epub"
     );
-    let book = reader_app::epub_support::load_epub(path).unwrap();
+    let book = enzim_reader::epub_support::load_epub(path).unwrap();
     let links = &book.chapter_links[0];
     assert_eq!(links.len(), 2);
     let label = |index: usize| {

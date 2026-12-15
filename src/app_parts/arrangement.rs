@@ -347,7 +347,7 @@ impl App {
             Ok(snapshot) => snapshot,
             Err(diagnostic) => {
                 eprintln!(
-                    "reader-app merged PDF identity failure: path={path:?} diagnostic={diagnostic:?}"
+                    "enzim-reader merged PDF identity failure: path={path:?} diagnostic={diagnostic:?}"
                 );
                 self.model
                     .refuse(format!("Could not verify {name} before adding it."));
@@ -514,7 +514,7 @@ impl App {
             Ok(publication) => publication,
             Err(error) => {
                 eprintln!(
-                    "reader-app arranged PDF publication failure: source={source:?} destination={destination:?} diagnostic={error:?}"
+                    "enzim-reader arranged PDF publication failure: source={source:?} destination={destination:?} diagnostic={error:?}"
                 );
                 let destination_label = crate::user_copy::path_name(&destination);
                 let message = if error.was_published() && destination == source {

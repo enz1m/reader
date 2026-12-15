@@ -7,7 +7,7 @@
   "sdk-extensions": [
     "org.freedesktop.Sdk.Extension.rust-stable"
   ],
-  "command": "reader-app",
+  "command": "enzim-reader",
   "finish-args": [
     "--socket=wayland",
     "--device=dri"
@@ -64,8 +64,8 @@
       "name": "reader",
       "buildsystem": "simple",
       "build-commands": [
-        "cargo build --locked --offline --release --jobs \"${FLATPAK_BUILDER_N_JOBS:-2}\" --bin reader-app",
-        "install -Dm755 target/release/reader-app /app/bin/reader-app",
+        "cargo build --locked --offline --release --jobs \"${FLATPAK_BUILDER_N_JOBS:-2}\" --bin enzim-reader",
+        "install -Dm755 target/release/enzim-reader /app/bin/enzim-reader",
         "install -Dm644 assets/dev.enzim.Reader.desktop /app/share/applications/dev.enzim.Reader.desktop",
         "install -Dm644 packaging/flatpak/dev.enzim.Reader.metainfo.xml /app/share/metainfo/dev.enzim.Reader.metainfo.xml",
         "install -Dm644 assets/dev.enzim.Reader.svg /app/share/icons/hicolor/scalable/apps/dev.enzim.Reader.svg",

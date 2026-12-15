@@ -53,7 +53,7 @@ pub struct Spread {
 /// # Examples
 ///
 /// ```
-/// use reader_app::spread::compute_spreads;
+/// use enzim_reader::spread::compute_spreads;
 /// let spreads = compute_spreads(5);
 /// assert_eq!(spreads.len(), 3);
 /// // Cover alone

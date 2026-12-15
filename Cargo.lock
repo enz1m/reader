@@ -4200,7 +4200,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "reader-app"
+name = "enzim-reader"
 version = "0.1.17"
 dependencies = [
  "ab_glyph",

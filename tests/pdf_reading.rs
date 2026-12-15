@@ -1,8 +1,8 @@
-use reader_app::pdf;
+use enzim_reader::pdf;
 
 #[test]
 fn pdf_links_expose_only_document_destinations_and_allowed_uris() {
-    use reader_app::document_link::DocumentLink;
+    use enzim_reader::document_link::DocumentLink;
 
     let path = concat!(
         env!("CARGO_MANIFEST_DIR"),
@@ -30,7 +30,7 @@ fn pdf_links_expose_only_document_destinations_and_allowed_uris() {
 
 #[test]
 fn pdf_link_actions_reject_file_and_script_uris() {
-    use reader_app::document_link::DocumentLink;
+    use enzim_reader::document_link::DocumentLink;
 
     let fixture = include_bytes!("fixtures/reading-links.pdf");
     let allowed = b"https://example.invalid/v-r39-link";

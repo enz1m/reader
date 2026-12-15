@@ -388,7 +388,7 @@ impl App {
                 return self.resume_pending_load(Task::none());
             }
             persistence::BlockingLoadSettlement::WorkerFailed(error) => {
-                eprintln!("reader-app library restore worker failed: {error}");
+                eprintln!("enzim-reader library restore worker failed: {error}");
                 persistence::recovery_worker_failure_with_data(
                     persistence::StateOrigin::Library,
                     &self.xdg_resolver,
@@ -417,7 +417,7 @@ impl App {
                 return self.resume_pending_load(Task::none());
             }
             persistence::BlockingLoadSettlement::WorkerFailed(error) => {
-                eprintln!("reader-app recovery worker failed: {error}");
+                eprintln!("enzim-reader recovery worker failed: {error}");
                 persistence::recovery_worker_failure_with_data(
                     origin,
                     &self.xdg_resolver,

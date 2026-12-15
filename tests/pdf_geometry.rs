@@ -1,5 +1,5 @@
 use lopdf::{Document, Object, Stream, dictionary};
-use reader_app::pdf;
+use enzim_reader::pdf;
 
 #[test]
 fn extreme_page_sizes_preserve_ink_and_aspect_ratio_with_bounded_memory() {
@@ -56,6 +56,6 @@ fn check_geometry(width: f32, height: f32) {
     );
 }
 
-fn pixel(page: &reader_app::message::PageBitmap, x: u32, y: u32) -> u8 {
+fn pixel(page: &enzim_reader::message::PageBitmap, x: u32, y: u32) -> u8 {
     page.rgba[(4 * (y * page.width + x)) as usize]
 }

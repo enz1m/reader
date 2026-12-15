@@ -65,7 +65,7 @@ impl Command {
     }
 }
 
-/// reader-app's catalog binding: a typed [`Command`] with no context predicate.
+/// enzim-reader's catalog binding: a typed [`Command`] with no context predicate.
 ///
 /// The context is `()`: the one model-dependent gate, pagination requiring a focused
 /// document, needs the live model, so it stays in the reducer (see

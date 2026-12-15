@@ -1,5 +1,5 @@
 [package]
-name = "reader-app"
+name = "enzim-reader"
 version = "0.1.17"
 authors = ["enzUI contributors"]
 edition = "2024"
@@ -19,11 +19,11 @@ x11 = ["iced/x11", "enzui-iced-widgets/x11"]
 center = ["dep:enzui-iced-agent"]
 
 [lib]
-name = "reader_app"
+name = "enzim_reader"
 path = "src/lib.rs"
 
 [[bin]]
-name = "reader-app"
+name = "enzim-reader"
 path = "src/main.rs"
 
 [profile.dev]

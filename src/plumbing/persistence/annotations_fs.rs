@@ -161,7 +161,7 @@ fn fallback_annotations_path(
     source_path: &str,
     data_resolver: &AppDataResolver,
 ) -> Result<PathBuf, String> {
-    let app = AppId::new("reader-app").map_err(|error| error.to_string())?;
+    let app = AppId::new("enzim-reader").map_err(|error| error.to_string())?;
     data_resolver
         .ensure_tightening(&app)
         .map_err(|error| error.to_string())?

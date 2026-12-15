@@ -127,7 +127,7 @@ impl App {
                         .xdg_resolver
                         .resolve(
                             enzui_iced_core::persist::PersistenceKind::State,
-                            "reader-app",
+                            "enzim-reader",
                             "imports",
                         )
                         .ok()

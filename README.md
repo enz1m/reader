@@ -75,7 +75,7 @@ CBZ; desktop integration installs it and refreshes the applications cache withou
 changing your default file associations.
 
 Recent documents and reading settings live in
-`$XDG_STATE_HOME/reader-app/state.json`. EPUB annotations and bookmarks use
+`$XDG_STATE_HOME/enzim-reader/state.json`. EPUB annotations and bookmarks use
 separate document-bound sidecars; PDF annotation and editing operations can
 modify the selected PDF. Work on copies when trying editing tools. Save As,
 extract and split operations publish separate files with overwrite protection.

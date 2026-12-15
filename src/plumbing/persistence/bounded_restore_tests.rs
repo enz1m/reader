@@ -430,7 +430,7 @@ fn private_stores_reject_planted_roots_and_rotate_authority() {
         let fixture = tempfile::tempdir().unwrap();
         let state_base = fixture.path().join("state");
         fs::create_dir(&state_base).unwrap();
-        let app_root = state_base.join("reader-app");
+        let app_root = state_base.join("enzim-reader");
         fs::write(&app_root, b"foreign root").unwrap();
         let resolver = XdgResolver::new(
             None::<PathBuf>,
@@ -522,7 +522,7 @@ fn private_stores_reject_planted_roots_and_rotate_authority() {
         let (_, reloaded) =
             load_annotations_authority_with_data(&source, &resolver, &data_resolver, None);
         assert!(matches!(reloaded, AuthorityLoad::Loaded(_)));
-        let app_root = data_base.join("reader-app");
+        let app_root = data_base.join("enzim-reader");
         assert!(app_root.is_dir());
         #[cfg(unix)]
         {

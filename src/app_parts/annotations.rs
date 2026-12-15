@@ -113,7 +113,7 @@ impl App {
             }
             persistence::BlockingLoadSettlement::DiscardedStale => Task::none(),
             persistence::BlockingLoadSettlement::WorkerFailed(error) => {
-                eprintln!("reader-app annotation restore worker failed: {error}");
+                eprintln!("enzim-reader annotation restore worker failed: {error}");
                 if generation != self.annotation_recovery_generation {
                     Task::none()
                 } else {

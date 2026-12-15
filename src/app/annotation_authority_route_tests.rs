@@ -98,7 +98,7 @@ fn data_fallback_sidecar(root: &Path) -> Option<PathBuf> {
 }
 
 fn data_fallback_sidecars(root: &Path) -> Vec<PathBuf> {
-    let base = root.join("data").join("reader-app");
+    let base = root.join("data").join("enzim-reader");
     std::fs::read_dir(&base)
         .map(|entries| {
             entries
