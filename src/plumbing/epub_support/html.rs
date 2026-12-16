@@ -6,13 +6,16 @@
 /// them as footnote/endnote bodies.  Ref *anchors* (`<a>`) are kept so the
 /// label text ("1", "†") remains in the prose for `locate_footnote_refs`.
 pub fn strip_footnote_bodies(html: &str) -> String {
-    // ASCII-only lowercasing so `lchars` (below) stays index-aligned with
-    // `chars`. A full `to_lowercase()` can expand a char (`İ` → two chars),
-    // desynchronising the two parallel arrays and stripping the wrong region.
+    // ASCII case folding preserves the byte positions of the original UTF-8.
     let lower = html.to_ascii_lowercase();
-    let mut out = String::with_capacity(html.len());
-    let tags: &[&str] = &["aside", "div", "section", "p", "li"];
-    let note_markers: &[&str] = &[
+    let tags = [
+        ("<aside", "</aside>"),
+        ("<div", "</div>"),
+        ("<section", "</section>"),
+        ("<p", "</p>"),
+        ("<li", "</li>"),
+    ];
+    let note_markers = [
         "footnote",
         "endnote",
         "note",
@@ -21,65 +24,38 @@ pub fn strip_footnote_bodies(html: &str) -> String {
         "doc-endnote",
         "doc-note",
     ];
-    // Work on char indices to stay UTF-8-safe.
-    let chars: Vec<char> = html.chars().collect();
-    let lchars: Vec<char> = lower.chars().collect();
-    let len = chars.len();
-    let mut ci = 0; // char index
-    while ci < len {
-        let mut matched = false;
-        if lchars[ci] == '<' {
-            for tag in tags {
-                let open: Vec<char> = format!("<{}", tag).chars().collect();
-                let olen = open.len();
-                if ci + olen > len {
-                    continue;
-                }
-                let slice: Vec<char> = lchars[ci..ci + olen].to_vec();
-                if slice != open {
-                    continue;
-                }
-                let after = ci + olen;
-                if after >= len {
-                    continue;
-                }
-                let ch = lchars[after];
-                if ch != ' ' && ch != '>' && ch != '\n' && ch != '\r' && ch != '\t' {
-                    continue;
-                }
-                // Find end of opening tag.
-                let tag_end = match lchars[ci..].iter().position(|&c| c == '>') {
-                    Some(o) => ci + o,
-                    None => continue,
-                };
-                let attrs: String = lchars[after..tag_end].iter().collect();
-                let is_note = note_markers.iter().any(|m| attrs.contains(m));
-                if is_note {
-                    let close: Vec<char> = format!("</{}>", tag).chars().collect();
-                    let clen = close.len();
-                    // Search for close tag from tag_end onward.
-                    let mut si = tag_end;
-                    let mut found_close = false;
-                    while si + clen <= len {
-                        if lchars[si..si + clen] == close[..] {
-                            ci = si + clen;
-                            matched = true;
-                            found_close = true;
-                            break;
-                        }
-                        si += 1;
-                    }
-                    if found_close {
-                        break;
-                    }
-                }
+    let mut out = String::with_capacity(html.len());
+    let mut kept_from = 0;
+    let mut scan = 0;
+
+    while let Some(offset) = lower[scan..].find('<') {
+        let start = scan + offset;
+        scan = start + 1;
+        let removed_to = tags.iter().find_map(|&(open, close)| {
+            let tail = lower[start..].strip_prefix(open)?;
+            if !matches!(
+                tail.as_bytes().first(),
+                Some(b' ' | b'>' | b'\n' | b'\r' | b'\t')
+            ) {
+                return None;
             }
-        }
-        if !matched {
-            out.push(chars[ci]);
-            ci += 1;
+            let tag_end = tail.find('>')?;
+            if !note_markers
+                .iter()
+                .any(|marker| tail[..tag_end].contains(marker))
+            {
+                return None;
+            }
+            let close_start = tail[tag_end..].find(close)?;
+            Some(start + open.len() + tag_end + close_start + close.len())
+        });
+        if let Some(end) = removed_to {
+            out.push_str(&html[kept_from..start]);
+            kept_from = end;
+            scan = end;
         }
     }
+    out.push_str(&html[kept_from..]);
     out
 }
 
@@ -295,5 +271,29 @@ pub(super) fn project_html(html: &str, retain_links: bool) -> ReadingHtml {
         text: text.to_owned(),
         links,
         anchors,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::strip_footnote_bodies;
+
+    #[test]
+    fn strips_mixed_case_note_bodies_without_changing_surrounding_utf8() {
+        let html = concat!(
+            "<p>İstanbul <a href='#fn'>†漢</a> 🌿</p>",
+            "<AsIdE\tclass='DOC-FOOTNOTE' id='fn'>Do not read this inline.</aSiDe>",
+            "<section\u{a0}class='note'>Not an ASCII tag delimiter.</section>",
+            "<P\nrole='DOC-ENDNOTE'>Another note.</P>",
+            "<li class='note'>A note body with no closing tag.",
+        );
+        assert_eq!(
+            strip_footnote_bodies(html),
+            concat!(
+                "<p>İstanbul <a href='#fn'>†漢</a> 🌿</p>",
+                "<section\u{a0}class='note'>Not an ASCII tag delimiter.</section>",
+                "<li class='note'>A note body with no closing tag.",
+            ),
+        );
     }
 }
