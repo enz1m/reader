@@ -288,7 +288,9 @@ impl App {
                     return crate::overlay_focus::open(&mut self.model, model::Overlay::Properties);
                 }
                 Err(diagnostic) => {
-                    eprintln!("enzim-reader PDF properties load failure: diagnostic={diagnostic:?}");
+                    eprintln!(
+                        "enzim-reader PDF properties load failure: diagnostic={diagnostic:?}"
+                    );
                     self.model.error = Some("PDF properties could not be loaded.".into());
                 }
             }

@@ -1,5 +1,5 @@
-use lopdf::{Document, Object, Stream, dictionary};
 use enzim_reader::pdf;
+use lopdf::{Document, Object, Stream, dictionary};
 
 #[test]
 fn extreme_page_sizes_preserve_ink_and_aspect_ratio_with_bounded_memory() {
