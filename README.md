@@ -4,6 +4,8 @@ A native document reader built with [enzUI](https://github.com/enz1m/enzui).
 Read PDF, EPUB and CBZ documents, keep your place, and annotate or edit PDFs
 through explicit save operations.
 
+[Reader on enzim.dev](https://enzim.dev/apps/reader)
+
 <table>
   <tr>
     <td align="center"><a href="docs/screenshots/basic-light.png"><img src="docs/screenshots/basic-light.png" width="200" alt="Reader — Default · Library"></a><br><sub>Default · Library</sub></td>
