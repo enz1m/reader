@@ -1,6 +1,6 @@
 //! Malformed-input robustness: the loaders must return Err, never panic.
-use reader_app::epub_support;
-use reader_app::pdf;
+use enzim_reader::epub_support;
+use enzim_reader::pdf;
 
 #[test]
 fn garbage_pdf_errors_not_panics() {

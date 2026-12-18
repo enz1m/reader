@@ -80,7 +80,7 @@ pub use paragraphs::{
 };
 pub use search::{EpubHit, MAX_EPUB_SEARCH_HITS, find_hits, find_hits_in};
 pub use text::{
-    EpubHighlightRange, EpubLoadResult, EpubMetadata, EpubTocEntry, LocatedFootnoteRef,
+    EpubHighlightRange, EpubLink, EpubLoadResult, EpubMetadata, EpubTocEntry, LocatedFootnoteRef,
     locate_footnote_refs,
 };
 

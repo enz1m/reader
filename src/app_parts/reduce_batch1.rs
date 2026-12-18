@@ -58,6 +58,7 @@ impl App {
         self.picker
             .cancel(enzui_iced_core::portal::CancelReason::ParentClosed);
         self.main_window = None;
+        self.print_job = None;
         self.save_arrangement_pick_source = None;
         if let Some(pick) = self.pending_pick.take() {
             pick.cancel
@@ -211,7 +212,7 @@ impl App {
                 self.model.pdf_navigation_truncated = data.outline_truncated;
                 self.model.pdf_search_truncated = data.text_truncated;
                 self.model.pdf_outline_error = data.outline_error.map(|diagnostic| {
-                    eprintln!("reader-app PDF outline load failure: diagnostic={diagnostic:?}");
+                    eprintln!("enzim-reader PDF outline load failure: diagnostic={diagnostic:?}");
                     "The PDF outline could not be loaded.".to_string()
                 });
                 self.model.pdf_outline = data.outline;
@@ -233,7 +234,7 @@ impl App {
                 }
             }
             Err(diagnostic) => {
-                eprintln!("reader-app PDF navigation load failure: diagnostic={diagnostic:?}");
+                eprintln!("enzim-reader PDF navigation load failure: diagnostic={diagnostic:?}");
                 let summary = "PDF navigation could not be loaded.".to_string();
                 self.model.pdf_outline_error = Some(summary.clone());
                 self.model.pdf_navigation_error = Some(summary);

@@ -27,13 +27,13 @@ pub(super) fn open(path: &str) -> Result<epub::doc::EpubDoc<Cursor<Vec<u8>>>, St
     admit(&bytes, LIMITS)?;
     // Parsing consumes the same immutable bytes whose expansion was checked.
     epub::doc::EpubDoc::from_reader(Cursor::new(bytes)).map_err(|error| {
-        eprintln!("reader-app EPUB parse failure: {error:?}");
+        eprintln!("enzim-reader EPUB parse failure: {error:?}");
         "The EPUB structure could not be read.".to_string()
     })
 }
 
 fn read_failure(error: std::io::Error) -> String {
-    eprintln!("reader-app EPUB read failure: {error:?}");
+    eprintln!("enzim-reader EPUB read failure: {error:?}");
     match error.kind() {
         std::io::ErrorKind::NotFound => "The EPUB file could not be found.",
         std::io::ErrorKind::PermissionDenied => "You do not have permission to read this EPUB.",

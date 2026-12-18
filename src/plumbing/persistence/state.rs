@@ -137,7 +137,7 @@ impl Persistable for AnnotationsFile {
 // snapshots the process environment once in `App::new` and reuses it.
 pub(crate) fn resolved_state_path(resolver: &XdgResolver) -> Option<PathBuf> {
     resolver
-        .resolve(PersistenceKind::State, "reader-app", "state.json")
+        .resolve(PersistenceKind::State, "enzim-reader", "state.json")
         .expect("the static reader state XDG descendants are valid")
 }
 
@@ -258,7 +258,7 @@ fn ensure_state_path(resolver: &XdgResolver) -> Result<PathBuf, String> {
     let base = app_dir
         .parent()
         .ok_or_else(|| "private Reader state root unavailable".to_string())?;
-    let app = AppId::new("reader-app").map_err(|error| error.to_string())?;
+    let app = AppId::new("enzim-reader").map_err(|error| error.to_string())?;
     let ensured = AppDataResolver::new(Some(base.to_path_buf()), None::<PathBuf>)
         .ensure_tightening(&app)
         .map_err(|error| error.to_string())?;

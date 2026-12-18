@@ -16,7 +16,7 @@ use crate::message::Msg;
 use crate::model::Screen;
 
 /// The app id the center credential is enrolled under.
-pub const CENTER_APP_ID: &str = "io.github.enzui.Reader";
+pub const CENTER_APP_ID: &str = "dev.enzim.Reader";
 /// The most books one listing returns.
 pub const LIST_LIMIT: usize = 200;
 
@@ -171,7 +171,7 @@ impl App {
         };
         match CenterHost::spawn(provision, metadata(), registry()) {
             Ok(host) => self.center = Some(host),
-            Err(error) => eprintln!("reader-app: center connector disabled: {error}"),
+            Err(error) => eprintln!("enzim-reader: center connector disabled: {error}"),
         }
     }
 

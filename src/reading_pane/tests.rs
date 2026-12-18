@@ -32,7 +32,7 @@ fn highlights_preserve_unicode_boundaries_and_clamp_stale_spans() {
                 },
             }],
         );
-        let spans = paragraph_spans::<u64>(&p, &colors(), &|_| 0u64);
+        let (spans, _) = paragraph_spans::<u64>(&p, &colors(), &|_| Some(0u64));
         let full: String = spans.iter().map(|s| s.text.to_string()).collect();
         assert_eq!(full, "café—x");
         let highlighted: String = spans
@@ -58,7 +58,7 @@ fn highlights_preserve_unicode_boundaries_and_clamp_stale_spans() {
                 },
             }],
         );
-        let spans = paragraph_spans::<u64>(&p, &colors(), &|_| 0u64);
+        let (spans, _) = paragraph_spans::<u64>(&p, &colors(), &|_| Some(0u64));
         let highlighted: String = spans
             .iter()
             .filter(|s| s.highlight.is_some())

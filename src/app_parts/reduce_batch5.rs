@@ -270,7 +270,7 @@ impl App {
                     return crate::overlay_focus::open(&mut self.model, model::Overlay::Metadata);
                 }
                 Err(diagnostic) => {
-                    eprintln!("reader-app PDF metadata load failure: diagnostic={diagnostic:?}");
+                    eprintln!("enzim-reader PDF metadata load failure: diagnostic={diagnostic:?}");
                     self.model.error = Some("PDF metadata could not be loaded.".into());
                 }
             }
@@ -288,7 +288,9 @@ impl App {
                     return crate::overlay_focus::open(&mut self.model, model::Overlay::Properties);
                 }
                 Err(diagnostic) => {
-                    eprintln!("reader-app PDF properties load failure: diagnostic={diagnostic:?}");
+                    eprintln!(
+                        "enzim-reader PDF properties load failure: diagnostic={diagnostic:?}"
+                    );
                     self.model.error = Some("PDF properties could not be loaded.".into());
                 }
             }

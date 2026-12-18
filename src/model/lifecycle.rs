@@ -20,6 +20,7 @@ impl Model {
             epub_line_spacing: 1.5,
             reading_theme: ReadingTheme::Light,
             epub_view_mode: EpubViewMode::Scrolled,
+            epub_hovered_link: None,
             epub_scroll_fraction: 0.0,
             epub_page_offset: 0,
             epub_pages: Vec::new(),
@@ -340,6 +341,7 @@ impl Model {
         self.epub = None;
         self.epub_current_chapter = 0;
         self.active_footnote = None;
+        self.epub_hovered_link = None;
         self.epub_scroll_fraction = 0.0;
         // The page boundaries and the anchored offset belong to the
         // document being closed. Carrying them into the next book would open it

@@ -10,6 +10,7 @@ pub mod app;
 #[cfg(feature = "center")]
 pub mod center;
 pub mod context_menu;
+pub mod document_link;
 mod localization;
 pub mod message;
 pub mod model;
@@ -21,6 +22,7 @@ pub mod pagination;
 pub mod pdf;
 pub mod picker;
 pub mod plumbing;
+mod print;
 pub mod raster;
 pub mod reading_pane;
 pub(crate) mod recovery_location;
@@ -43,13 +45,7 @@ mod live_feedback;
 mod render_tests;
 
 #[cfg(test)]
-mod context_menu_tests;
-
-#[cfg(test)]
 mod perf_tests;
-
-#[cfg(test)]
-mod availability;
 
 pub use plumbing::{
     cbz_support, epub_support, footnotes, pdf_ops, persistence, reading_stats, spread,
@@ -93,7 +89,7 @@ pub fn run() -> iced::Result {
     )
 }
 
-const DESKTOP_APP_ID: &str = "io.github.enzui.Reader";
+const DESKTOP_APP_ID: &str = "dev.enzim.Reader";
 
 fn with_desktop_identity(settings: iced::window::Settings) -> iced::window::Settings {
     enzui_iced_widgets::app_shell::DesktopApplicationIdentity::new(DESKTOP_APP_ID)

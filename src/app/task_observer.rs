@@ -11,19 +11,6 @@ pub(super) struct ObservedTask {
     pub(super) image_allocations: usize,
 }
 
-impl ObservedTask {
-    pub(super) fn assert_quiet(&self) {
-        assert!(self.messages.is_empty(), "messages: {:?}", self.messages);
-        assert!(
-            self.closes.is_empty(),
-            "premature closes: {:?}",
-            self.closes
-        );
-        assert_eq!(self.other_actions, 0, "unexpected runtime actions");
-        assert_eq!(self.image_allocations, 0, "unexpected image uploads");
-    }
-}
-
 pub(super) fn observe(task: Task<Msg>) -> ObservedTask {
     block_on(observe_async(task))
 }

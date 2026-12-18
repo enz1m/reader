@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.19 — 2026-12-16
+
+- Screen readers can now see and read the app.
+- The app now uses the 26.08 Freedesktop runtime.
+
+## 0.1.18 — 2026-12-16
+
+- The app command is now enzim-reader, and integration with the desktop uses the dev.enzim service names.
+
+## 0.1.17 — 2026-12-15
+
+- The app ID is now dev.enzim.Reader.
+
 ## 0.1.8 — 2026-12-02
 
 - Find EPUB footnotes faster and open search previews more quickly.

@@ -76,7 +76,7 @@ impl App {
                 // The raw diagnostic goes only to the structured log, with destination and
                 // generation for correlation.
                 eprintln!(
-                    "reader-app persistence failure: destination={destination:?} \
+                    "enzim-reader persistence failure: destination={destination:?} \
                  generation={generation} diagnostic={diagnostic:?}"
                 );
                 if let Some(entry) = self.persistence_debt.get_mut(destination) {
@@ -410,6 +410,7 @@ impl App {
     }
 
     pub(crate) fn cancel_expendable_close(&mut self) {
+        self.print_job = None;
         self.picker
             .cancel(enzui_iced_core::portal::CancelReason::ParentClosed);
         if let Some(pick) = self.pending_pick.take() {

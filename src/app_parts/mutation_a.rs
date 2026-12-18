@@ -34,7 +34,7 @@ impl App {
         };
         let glyphs = page_text.selectable_glyphs();
         let range = range.start.min(glyphs.glyphs().len())..range.end.min(glyphs.glyphs().len());
-        let text = glyphs.text(range.clone());
+        let text = crate::pdf::PdfPageText::selected_text(&glyphs, range.clone());
         if range.is_empty() || text.trim().is_empty() {
             self.model.pdf_selection = None;
             return;

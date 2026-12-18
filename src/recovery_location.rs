@@ -22,6 +22,7 @@ pub struct RecoveryLocationOpener {
     backend: Option<Box<dyn OpenUriBackend>>,
     pending: Option<PendingOpenUri>,
     request_generation: u64,
+    document_link: bool,
 }
 
 impl Default for RecoveryLocationOpener {
@@ -36,6 +37,7 @@ impl RecoveryLocationOpener {
             backend: None,
             pending: None,
             request_generation: 0,
+            document_link: false,
         }
     }
 
@@ -45,29 +47,39 @@ impl RecoveryLocationOpener {
             backend: Some(backend),
             pending: None,
             request_generation: 0,
+            document_link: false,
         }
     }
 
     pub fn open(&mut self, path: &Path) -> Result<(), String> {
-        if self
-            .pending
-            .as_ref()
-            .is_some_and(PendingOpenUri::is_unsettled)
-        {
-            self.cancel();
-        }
-        self.request_generation = self.request_generation.wrapping_add(1);
         let uri = OpenUri::from_file_path(path)
             .map_err(|_| "The recovery location is not an absolute local path.".to_string())?;
+        self.start(uri, false)
+            .map_err(|()| "The desktop could not open the recovery location.".into())
+    }
+
+    pub fn open_document_link(&mut self, uri: OpenUri) -> Result<(), ()> {
+        let uri = crate::document_link::external_uri(uri.as_str()).ok_or(())?;
+        self.start(uri, true)
+    }
+
+    pub fn is_document_link(&self) -> bool {
+        self.document_link
+    }
+
+    fn start(&mut self, uri: OpenUri, document_link: bool) -> Result<(), ()> {
+        self.cancel();
+        self.request_generation = self.request_generation.wrapping_add(1);
+        self.document_link = document_link;
         let Some(backend) = self.backend_mut() else {
-            return Err("The desktop could not open the recovery location.".into());
+            return Err(());
         };
         match OpenUriRequest::new(uri, PortalParent::None).start(&mut **backend, |_| true) {
             Ok(pending) => {
                 self.pending = Some(pending);
                 Ok(())
             }
-            Err(_) => Err("The desktop could not open the recovery location.".into()),
+            Err(_) => Err(()),
         }
     }
 

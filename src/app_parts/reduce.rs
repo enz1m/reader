@@ -127,7 +127,7 @@ impl App {
                         .xdg_resolver
                         .resolve(
                             enzui_iced_core::persist::PersistenceKind::State,
-                            "reader-app",
+                            "enzim-reader",
                             "imports",
                         )
                         .ok()
@@ -194,6 +194,8 @@ impl App {
                 window,
                 outcome,
             } => self.batch1_pick_resolved(generation, target, window, outcome),
+            Msg::PrintDocument => self.print_document(),
+            Msg::PrintFinished { generation, failed } => self.finish_print(generation, failed),
             Msg::PortalTick => self.batch1_portal_tick(),
             Msg::GoLibrary => self.batch1_go_library(),
             Msg::LibraryQueryChanged(q) => self.batch1_library_query_changed(q),
@@ -307,7 +309,32 @@ impl App {
             Msg::SetReadingTheme(t) => self.batch2_set_reading_theme(t),
             Msg::ToggleReadingThemeMenu => self.batch2_toggle_reading_theme_menu(),
             Msg::CloseReadingThemeMenu => self.batch2_close_reading_theme_menu(),
+            Msg::FollowDocumentLink { generation, target } => {
+                self.follow_document_link(generation, target)
+            }
             Msg::FootnoteClicked(target_id) => self.batch2_footnote_clicked(target_id),
+            Msg::EpubLinkHovered {
+                generation,
+                chapter,
+                paragraph,
+                uri,
+            } => {
+                if self.model.admits_document_load(generation)
+                    && self.model.epub_current_chapter == chapter
+                {
+                    if let Some(uri) = uri {
+                        self.model.epub_hovered_link = Some((paragraph, uri));
+                    } else if self
+                        .model
+                        .epub_hovered_link
+                        .as_ref()
+                        .is_some_and(|(owner, _)| *owner == paragraph)
+                    {
+                        self.model.epub_hovered_link = None;
+                    }
+                }
+                Task::none()
+            }
             Msg::DismissFootnote => self.batch2_dismiss_footnote(),
             Msg::CopiedSelection(text) => self.batch2_copied_selection(text),
             Msg::SelectionCopied(result) => self.batch2_selection_copied(result),

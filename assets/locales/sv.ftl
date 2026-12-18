@@ -101,3 +101,7 @@ reader-confirm-remove-creation-date = Vill du ta bort skapandedatumet från PDF-
 reader-confirm-remove-modification-date = Vill du ta bort ändringsdatumet från PDF-filen?
 reader-confirm-no-dates = Inga datum har valts för borttagning från PDF-filen.
 reader-chooser-cli-hint = Ange sökvägen till ett dokument på kommandoraden.
+reader-open-link-error = Skrivbordet kunde inte öppna länken.
+reader-print = Skriv ut…
+reader-print-pdf-only = Skriv ut (endast sparade PDF-filer)
+reader-print-failed = Det gick inte att skriva ut PDF-filen.

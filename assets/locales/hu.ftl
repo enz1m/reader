@@ -101,3 +101,7 @@ reader-confirm-remove-creation-date = Eltávolítja a PDF létrehozási dátumá
 reader-confirm-remove-modification-date = Eltávolítja a PDF módosítási dátumát?
 reader-confirm-no-dates = Nincs eltávolításra kijelölt dátum a PDF-ben.
 reader-chooser-cli-hint = Adja meg a dokumentum elérési útját a parancssorban.
+reader-open-link-error = Az asztali környezet nem tudta megnyitni a hivatkozást.
+reader-print = Nyomtatás…
+reader-print-pdf-only = Nyomtatás (csak mentett PDF-ek)
+reader-print-failed = A PDF nyomtatása sikertelen.

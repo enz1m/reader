@@ -20,7 +20,7 @@ fn scratch(label: &str) -> std::path::PathBuf {
 
 fn broken_state_resolver(dir: &Path) -> enzui_iced_core::persist::XdgResolver {
     let state_root = dir.join("state-root");
-    let app_dir = state_root.join("reader-app");
+    let app_dir = state_root.join("enzim-reader");
     std::fs::create_dir_all(&app_dir).unwrap();
     #[cfg(unix)]
     {
@@ -39,7 +39,7 @@ fn restore_broken_state_writes(dir: &Path) {
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        let app_dir = dir.join("state-root").join("reader-app");
+        let app_dir = dir.join("state-root").join("enzim-reader");
         std::fs::set_permissions(&app_dir, std::fs::Permissions::from_mode(0o700)).unwrap();
     }
     #[cfg(not(unix))]

@@ -149,28 +149,7 @@ impl App {
                 char_start,
                 ..
             } if chapter < self.model.epub_chapter_count() => {
-                self.enter_chapter(chapter);
-                let chapter_len = self.chapter_char_len();
-                self.model.epub_page_offset = char_start.min(chapter_len.saturating_sub(1));
-                self.repaginate();
-                if self.model.epub_is_paginated() {
-                    Task::none()
-                } else {
-                    let fraction = if chapter_len == 0 {
-                        0.0
-                    } else {
-                        char_start as f32 / chapter_len as f32
-                    };
-                    self.model.epub_scroll_fraction = fraction.clamp(0.0, 1.0);
-                    iced::widget::operation::snap_to(
-                        crate::view::reading::epub_scroll_id(),
-                        iced::widget::scrollable::RelativeOffset {
-                            x: 0.0,
-                            y: self.model.epub_scroll_fraction,
-                        },
-                        iced::advanced::widget::operation::Animation::Instant,
-                    )
-                }
+                self.go_to_epub_anchor(chapter, char_start)
             }
             persistence::AnnotationPosition::PdfRect { page, .. } => {
                 self.update(Msg::GoToPage(page))

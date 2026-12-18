@@ -143,7 +143,7 @@ impl App {
             }
             LoadOutcome::Error(diagnostic) => {
                 eprintln!(
-                    "reader-app document load failure: format={format:?} diagnostic={diagnostic:?}"
+                    "enzim-reader document load failure: format={format:?} diagnostic={diagnostic:?}"
                 );
                 self.fail_document_load();
                 self.model.error = Some(

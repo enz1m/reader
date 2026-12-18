@@ -5,7 +5,9 @@
 Poppler-GLib renders pages and exposes text, outline and search. Reader supports
 continuous, single-page and facing-page layouts, zoom, fit width/page, rotation,
 bookmarks and source-coordinate text selection. Password-protected PDFs prompt
-before loading.
+before loading. Use Ctrl+P or the toolbar menu to print a PDF through the desktop
+print dialog. The job uses the saved PDF, including any applied annotations and
+page changes.
 
 Highlights and comments are native PDF annotations. Page arrangement supports
 reordering, rotation, deletion, extraction, splitting and appending another PDF,

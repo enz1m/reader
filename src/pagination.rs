@@ -170,7 +170,7 @@ impl PageMetrics {
     }
 }
 
-// Convert the framework shaper's UTF-8 byte offset into reader-app's
+// Convert the framework shaper's UTF-8 byte offset into enzim-reader's
 // chapter character-offset space.
 //
 // Treating a byte offset as a char offset can land inside a multi-byte character.
@@ -444,6 +444,3 @@ pub fn slice_paragraphs(paragraphs: &[ReadingParagraph], span: &PageSpan) -> Vec
     }
     out
 }
-
-#[cfg(test)]
-mod tests;

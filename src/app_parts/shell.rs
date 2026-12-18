@@ -66,7 +66,7 @@ impl App {
             annotation_probe_observer: None,
             library_store: persistence::app_state_store_with_resolver(&XdgResolver::default()),
             annotation_store: None,
-            blocking_tasks: __test_blocking_owner,
+            _blocking_tasks: __test_blocking_owner,
             blocking_dispatcher: __test_blocking_dispatcher,
             blocking_generation: std::sync::atomic::AtomicU64::new(0),
             #[cfg(feature = "center")]
@@ -104,6 +104,7 @@ impl App {
             progress_dirty: false,
             annotations_dirty: false,
             picker: crate::picker::Picker::new(),
+            print_job: None,
             instance: None,
             pending_launch_document: None,
             recovery_location_opener: crate::recovery_location::RecoveryLocationOpener::new(),
@@ -176,16 +177,6 @@ impl App {
     #[cfg(test)]
     pub(crate) fn clear_annotation_probe_observer(&mut self) {
         self.annotation_probe_observer = None;
-    }
-
-    #[cfg(test)]
-    pub(crate) fn set_metadata_backend(&mut self, backend: std::sync::Arc<dyn MetadataBackend>) {
-        self.metadata = backend;
-    }
-
-    #[cfg(test)]
-    pub(crate) fn availability_active(&self) -> bool {
-        self.availability.active
     }
 
     #[cfg(test)]

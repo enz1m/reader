@@ -54,7 +54,7 @@ impl App {
             annotation_probe_observer: None,
             library_store,
             annotation_store: None,
-            blocking_tasks,
+            _blocking_tasks: blocking_tasks,
             blocking_dispatcher,
             blocking_generation: std::sync::atomic::AtomicU64::new(0),
             #[cfg(feature = "center")]
@@ -93,6 +93,7 @@ impl App {
             progress_dirty: false,
             annotations_dirty: false,
             picker: crate::picker::Picker::new(),
+            print_job: None,
             instance: None,
             pending_launch_document: None,
             recovery_location_opener: crate::recovery_location::RecoveryLocationOpener::new(),
