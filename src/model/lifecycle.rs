@@ -191,7 +191,7 @@ impl Model {
                 "Reading progress won't be saved",
                 ToastTone::Warning,
                 |spec| {
-                    spec.description("Reader could not open its private state folder.")
+                    spec.description(enzui_iced_core::localization::text("reader-state-folder-error"))
                         .duration(std::time::Duration::from_secs(10))
                 },
             );

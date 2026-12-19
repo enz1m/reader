@@ -105,3 +105,12 @@ reader-open-link-error = The desktop could not open the link.
 reader-print = Print…
 reader-print-pdf-only = Print (saved PDFs only)
 reader-print-failed = Couldn’t print the PDF.
+
+reader-state-folder-error = Reader could not open its private state folder.
+reader-checking-progress = Checking saved reading progress.
+reader-empty-library-hint = Open a PDF, EPUB or CBZ from the titlebar to add it here.
+reader-first-page = First page
+reader-last-page = Last page
+reader-dialog = Reader dialog
+reader-thumbnails-pdf-only = Page thumbnails are available for PDF documents.
+reader-certificate-password = Certificate password

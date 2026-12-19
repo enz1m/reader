@@ -688,25 +688,25 @@ fn floating_pager<'a>(model: &'a Model, theme: &'a EnzTheme) -> Element<'a, Msg>
     let first = enz_toolbar_icon("chevrons-left", Msg::GoToPage(0))
         .id(iced::widget::Id::new("reader.page.first"))
         .aria_label("First page")
-        .tooltip("First page")
+        .tooltip(enzui_iced_core::localization::text("reader-first-page"))
         .enabled(current > 1)
         .into_element();
     let last = enz_toolbar_icon("chevrons-right", Msg::GoToPage(count.saturating_sub(1)))
         .id(iced::widget::Id::new("reader.page.last"))
         .aria_label("Last page")
-        .tooltip("Last page")
+        .tooltip(enzui_iced_core::localization::text("reader-last-page"))
         .enabled(current < count)
         .into_element();
     let previous = enz_toolbar_icon("chevron-left", Msg::PrevPage)
         .id(iced::widget::Id::new("reader.page.previous"))
         .aria_label("Previous page")
-        .tooltip("Previous page")
+        .tooltip(enzui_iced_core::localization::text("reader-previous-page"))
         .enabled(current > 1)
         .into_element();
     let next = enz_toolbar_icon("chevron-right", Msg::NextPage)
         .id(iced::widget::Id::new("reader.page.next"))
         .aria_label("Next page")
-        .tooltip("Next page")
+        .tooltip(enzui_iced_core::localization::text("reader-next-page"))
         .enabled(current < count)
         .into_element();
     let field = container(

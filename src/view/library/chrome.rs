@@ -18,7 +18,7 @@ pub fn view<'a>(
         return container(
             enz_status_page("Loading library…")
                 .icon("loader")
-                .description("Checking saved reading progress."),
+                .description(enzui_iced_core::localization::text("reader-checking-progress")),
         )
         .center_x(Length::Fill)
         .center_y(Length::Fill)
@@ -31,7 +31,7 @@ pub fn view<'a>(
         return container(
             enz_status_page("Your library is empty")
                 .icon("book-open")
-                .description("Open a PDF, EPUB or CBZ from the titlebar to add it here."),
+                .description(enzui_iced_core::localization::text("reader-empty-library-hint")),
         )
         .center_x(Length::Fill)
         .center_y(Length::Fill)

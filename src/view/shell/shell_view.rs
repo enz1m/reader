@@ -35,7 +35,7 @@ pub fn view<'a>(
         base,
         |_key| dialog_surface(model, theme).expect("presented Reader form has a surface"),
         Msg::ShellDialogEvent,
-        |_key, host| host.label("Reader dialog"),
+        |_key, host| host.label(enzui_iced_core::localization::text("reader-dialog")),
     );
 
     let confirmation = model.pending_page_action.as_ref().map(|action| {
