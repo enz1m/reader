@@ -686,6 +686,10 @@ impl App {
             Msg::OpenShortcuts => self.batch7_open_shortcuts(),
             Msg::CloseShortcuts => self.batch7_close_shortcuts(),
 
+            Msg::AppAbout(event) => {
+                self.model.toolbar_overflow_open = false;
+                return event.update(&mut self.model.about_open);
+            }
             Msg::ToggleToolbarOverflow => self.batch7_toggle_toolbar_overflow(),
             Msg::CloseToolbarOverflow => {
                 self.model.toolbar_overflow_open = false;

@@ -206,7 +206,9 @@ impl App {
 
     // Point-anchored popovers keep their own dismissal without owning shell input.
     pub(crate) fn modal_owns_keyboard(&self) -> bool {
-        self.model.overlay.is_some() || self.model.pending_page_action.is_some()
+        self.model.about_open
+            || self.model.overlay.is_some()
+            || self.model.pending_page_action.is_some()
     }
 
     #[cfg(test)]

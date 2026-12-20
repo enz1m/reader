@@ -5,6 +5,7 @@
 
 #![deny(unconditional_recursion)]
 
+mod about;
 pub mod actions;
 pub mod app;
 #[cfg(feature = "center")]

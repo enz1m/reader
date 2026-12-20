@@ -443,6 +443,7 @@ pub struct Model {
     /// one toggle message and reads this back through `.overflow_open(..)`.
     ///
     /// Reset by [`Model::reset_document`] so a menu cannot survive into the next book.
+    pub about_open: bool,
     pub toolbar_overflow_open: bool,
 
     /// Whether the anchored reading-theme chooser popup is open.

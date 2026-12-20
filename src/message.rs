@@ -59,6 +59,7 @@ pub type AvailabilityResult = (String, bool, Option<usize>, Option<usize>);
 
 #[derive(Debug, Clone)]
 pub enum Msg {
+    AppAbout(enzui_iced_widgets::about_dialog::AboutAction),
     InstanceWake,
     /// Shared XDG theme-file, watcher and desktop appearance event, forwarded unchanged
     /// to [`enzui_iced_core::theme_file::integration::ThemeIntegration`]. It drives only

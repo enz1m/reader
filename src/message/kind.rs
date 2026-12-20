@@ -211,6 +211,7 @@ impl enzui_iced_core::crash_report::MessageKind for Msg {
             Self::EpubPageBoxMeasured(_) => "EpubPageBoxMeasured",
             Self::EpubPageWheel(_) => "EpubPageWheel",
             Self::EpubScrolled { .. } => "EpubScrolled",
+            Self::AppAbout(_) => "AppAbout",
             Self::ToggleToolbarOverflow => "ToggleToolbarOverflow",
             Self::CloseToolbarOverflow => "CloseToolbarOverflow",
             Self::HighlightSelection => "HighlightSelection",

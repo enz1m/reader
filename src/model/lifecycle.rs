@@ -166,6 +166,7 @@ impl Model {
             pdf_mutation_uncertain_summary: None,
             recovery_authorities: Vec::new(),
             revealed_recovery_location: None,
+            about_open: false,
             toolbar_overflow_open: false,
             reading_theme_menu_open: false,
         }

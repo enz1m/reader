@@ -127,7 +127,7 @@ impl App {
     }
 
     pub fn view(&self) -> Element<'_, Msg> {
-        self.render_view()
+        crate::about::INFO.host(self.model.about_open, self.render_view(), Msg::AppAbout)
     }
 
     /// Window-event subscription driving the responsive breakpoints.
