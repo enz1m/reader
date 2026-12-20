@@ -283,7 +283,9 @@ fn thumbnails_list<'a>(model: &'a Model, theme: &'a EnzTheme) -> Element<'a, Msg
         return container(
             enz_status_page("No PDF thumbnails")
                 .icon("grid-2x2")
-                .description(enzui_iced_core::localization::text("reader-thumbnails-pdf-only"))
+                .description(enzui_iced_core::localization::text(
+                    "reader-thumbnails-pdf-only",
+                ))
                 .variant(StatusPageVariant::Inline)
                 .compact(true)
                 .into_element(),

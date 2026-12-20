@@ -120,7 +120,9 @@ pub fn view<'a>(draft: &'a SignDraft, theme: &'a EnzTheme) -> Element<'a, Msg> {
                 draft.password_revealed,
                 Msg::ToggleSignPasswordReveal,
             )
-            .label(enzui_iced_core::localization::text("reader-certificate-password"))
+            .label(enzui_iced_core::localization::text(
+                "reader-certificate-password"
+            ))
             .error(draft.error.as_deref().unwrap_or(""))
             .on_submit(Msg::PlaceSignature)
             .id_prefix("reader-sign-password")

@@ -191,8 +191,10 @@ impl Model {
                 "Reading progress won't be saved",
                 ToastTone::Warning,
                 |spec| {
-                    spec.description(enzui_iced_core::localization::text("reader-state-folder-error"))
-                        .duration(std::time::Duration::from_secs(10))
+                    spec.description(enzui_iced_core::localization::text(
+                        "reader-state-folder-error",
+                    ))
+                    .duration(std::time::Duration::from_secs(10))
                 },
             );
         }
