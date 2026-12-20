@@ -118,12 +118,13 @@ pub fn view<'a>(model: &'a Model, theme: &'a EnzTheme) -> Element<'a, Msg> {
     body = body.push(bookmark_list(model, theme));
 
     let tools: Element<'a, Msg> = column![
-        enz_text_field(
-            FILTER_LABEL,
-            FILTER_PLACEHOLDER,
+        enz_text(FILTER_LABEL).into_element(),
+        enzui_iced_widgets::search_field::enz_search_field(
             &model.annotation_filter,
-            Msg::AnnotationFilterChanged,
+            Msg::AnnotationFilterChanged
         )
+        .placeholder(FILTER_PLACEHOLDER)
+        .responsive(false)
         .into_element(),
         undo_redo_row(model, theme),
         copy_row(theme),
