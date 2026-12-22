@@ -693,7 +693,7 @@ impl App {
 
             Msg::AppAbout(event) => {
                 self.model.toolbar_overflow_open = false;
-                return event.update(&mut self.model.about_open);
+                event.update(&mut self.model.about_open)
             }
             Msg::ToggleToolbarOverflow => self.batch7_toggle_toolbar_overflow(),
             Msg::CloseToolbarOverflow => {

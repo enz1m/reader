@@ -144,7 +144,10 @@ pub fn view<'a>(
 // A section heading within the library (`Continue reading`, `All books`).
 // A `Section` rung under the screen's `Page` title, so the outline reads
 // Page → Section and a screen-reader user can jump between the two groups.
-pub(crate) fn section_heading<'a>(text: impl Into<String>, theme: &'a EnzTheme) -> Element<'a, Msg> {
+pub(crate) fn section_heading<'a>(
+    text: impl Into<String>,
+    theme: &'a EnzTheme,
+) -> Element<'a, Msg> {
     let _ = theme;
     enz_text(text)
         .size(TextSize::Title3)

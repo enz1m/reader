@@ -24,7 +24,9 @@ mod tests {
     fn german_catalog_translates_library_and_sidebar_ui() {
         let mut catalog = CatalogBuilder::new();
         for (locale, resource) in EMBEDDED_LOCALES {
-            catalog.add_resource(locale, resource).expect("valid locale");
+            catalog
+                .add_resource(locale, resource)
+                .expect("valid locale");
         }
         let de = Localizer::new(
             catalog.build(),
@@ -37,8 +39,14 @@ mod tests {
                 "Ihre Bibliothek ist leer"
             );
             assert_eq!(crate::actions::translated_label("Library"), "Bibliothek");
-            assert_eq!(crate::actions::translated_label("No Document"), "Kein Dokument");
-            assert_eq!(crate::actions::translated_label("Open File"), "Datei öffnen");
+            assert_eq!(
+                crate::actions::translated_label("No Document"),
+                "Kein Dokument"
+            );
+            assert_eq!(
+                crate::actions::translated_label("Open File"),
+                "Datei öffnen"
+            );
             assert_eq!(crate::actions::translated_label("Bookmarks"), "Lesezeichen");
         });
     }

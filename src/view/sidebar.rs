@@ -43,7 +43,8 @@ pub fn view<'a>(model: &'a Model, theme: &'a EnzTheme) -> Element<'a, Msg> {
                 // The "nothing open" description offers the open action in place.
                 if super::states::family(state) == super::states::StateFamily::NothingOpen {
                     page = page.primary_action(
-                        Action::new("reader.open", Msg::OpenDialog).with_label(crate::actions::translated_label("Open File")),
+                        Action::new("reader.open", Msg::OpenDialog)
+                            .with_label(crate::actions::translated_label("Open File")),
                     );
                 }
                 page.into_element()
@@ -402,7 +403,8 @@ fn bookmarks_list<'a>(model: &'a Model, theme: &'a EnzTheme) -> Element<'a, Msg>
         // The "nothing open" description offers the open action in place.
         if nothing_open {
             page = page.primary_action(
-                Action::new("reader.open", Msg::OpenDialog).with_label(crate::actions::translated_label("Open File")),
+                Action::new("reader.open", Msg::OpenDialog)
+                    .with_label(crate::actions::translated_label("Open File")),
             );
         }
         return container(page.into_element())
@@ -461,7 +463,8 @@ fn footnotes_list<'a>(model: &'a Model, theme: &'a EnzTheme) -> Element<'a, Msg>
             .compact(true);
         if super::states::family(state) == super::states::StateFamily::NothingOpen {
             page = page.primary_action(
-                Action::new("reader.open", Msg::OpenDialog).with_label(crate::actions::translated_label("Open File")),
+                Action::new("reader.open", Msg::OpenDialog)
+                    .with_label(crate::actions::translated_label("Open File")),
             );
         }
         return container(page.into_element())
