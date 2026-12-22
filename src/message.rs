@@ -302,6 +302,9 @@ pub enum Msg {
     /// [`crate::app::CloseState::Vetoed`]; re-issues the failed persistence entries and
     /// re-enters `Draining`.
     RetryClose,
+    /// Give up the changes that could not be saved and close the window a vetoed close
+    /// kept open. Other unfinished work still holds it.
+    CloseWithoutSaving,
     /// Close-drain tick, fired only in [`crate::app::CloseState::Draining`].
     /// `crate::app::App::check_close_drain_completion` observes pool occupancy, durable
     /// debt, dirty flags and the deadline: a clean drain emits the real close, an expired

@@ -391,9 +391,7 @@ impl App {
                 }
                 return Task::none();
             }
-            CloseState::Vetoed { .. } => {
-                return Task::none();
-            }
+            CloseState::Vetoed { .. } => return self.retry_close(),
             CloseState::Committed { .. } => return Task::none(),
             CloseState::Idle => {}
         }
@@ -415,6 +413,20 @@ impl App {
         let retry = self.retry_persistence();
         let recheck = self.check_close_drain_completion();
         Task::batch([retry, recheck])
+    }
+
+    pub(crate) fn close_without_saving(&mut self) -> Task<Msg> {
+        let CloseState::Vetoed { window, .. } = self.close_state else {
+            return Task::none();
+        };
+        self.persistence_debt
+            .retain(|_, entry| matches!(entry.status, DebtStatus::InFlight));
+        self.progress_dirty = false;
+        self.annotations_dirty = false;
+        self.recompute_persistence_alert();
+        let deadline = std::time::Instant::now() + CLOSE_DRAIN_BUDGET;
+        self.close_state = CloseState::Draining { window, deadline };
+        self.check_close_drain_completion()
     }
 
     pub(crate) fn cancel_expendable_close(&mut self) {
@@ -479,11 +491,18 @@ impl App {
                 None => Task::none(),
             };
         }
-        if now >= deadline {
+        // A save that failed won't settle by waiting.
+        let only_failures_left = self.has_persistence_failure()
+            && self
+                .persistence_debt
+                .values()
+                .all(|entry| matches!(entry.status, DebtStatus::Failed { .. }));
+        if now >= deadline || only_failures_left {
             let summary = self.compose_close_veto_summary();
             // Report the bounded summary and retain per-destination diagnostics in the log.
             self.model.error = Some(summary.clone());
             self.model.persistence_alert_hidden = false;
+            self.model.persistence_kept_open = self.has_persistence_failure();
             self.close_state = CloseState::Vetoed { window, summary };
         }
         Task::none()

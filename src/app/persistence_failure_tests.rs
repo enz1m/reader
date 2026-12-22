@@ -196,9 +196,9 @@ fn failed_persistence_retains_debt_without_stalling_other_stores() {
     }
 }
 
-#[test]
-fn close_window_vetoes_on_persistence_failure() {
-    let dir = scratch("close-veto");
+/// An app whose window stayed open because its changes could not be saved.
+fn vetoed_close(label: &str) -> (std::path::PathBuf, App) {
+    let dir = scratch(label);
     let (mut app, _t) = App::test_new();
     app.enable_persist(broken_state_resolver(&dir));
     app.model_mut().screen = crate::model::Screen::Reading;
@@ -217,11 +217,16 @@ fn close_window_vetoes_on_persistence_failure() {
         "close must not clear a failed destination"
     );
     assert!(
-        app.model().persistence_alert.is_some(),
-        "the persistence alert must remain reachable after a vetoed close"
+        app.model().persistence_alert.is_some() && app.model().persistence_kept_open,
+        "the notice must stay reachable and offer to close"
     );
-
     restore_broken_state_writes(&dir);
+    (dir, app)
+}
+
+#[test]
+fn close_window_vetoes_on_persistence_failure() {
+    let (dir, mut app) = vetoed_close("close-veto");
     app.enable_persist(healthy_state_resolver(&dir));
     let _ = app.update(Msg::RetryPersistence);
     let _ = app.drain_persistence_debt_for_test();
@@ -229,6 +234,20 @@ fn close_window_vetoes_on_persistence_failure() {
     let _ = app.update(Msg::CloseWindow(None));
     let _ = app.drain_persistence_debt_for_test();
     assert!(!app.has_persistence_failure());
+
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_vetoed_window_can_close_without_saving() {
+    let (dir, mut app) = vetoed_close("close-anyway");
+    let _ = app.update(Msg::CloseWithoutSaving);
+    // Background work may still hold the close for a moment.
+    assert!(matches!(
+        app.close_state,
+        CloseState::Draining { .. } | CloseState::Committed { .. }
+    ));
+    assert!(!app.has_persistence_failure() && !app.persistence_pending());
 
     let _ = std::fs::remove_dir_all(&dir);
 }

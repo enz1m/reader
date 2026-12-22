@@ -166,6 +166,7 @@ impl Model {
             read_only_notice: false,
             persistence_alert: None,
             persistence_alert_hidden: false,
+            persistence_kept_open: false,
             pdf_mutation_uncertain_summary: None,
             recovery_authorities: Vec::new(),
             revealed_recovery_location: None,

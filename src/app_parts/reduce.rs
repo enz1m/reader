@@ -420,6 +420,7 @@ impl App {
             }
             Msg::CloseWindow(window) => self.batch3_close_window(window),
             Msg::RetryClose => self.batch3_retry_close(),
+            Msg::CloseWithoutSaving => self.close_without_saving(),
             Msg::CloseDrainTick => self.batch3_close_drain_tick(),
             Msg::RasterBandRefusedBusy {
                 generation,

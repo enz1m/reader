@@ -435,6 +435,9 @@ pub struct Model {
     /// The user closed the persistence notice; it stays hidden until the failure changes
     /// or a close is vetoed.
     pub persistence_alert_hidden: bool,
+    /// The window stayed open because of that failure, so its notice also offers
+    /// to close without saving.
+    pub persistence_kept_open: bool,
     /// Bounded safe-for-UI summary mirroring the App's live
     /// `crate::app::UncertainPublication` slot, published as its own
     /// banner with Retry / Dismiss / Keep Open controls. `None` when

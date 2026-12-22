@@ -17,16 +17,18 @@ pub(crate) fn notices(model: &Model) -> Vec<EnzNotice<Msg>> {
     if let Some(message) = model.persistence_alert.as_deref()
         && !model.persistence_alert_hidden
     {
-        notices.push(
-            EnzNotice::new(
-                "reader-persistence",
-                "Couldn’t save your changes",
-                ToastTone::Error,
-            )
-            .description(message)
-            .action("Retry", Msg::RetryPersistence)
-            .on_dismiss(Msg::HidePersistenceAlert),
-        );
+        let mut notice = EnzNotice::new(
+            "reader-persistence",
+            "Couldn’t save your changes",
+            ToastTone::Error,
+        )
+        .description(message)
+        .action("Retry", Msg::RetryPersistence)
+        .on_dismiss(Msg::HidePersistenceAlert);
+        if model.persistence_kept_open {
+            notice = notice.secondary_action("Close anyway", Msg::CloseWithoutSaving);
+        }
+        notices.push(notice);
     }
     // Acknowledgement releases retained Save As custody and its close veto without
     // claiming destination cleanup.

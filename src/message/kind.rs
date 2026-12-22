@@ -72,6 +72,7 @@ impl enzui_iced_core::crash_report::MessageKind for Msg {
             Self::HidePersistenceAlert => "HidePersistenceAlert",
             Self::CloseWindow(..) => "CloseWindow",
             Self::RetryClose => "RetryClose",
+            Self::CloseWithoutSaving => "CloseWithoutSaving",
             Self::CloseDrainTick => "CloseDrainTick",
             Self::RasterBandRefusedBusy { .. } => "RasterBandRefusedBusy",
             Self::PdfThumbnailsRefusedBusy { .. } => "PdfThumbnailsRefusedBusy",
