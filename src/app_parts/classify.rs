@@ -30,7 +30,8 @@ pub fn classify_event_in(event: &iced::Event, status: iced::event::Status) -> Op
         iced::Event::Keyboard(key_event @ iced::keyboard::Event::KeyPressed { .. })
             if !captured =>
         {
-            let command = crate::shortcuts::dispatch(key_event)?;
+            let command = crate::shortcuts::dispatch(key_event)
+                .or_else(|| crate::shortcuts::scroll_command(key_event))?;
             // Document commands need the model to know whether the document is focused,
             // so they go to the reducer as a gated message rather than `Msg::NextPage`,
             // whose contract is the clamp.

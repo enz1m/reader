@@ -210,6 +210,15 @@ pub enum Msg {
     },
     NextPage,
     PrevPage,
+    /// An arrow key scrolls the open document by a few lines.
+    ScrollDocument {
+        down: bool,
+    },
+    /// A key moved a scrolling book one screen; `at_edge` when its chapter had no more.
+    ScreenTurned {
+        forward: bool,
+        at_edge: bool,
+    },
     /// The floating pager's page-number field was edited.
     PageEntryEdited(String),
     /// The floating pager's page number was submitted: go to it.

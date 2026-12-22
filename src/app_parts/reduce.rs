@@ -303,6 +303,8 @@ impl App {
             }
             Msg::NextPage => self.batch2_next_page(),
             Msg::PrevPage => self.batch2_prev_page(),
+            Msg::ScrollDocument { down } => self.scroll_document(down),
+            Msg::ScreenTurned { forward, at_edge } => self.screen_turned(forward, at_edge),
             Msg::FontSizeUp => self.batch2_font_size_up(),
             Msg::FontSizeDown => self.batch2_font_size_down(),
             Msg::LineSpacingUp => self.batch2_line_spacing_up(),

@@ -444,6 +444,36 @@ impl App {
         task
     }
 
+    pub(crate) fn scroll_document(&self, down: bool) -> Task<Msg> {
+        const STEP: f32 = 60.0;
+        let id = match self.model.format {
+            Format::Epub => crate::view::reading::epub_scroll_id(),
+            Format::Pdf | Format::Cbz => crate::view::reading::pages_scroll_id(),
+        };
+        iced::widget::operation::scroll_by(
+            id,
+            iced::widget::scrollable::AbsoluteOffset {
+                x: 0.0,
+                y: if down { STEP } else { -STEP },
+            },
+            iced::advanced::widget::operation::Animation::Instant,
+        )
+    }
+
+    pub(crate) fn screen_turned(&mut self, forward: bool, at_edge: bool) -> Task<Msg> {
+        if !at_edge {
+            return Task::none();
+        }
+        if forward {
+            return self.update(Msg::NextChapter);
+        }
+        // Reading backwards continues from the end of the chapter before.
+        match self.model.epub_prev_content_chapter() {
+            Some(previous) => self.go_to_epub_anchor(previous, usize::MAX),
+            None => Task::none(),
+        }
+    }
+
     pub(crate) fn reading_content_width(&self) -> f32 {
         let (w, _) = self.reading_window_size();
         crate::view::shell::content_width_for(&self.model, w)
@@ -745,5 +775,70 @@ impl App {
         self.ensure_chapter_paragraphs();
         // The paginated page slices the rebuilt paragraphs, so re-cut from the same anchor.
         self.repaginate();
+    }
+}
+
+/// Scrolls the open book's chapter by one screen, or reports that it has no more.
+pub(crate) fn turn_screen(forward: bool) -> Task<Msg> {
+    operate(TurnScreen {
+        forward,
+        at_edge: None,
+    })
+}
+
+struct TurnScreen {
+    forward: bool,
+    at_edge: Option<bool>,
+}
+
+impl iced::advanced::widget::Operation<Msg> for TurnScreen {
+    fn traverse(
+        &mut self,
+        operate: &mut dyn FnMut(&mut dyn iced::advanced::widget::Operation<Msg>),
+    ) {
+        operate(self);
+    }
+
+    fn scrollable(
+        &mut self,
+        id: Option<&iced::advanced::widget::Id>,
+        bounds: iced::Rectangle,
+        content: iced::Size,
+        translation: iced::Vector,
+        state: &mut dyn iced::advanced::widget::operation::Scrollable,
+    ) {
+        // The lines kept in sight across a turn, as for Page Down.
+        const OVERLAP: f32 = 40.0;
+        if id != Some(&crate::view::reading::epub_scroll_id()) {
+            return;
+        }
+        let at_edge = if self.forward {
+            translation.y >= content.height - bounds.height - 1.0
+        } else {
+            translation.y <= 1.0
+        };
+        self.at_edge = Some(at_edge);
+        if !at_edge {
+            let screen = (bounds.height - OVERLAP).max(bounds.height * 0.5);
+            state.scroll_by(
+                iced::widget::scrollable::AbsoluteOffset {
+                    x: 0.0,
+                    y: if self.forward { screen } else { -screen },
+                },
+                iced::advanced::widget::operation::Animation::Instant,
+                bounds,
+                content,
+            );
+        }
+    }
+
+    fn finish(&self) -> iced::advanced::widget::operation::Outcome<Msg> {
+        match self.at_edge {
+            Some(at_edge) => iced::advanced::widget::operation::Outcome::Some(Msg::ScreenTurned {
+                forward: self.forward,
+                at_edge,
+            }),
+            None => iced::advanced::widget::operation::Outcome::None,
+        }
     }
 }

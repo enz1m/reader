@@ -45,6 +45,8 @@ impl enzui_iced_core::crash_report::MessageKind for Msg {
             Self::PageEntryEdited(..) => "PageEntryEdited",
             Self::PageEntrySubmitted => "PageEntrySubmitted",
             Self::PrevPage => "PrevPage",
+            Self::ScrollDocument { .. } => "ScrollDocument",
+            Self::ScreenTurned { .. } => "ScreenTurned",
             Self::FontSizeUp => "FontSizeUp",
             Self::FontSizeDown => "FontSizeDown",
             Self::LineSpacingUp => "LineSpacingUp",

@@ -376,3 +376,22 @@ fn another_chapter_opens_at_its_beginning() {
     assert_eq!(app.model.epub_scroll_fraction, 0.0);
     assert_eq!(effect_count(task), 1, "the scroll view returns to the top");
 }
+
+#[test]
+fn page_keys_move_through_a_scrolling_book() {
+    let (mut app, _task) = App::test_new();
+    drop(app.finish_document_load(
+        PathBuf::from("/tmp/scrolling.epub"),
+        Format::Epub,
+        LoadOutcome::Epub(Box::new(epub(&["first chapter", "second chapter"]))),
+    ));
+
+    assert_eq!(effect_count(app.update(Msg::NextPage)), 1);
+    assert_eq!(app.model.epub_current_chapter, 0);
+
+    drop(app.update(Msg::ScreenTurned {
+        forward: true,
+        at_edge: true,
+    }));
+    assert_eq!(app.model.epub_current_chapter, 1);
+}
