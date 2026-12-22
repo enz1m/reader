@@ -43,6 +43,7 @@ impl App {
             author,
             format: format.to_string(),
             reading_time_secs: Some(reading_time_secs),
+            host_path: persistence::host_path(&path.to_string_lossy()),
             ..Default::default()
         };
         // Persistence is deferred, but navigation must see the latest position.
@@ -54,6 +55,21 @@ impl App {
         self.library_state_revision = self.library_state_revision.saturating_add(1);
         self.library_removed_during_restore.remove(&key);
         self.progress_dirty = true;
+    }
+
+    pub(crate) fn reuse_existing_library_entry(&mut self, path: &Path) {
+        let path_str = path.to_string_lossy();
+        let new_key = persistence::canonical_key(&path_str);
+        if self.model.app_state.files.contains_key(&new_key) {
+            return;
+        }
+        let host_path = persistence::host_path(&path_str);
+        let state = std::sync::Arc::make_mut(&mut self.model.app_state);
+        if persistence::reuse_progress_by_host_path(state, &new_key, &host_path) {
+            self.library_state_revision = self.library_state_revision.saturating_add(1);
+            self.library_removed_during_restore.remove(&new_key);
+            self.progress_dirty = true;
+        }
     }
 
     // Request an availability scan. Bumps the generation and cancels the prior

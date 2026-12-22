@@ -118,11 +118,13 @@ impl App {
         match outcome {
             LoadOutcome::Epub(load) => {
                 self.complete_reopen_carryover(&path);
+                self.reuse_existing_library_entry(&path);
                 self.finish_epub(path, *load);
                 self.restored_position_task()
             }
             LoadOutcome::Cbz(load) => {
                 self.complete_reopen_carryover(&path);
+                self.reuse_existing_library_entry(&path);
                 let allocations = self.finish_cbz(path, *load);
                 Task::batch([allocations, self.restored_position_task()])
             }
@@ -133,6 +135,7 @@ impl App {
                 text,
             } => {
                 self.complete_reopen_carryover(&path);
+                self.reuse_existing_library_entry(&path);
                 let allocations = self.finish_pages(path, pages, total_pages, extents, text);
                 Task::batch([
                     allocations,

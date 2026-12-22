@@ -63,6 +63,9 @@ pub struct ProgressRecord {
     /// Accumulated reading time in seconds (all formats).
     #[serde(default)]
     pub reading_time_secs: Option<u64>,
+    /// Real host path outside the sandbox when known.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub host_path: String,
 }
 
 /// Persisted app state — a map keyed by canonicalised file path.

@@ -179,7 +179,8 @@ impl App {
             return;
         }
         let state = std::sync::Arc::make_mut(&mut self.model.app_state);
-        if let Some(old_record) = state.files.remove(&old_path) {
+        if let Some(mut old_record) = state.files.remove(&old_path) {
+            old_record.host_path = persistence::host_path(&new_path.to_string_lossy());
             state.files.entry(new_key).or_insert(old_record);
             self.library_state_revision = self.library_state_revision.saturating_add(1);
             self.progress_dirty = true;

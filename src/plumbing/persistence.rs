@@ -28,7 +28,7 @@ mod annotations_fs;
 mod annotations_io;
 mod backend;
 mod book_records;
-pub(crate) use book_records::is_same_book;
+pub(crate) use book_records::{host_path, is_same_book};
 mod citations;
 mod progress;
 mod queue;
@@ -115,6 +115,7 @@ pub use citations::{
     CitationFidelity, accumulate_reading_time, annotation_citation, annotations_to_json,
     annotations_to_markdown, current_timestamp, now_unix_secs, render_annotation,
 };
+pub(crate) use progress::reuse_progress_by_host_path;
 pub use progress::{
     RecentBook, canonical_key, get_progress, recent_books, remove_recent, set_progress,
 };

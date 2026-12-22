@@ -30,7 +30,7 @@ fn content_hash(path: &Path) -> Option<String> {
 }
 
 // The Documents portal gives the same file a new path for each grant.
-fn host_path(source_path: &str) -> String {
+pub(crate) fn host_path(source_path: &str) -> String {
     #[cfg(target_os = "linux")]
     {
         let mut value = vec![0; 4 * 1024];

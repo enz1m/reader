@@ -403,6 +403,9 @@ impl<'de> Visitor<'de> for ProgressVisitor<'_> {
                     value.epub_anchor = map.next_value::<Option<EpubProgressAnchor>>()?
                 }
                 Field::ReadingTimeSecs => value.reading_time_secs = map.next_value()?,
+                Field::HostPath => {
+                    value.host_path = next_string(&mut map, self.0, MAX_PATH_BYTES, "host path")?
+                }
                 _ => {
                     map.next_value::<IgnoredAny>()?;
                 }
@@ -709,6 +712,7 @@ pub(super) fn validate_library(value: &super::AppState) -> Result<(), String> {
                 "EPUB view mode",
             )?;
         }
+        validate_string(&mut budget, &record.host_path, MAX_PATH_BYTES, "host path")?;
     }
     Ok(())
 }
