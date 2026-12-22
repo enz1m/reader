@@ -159,6 +159,33 @@ impl App {
         }
     }
 
+    pub(crate) fn complete_reopen_carryover(&mut self, new_path: &std::path::Path) {
+        let Some((old_path, expected_path)) = self.pending_reopen_carryover.take() else {
+            return;
+        };
+        if expected_path != new_path {
+            return;
+        }
+        let new_key = persistence::canonical_key(&new_path.to_string_lossy());
+        if old_path == new_key {
+            return;
+        }
+        if !persistence::is_same_book(
+            &self.app_data_resolver,
+            self.annotations_root.as_deref(),
+            &old_path,
+            new_path,
+        ) {
+            return;
+        }
+        let state = std::sync::Arc::make_mut(&mut self.model.app_state);
+        if let Some(old_record) = state.files.remove(&old_path) {
+            state.files.entry(new_key).or_insert(old_record);
+            self.library_state_revision = self.library_state_revision.saturating_add(1);
+            self.progress_dirty = true;
+        }
+    }
+
     pub(crate) fn finish_pick(
         &mut self,
         target: crate::picker::PickerTarget,
@@ -167,6 +194,11 @@ impl App {
         >,
     ) -> Task<Msg> {
         use enzui_iced_widgets::file_chooser::PortalOutcome;
+        let reopen_missing = if target == crate::picker::PickerTarget::OpenBook {
+            self.reopen_missing_book_path.take()
+        } else {
+            None
+        };
         if target == crate::picker::PickerTarget::SaveArrangement {
             let requested_source = self.save_arrangement_pick_source.take();
             if requested_source.as_ref() != self.model.file_path.as_ref() {
@@ -177,7 +209,11 @@ impl App {
             PortalOutcome::Completed(result) => match crate::picker::first_local_file(result) {
                 Some(path) => {
                     return match target {
-                        crate::picker::PickerTarget::OpenBook => self.open(path),
+                        crate::picker::PickerTarget::OpenBook => {
+                            self.pending_reopen_carryover =
+                                reopen_missing.map(|old_path| (old_path, path.clone()));
+                            self.open(path)
+                        }
                         // The chosen file goes through the same two steps a
                         // typed path does.
                         crate::picker::PickerTarget::SigningCertificate => {

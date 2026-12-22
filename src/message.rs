@@ -87,6 +87,7 @@ pub enum Msg {
         copies: Result<enzui_iced_core::drop_files::CopiedFiles, String>,
     },
     OpenDialog,
+    ReopenMissingBook(String),
     PrintDocument,
     PrintFinished {
         generation: u64,

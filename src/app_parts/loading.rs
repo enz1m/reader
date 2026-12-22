@@ -7,6 +7,13 @@ use iced::Task;
 impl App {
     pub(crate) fn open(&mut self, path: PathBuf) -> Task<Msg> {
         self.model.picker_failure = None;
+        if self
+            .pending_reopen_carryover
+            .as_ref()
+            .is_some_and(|(_, expected)| expected != &path)
+        {
+            self.pending_reopen_carryover = None;
+        }
         let Some(format) = services::detect_format(&path) else {
             self.model.error = Some(format!(
                 "Unsupported file type: {}",
@@ -110,10 +117,12 @@ impl App {
     ) -> Task<Msg> {
         match outcome {
             LoadOutcome::Epub(load) => {
+                self.complete_reopen_carryover(&path);
                 self.finish_epub(path, *load);
                 self.restored_position_task()
             }
             LoadOutcome::Cbz(load) => {
+                self.complete_reopen_carryover(&path);
                 let allocations = self.finish_cbz(path, *load);
                 Task::batch([allocations, self.restored_position_task()])
             }
@@ -123,6 +132,7 @@ impl App {
                 extents,
                 text,
             } => {
+                self.complete_reopen_carryover(&path);
                 let allocations = self.finish_pages(path, pages, total_pages, extents, text);
                 Task::batch([
                     allocations,
@@ -162,6 +172,7 @@ impl App {
     // Leave a failed open on the Library with no document or annotation
     // authority; the caller sets the banner.
     fn fail_document_load(&mut self) {
+        self.pending_reopen_carryover = None;
         self.model.file_path = None;
         self.model.file_name.clear();
         self.annotation_recovery_generation = self.annotation_recovery_generation.wrapping_add(1);

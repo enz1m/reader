@@ -184,6 +184,7 @@ impl App {
             #[cfg(feature = "center")]
             Msg::Center(event) => self.center_event(event),
             Msg::OpenDialog => self.batch1_open_dialog(),
+            Msg::ReopenMissingBook(path) => self.batch1_reopen_missing_book(path),
             Msg::MainWindowReady(id) => self.batch1_main_window_ready(id),
             Msg::MainWindowClosed => self.batch1_main_window_closed(),
             Msg::PickerParentResolved {

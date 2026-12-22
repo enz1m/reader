@@ -129,6 +129,8 @@ pub struct App {
     // Next picker request generation.
     pub(crate) next_pick_generation: u64,
     pub(crate) save_arrangement_pick_source: Option<PathBuf>,
+    pub(crate) reopen_missing_book_path: Option<String>,
+    pub(crate) pending_reopen_carryover: Option<(String, PathBuf)>,
     // Filesystem availability probes run off the reducer, including on slow mounts.
     pub(crate) metadata: std::sync::Arc<dyn MetadataBackend>,
     // One owned availability scan at a time, with one coalesced pending

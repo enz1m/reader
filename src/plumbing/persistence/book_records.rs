@@ -317,6 +317,36 @@ impl BookRecords {
     }
 }
 
+/// Whether `new_path` refers to the same book as an unavailable `old_path`.
+///
+/// Uses saved content hashes from book records when one exists for `old_path`;
+/// otherwise requires the same file name.
+pub(crate) fn is_same_book(
+    data_resolver: &AppDataResolver,
+    annotations_root: Option<&Path>,
+    old_path: &str,
+    new_path: &Path,
+) -> bool {
+    let old_hashes = BookRecords::read(data_resolver, annotations_root)
+        .ok()
+        .map(|records| {
+            let old_book = BookIdentity::from_path(old_path);
+            records
+                .matching(&old_book)
+                .into_iter()
+                .flat_map(|record| record.file.content_hashes.iter().cloned())
+                .collect::<Vec<_>>()
+        })
+        .unwrap_or_default();
+    if !old_hashes.is_empty() {
+        return content_hash(new_path)
+            .is_some_and(|digest| old_hashes.iter().any(|known| known == &digest));
+    }
+    Path::new(old_path)
+        .file_name()
+        .is_some_and(|old_name| new_path.file_name() == Some(old_name))
+}
+
 /// Reader writes highlights into the PDF, so its content is read again with each save.
 pub(crate) fn with_current_content(
     source_path: &str,

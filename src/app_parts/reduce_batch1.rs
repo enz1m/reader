@@ -40,8 +40,18 @@ impl App {
 
     pub(crate) fn batch1_open_dialog(&mut self) -> Task<Msg> {
         self.save_arrangement_pick_source = None;
+        self.reopen_missing_book_path = None;
         // A request that never starts is a terminal outcome routed through `finish_pick`,
         // like a late reply, so the user gets an actionable error.
+        if let Some(window) = self.main_window {
+            return self.begin_parented_pick(crate::picker::PickerTarget::OpenBook, window);
+        }
+        self.open_pick_unparented(crate::picker::PickerTarget::OpenBook)
+    }
+
+    pub(crate) fn batch1_reopen_missing_book(&mut self, path: String) -> Task<Msg> {
+        self.save_arrangement_pick_source = None;
+        self.reopen_missing_book_path = Some(path);
         if let Some(window) = self.main_window {
             return self.begin_parented_pick(crate::picker::PickerTarget::OpenBook, window);
         }
@@ -60,6 +70,7 @@ impl App {
         self.main_window = None;
         self.print_job = None;
         self.save_arrangement_pick_source = None;
+        self.reopen_missing_book_path = None;
         if let Some(pick) = self.pending_pick.take() {
             pick.cancel
                 .cancel(enzui_iced_core::portal::CancelReason::ParentClosed);

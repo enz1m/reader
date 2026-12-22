@@ -108,6 +108,8 @@ impl App {
             pending_pick: None,
             next_pick_generation: 0,
             save_arrangement_pick_source: None,
+            reopen_missing_book_path: None,
+            pending_reopen_carryover: None,
             metadata: std::sync::Arc::new(FsMetadataBackend),
             availability: AvailabilityScan::default(),
             projection_dirty: false,

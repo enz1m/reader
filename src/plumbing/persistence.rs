@@ -28,6 +28,7 @@ mod annotations_fs;
 mod annotations_io;
 mod backend;
 mod book_records;
+pub(crate) use book_records::is_same_book;
 mod citations;
 mod progress;
 mod queue;

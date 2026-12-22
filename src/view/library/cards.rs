@@ -98,9 +98,8 @@ pub(crate) fn book_item<'a>(
     .padding([spacing.md(), 0.0])
     .width(Length::Fill);
 
-    // A missing file is not openable, so a click is inert rather than an error banner.
     let on_activate = if book.file_missing {
-        Msg::Noop
+        Msg::ReopenMissingBook(book.path.clone())
     } else {
         Msg::OpenPath(book.path.clone().into())
     };
