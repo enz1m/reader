@@ -7,6 +7,7 @@ fn test_mixed_positions_sidecar_roundtrip_via_disk() {
     let dir = tmpdir();
     let src = dir.join("mixed.pdf");
     fs::write(&src, b"%PDF-1.4\n").unwrap();
+    set_thread_annotations_root(Some(dir.clone()));
     let src_str = src.to_string_lossy().to_string();
 
     let mut f = load_annotations(&src_str);

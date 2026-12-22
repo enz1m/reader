@@ -60,7 +60,6 @@ impl App {
             app_data_resolver: AppDataResolver::default(),
             // The test thread's annotation root, carried to the blocking owner's workers.
             annotations_root: persistence::thread_annotations_root(),
-            annotation_probe_observer: None,
             library_store: persistence::app_state_store_with_resolver(&XdgResolver::default()),
             annotation_store: None,
             _blocking_tasks: __test_blocking_owner,
@@ -128,7 +127,8 @@ impl App {
 
     #[cfg(test)]
     pub(crate) fn enable_persist(&mut self, resolver: XdgResolver) {
-        self.enable_persist_with_data(resolver, AppDataResolver::default());
+        let data = persistence::compatibility_data_resolver(&resolver);
+        self.enable_persist_with_data(resolver, data);
     }
 
     #[cfg(test)]
@@ -153,27 +153,6 @@ impl App {
         self.xdg_resolver = resolver;
         self.app_data_resolver = app_data_resolver;
         self.persist_enabled = true;
-    }
-
-    #[cfg(test)]
-    pub(crate) fn annotation_authority_path(&self) -> Option<&Path> {
-        self.annotation_store
-            .as_ref()
-            .map(|custody| custody.destination.as_path())
-    }
-
-    #[cfg(test)]
-    pub(crate) fn observe_annotation_probe(
-        &mut self,
-        observer: impl FnMut(&Path) + Send + 'static,
-    ) {
-        let observer: Box<dyn FnMut(&Path) + Send> = Box::new(observer);
-        self.annotation_probe_observer = Some(std::sync::Arc::new(std::sync::Mutex::new(observer)));
-    }
-
-    #[cfg(test)]
-    pub(crate) fn clear_annotation_probe_observer(&mut self) {
-        self.annotation_probe_observer = None;
     }
 
     #[cfg(test)]

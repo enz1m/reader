@@ -48,7 +48,6 @@ impl App {
             xdg_resolver,
             app_data_resolver,
             annotations_root,
-            annotation_probe_observer: None,
             library_store,
             annotation_store: None,
             _blocking_tasks: blocking_tasks,

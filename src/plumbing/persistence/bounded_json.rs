@@ -182,6 +182,9 @@ enum Field {
     NextId,
     Bookmarks,
     Label,
+    HostPath,
+    ContentHashes,
+    MergedRecords,
     Unknown,
 }
 
@@ -249,6 +252,9 @@ impl<'de> Deserialize<'de> for Field {
                     "next_id" => Field::NextId,
                     "bookmarks" => Field::Bookmarks,
                     "label" => Field::Label,
+                    "host_path" => Field::HostPath,
+                    "content_hashes" => Field::ContentHashes,
+                    "merged_records" => Field::MergedRecords,
                     _ => Field::Unknown,
                 })
             }

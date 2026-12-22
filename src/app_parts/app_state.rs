@@ -17,7 +17,6 @@ pub struct App {
     pub(crate) app_data_resolver: AppDataResolver,
     // Snapshot the configured annotation root so later environment changes cannot redirect writes.
     pub(crate) annotations_root: Option<PathBuf>,
-    pub(crate) annotation_probe_observer: Option<persistence::WritabilityProbeObserver>,
     pub(crate) library_store: persistence::AppStateStore,
     pub(crate) annotation_store: Option<AnnotationCustody>,
     // Keep blocking work on the bounded owner; async wrapping alone does not move it off-thread.

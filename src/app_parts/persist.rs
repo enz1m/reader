@@ -143,24 +143,22 @@ impl App {
             })
             .collect();
         let backend = std::sync::Arc::clone(&self.metadata);
-        let resolver = self.xdg_resolver.clone();
         let data_resolver = self.app_data_resolver.clone();
         let annotations_root = self.annotations_root.clone();
         // Both cancellation signals gate each iteration, so shutdown stops the scan
         // between entries.
         let task = self.submit_blocking_task(move |context| {
+            let records =
+                persistence::BookRecords::read(&data_resolver, annotations_root.as_deref()).ok();
             let mut results = Vec::with_capacity(paths.len());
             for (path, previous_bookmark_count) in paths {
                 if token.is_terminal() || context.is_cancelled() {
                     break;
                 }
                 let exists = backend.exists(&path);
-                let bookmark_count = persistence::annotation_bookmark_count_with_data(
-                    &path,
-                    &resolver,
-                    &data_resolver,
-                    annotations_root.as_deref(),
-                );
+                let bookmark_count = records
+                    .as_ref()
+                    .and_then(|records| records.bookmark_count(&path));
                 results.push((path, exists, previous_bookmark_count, bookmark_count));
             }
             results

@@ -1,7 +1,7 @@
 //! Atomic reading-progress and document-bound annotation persistence.
 //!
-//! Library state uses XDG state storage. Sidecars use the source parent or a private
-//! fallback, preserving recovery custody until explicitly resolved. PDF positions
+//! Library state uses XDG state storage. Annotations use the private data folder,
+//! preserving recovery custody until explicitly resolved. PDF positions
 //! use unrotated page coordinates; EPUB positions use plain-text character offsets.
 
 use enzui_iced_core::app_data::{AppDataResolver, AppId};
@@ -27,6 +27,7 @@ mod annotation_ops;
 mod annotations_fs;
 mod annotations_io;
 mod backend;
+mod book_records;
 mod citations;
 mod progress;
 mod queue;
@@ -89,11 +90,11 @@ pub use annotation_ops::{
     update_annotation_color, update_annotation_note, update_annotation_style,
     update_annotation_text,
 };
-pub(crate) use annotations_fs::WritabilityProbeObserver;
+#[cfg(test)]
+pub(crate) use annotations_fs::compatibility_data_resolver;
 pub use annotations_fs::{
-    ANNOTATIONS_DIR_ENV, AnnotationsAuthority, OpenedAnnotations, annotation_store_at,
-    annotation_store_with_roots, annotations_path, annotations_path_with_resolver,
-    annotations_path_with_roots, is_inside_git_worktree, resolve_annotations_authority,
+    ANNOTATIONS_DIR_ENV, OpenedAnnotations, annotation_store_at, annotation_store_with_roots,
+    annotations_path, annotations_path_with_resolver, annotations_path_with_roots,
     set_thread_annotations_root, thread_annotations_root,
 };
 pub use annotations_io::{
@@ -102,15 +103,13 @@ pub use annotations_io::{
     load_annotations_with_resolver, load_annotations_with_roots, open_annotations_authority,
     reload_recovery, save_annotations, save_annotations_with_resolver, save_annotations_with_roots,
 };
-pub(crate) use annotations_io::{
-    annotation_bookmark_count_with_data, recovery_worker_failure_with_data,
-    reload_recovery_with_data, reload_recovery_with_observer,
-};
 #[cfg(test)]
 pub(crate) use annotations_io::{
-    open_annotations_authority_with_observer, serialize_annotations_pretty,
+    open_annotations_authority_with_data, serialize_annotations_pretty,
     write_serialized_annotations_with_roots,
 };
+pub(crate) use annotations_io::{recovery_worker_failure_with_data, reload_recovery_with_data};
+pub(crate) use book_records::{BookRecords, with_current_content};
 pub use citations::{
     CitationFidelity, accumulate_reading_time, annotation_citation, annotations_to_json,
     annotations_to_markdown, current_timestamp, now_unix_secs, render_annotation,

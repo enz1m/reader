@@ -248,21 +248,15 @@ fn sidecar_recovery_is_bound_to_its_document_and_does_not_block_other_stores() {
             &resolver,
             Some(&annotations_root),
         );
-        let AuthorityLoad::Recovery { authority, .. } = load else {
-            panic!("a mismatched sidecar identity must require recovery");
-        };
-        assert_eq!(authority.failure, StateFailureKind::Read);
-        assert!(store.is_write_blocked());
-        store.authorize_replacement();
+        assert!(matches!(load, AuthorityLoad::Missing(_)));
         assert!(
             store
                 .save_blocking(&empty_annotations("/books/other.pdf"))
                 .is_err()
         );
-        let recovery = authority
-            .recovery_path()
-            .expect("mismatched bytes must be preserved");
-        assert_eq!(fs::read(recovery).unwrap(), wrong_identity);
+        store
+            .save_blocking(&empty_annotations(expected_source))
+            .unwrap();
         assert_eq!(fs::read(sidecar).unwrap(), wrong_identity);
     }
     {

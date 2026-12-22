@@ -1,5 +1,6 @@
 //! Annotation and bookmark seeds: bounded visitors for marks.
 
+use super::super::book_records::MAX_REMEMBERED;
 use super::super::{JSON_STATE_VERSION, default_version};
 use super::*;
 use serde::de::{self, DeserializeSeed, IgnoredAny, MapAccess, SeqAccess, Visitor};
@@ -222,6 +223,17 @@ impl SeedValue for BookmarkRecord {
     }
 }
 
+impl SeedValue for String {
+    fn next<'de, A>(map: &mut A, budget: &mut Budget) -> Result<Option<Self>, A::Error>
+    where
+        A: SeqAccess<'de>,
+    {
+        let value: Option<Self> = map.next_element()?;
+        budget.charge::<A::Error>(value.as_ref().map_or(0, String::len))?;
+        Ok(value)
+    }
+}
+
 impl<'de, T: SeedValue> DeserializeSeed<'de> for BoundedSequence<'_, T> {
     type Value = Vec<T>;
 
@@ -331,6 +343,26 @@ impl<'de> DeserializeSeed<'de> for AnnotationsSeed<'_> {
                                 budget: &mut *self.0,
                                 max: MAX_BOOKMARKS,
                                 name: "bookmark",
+                                marker: std::marker::PhantomData,
+                            })?
+                        }
+                        Field::HostPath => {
+                            value.host_path =
+                                next_string(&mut map, self.0, MAX_PATH_BYTES, "book path")?
+                        }
+                        Field::ContentHashes => {
+                            value.content_hashes = map.next_value_seed(BoundedSequence {
+                                budget: &mut *self.0,
+                                max: MAX_REMEMBERED,
+                                name: "content hash",
+                                marker: std::marker::PhantomData,
+                            })?
+                        }
+                        Field::MergedRecords => {
+                            value.merged_records = map.next_value_seed(BoundedSequence {
+                                budget: &mut *self.0,
+                                max: MAX_REMEMBERED,
+                                name: "merged record",
                                 marker: std::marker::PhantomData,
                             })?
                         }

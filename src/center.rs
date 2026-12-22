@@ -264,6 +264,15 @@ impl App {
                         )),
                     );
                 }
+                if self.model.overlay.is_some() {
+                    return (
+                        Task::none(),
+                        Err(CenterFailure::new(
+                            "unavailable",
+                            "finish the current operation before opening another document",
+                        )),
+                    );
+                }
                 let path = PathBuf::from(&book.path);
                 let task = self.update(Msg::OpenPath(path));
                 (task, Ok(json!({ "book_id": wanted, "opening": true })))

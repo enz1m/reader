@@ -66,7 +66,6 @@ impl App {
         let resolver = self.xdg_resolver.clone();
         let data_resolver = self.app_data_resolver.clone();
         let annotations_root = self.annotations_root.clone();
-        let probe_observer = self.annotation_probe_observer.clone();
         let worker_source_path = source_path.clone();
         self.active_load_origin = Some(persistence::StateOrigin::Annotations {
             source_path: source_path.clone(),
@@ -74,14 +73,13 @@ impl App {
         let task = self
             .load_controller
             .begin(&self.blocking_dispatcher, move || {
-                persistence::reload_recovery_with_observer(
+                persistence::reload_recovery_with_data(
                     persistence::StateOrigin::Annotations {
                         source_path: worker_source_path,
                     },
                     &resolver,
                     &data_resolver,
                     annotations_root.as_deref(),
-                    probe_observer.as_ref(),
                 )
             });
         match task {
@@ -165,6 +163,7 @@ impl App {
             destination,
             store,
             outcome,
+            unsaved,
         } = reload
         else {
             return Task::none();
@@ -223,6 +222,9 @@ impl App {
         if let Some(snapshot) = self.model.pdf_annotation_snapshot.clone() {
             self.reconcile_native_pdf_annotations(snapshot);
         }
+        if unsaved {
+            self.save_annotations();
+        }
         Task::none()
     }
 
@@ -233,12 +235,11 @@ impl App {
         self.model.annotations_loading = true;
         self.model.annotations_unavailable = false;
         let source_path = path.to_string_lossy().into_owned();
-        let opened = persistence::open_annotations_authority_with_observer(
+        let opened = persistence::open_annotations_authority_with_data(
             &source_path,
             &self.xdg_resolver,
             &self.app_data_resolver,
             self.annotations_root.as_deref(),
-            self.annotation_probe_observer.as_ref(),
         );
         let generation = self.annotation_recovery_generation;
         // Drive the restore's follow-up work so the helper returns with the annotations
@@ -248,13 +249,11 @@ impl App {
             self.annotation_state_revision,
             persistence::RecoveryReload::Annotations {
                 source_key: persistence::canonical_key(&source_path),
-                destination: opened
-                    .authority
-                    .as_ref()
-                    .map(|authority| authority.destination.clone()),
+                destination: opened.destination,
                 source_path,
                 store: opened.store,
                 outcome: opened.load,
+                unsaved: opened.unsaved,
             },
         );
         let mut pending: std::collections::VecDeque<Msg> = crate::app::drain_task(restore).into();

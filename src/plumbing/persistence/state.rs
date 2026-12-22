@@ -123,10 +123,8 @@ impl Persistable for AnnotationsFile {
     fn persist_default() -> Self {
         Self {
             version: default_version(),
-            source_path: String::new(),
-            annotations: Vec::new(),
             next_id: 1,
-            bookmarks: Vec::new(),
+            ..Self::default()
         }
     }
 }
@@ -213,10 +211,6 @@ impl<T: Persistable> JsonStore<T> {
         self.backend
             .as_ref()
             .and_then(RawJsonBackend::take_retained_read)
-    }
-
-    pub(crate) fn block_replacement(&self) {
-        self.replacement_blocked.store(true, Ordering::Release);
     }
 
     pub fn authorize_replacement(&self) {

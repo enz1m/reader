@@ -33,8 +33,12 @@ impl App {
             PersistenceSnapshot::Library { state, store } => store
                 .save_blocking(state)
                 .map_err(|error| error.diagnostic().to_string()),
-            PersistenceSnapshot::Annotations { file, store, .. } => store
-                .save_blocking(file)
+            PersistenceSnapshot::Annotations {
+                source_path,
+                file,
+                store,
+            } => store
+                .save_blocking(&persistence::with_current_content(source_path, file))
                 .map_err(|error| error.diagnostic().to_string()),
         })
     }
@@ -209,6 +213,7 @@ impl App {
                 destination,
                 store,
                 outcome,
+                unsaved,
             } => {
                 let Some(current) = self
                     .model
@@ -261,6 +266,9 @@ impl App {
                 }
                 if let Some(snapshot) = self.model.pdf_annotation_snapshot.clone() {
                     self.reconcile_native_pdf_annotations(snapshot);
+                }
+                if unsaved {
+                    self.save_annotations();
                 }
             }
         }

@@ -4223,6 +4223,7 @@ dependencies = [
  "openssl",
  "poppler-rs",
  "quick-xml",
+ "rustix",
  "serde",
  "serde_json",
  "tempfile",

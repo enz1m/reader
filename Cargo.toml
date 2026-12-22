@@ -74,6 +74,7 @@ zbus = { version = "5", default-features = false, features = ["tokio"] }
 
 # xdg-foreign chooser parenting is Linux-specific.
 [target.'cfg(target_os = "linux")'.dependencies]
+rustix = { version = "1", default-features = false, features = ["fs", "std"] }
 enzui-iced-wayland = { package = "enzui-wayland", git = "https://github.com/enz1m/enzui.git", rev = "2f66419aabcc20e96550334a34f64008c843ed28" }
 
 [dev-dependencies]

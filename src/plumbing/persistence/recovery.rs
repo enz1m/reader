@@ -15,7 +15,6 @@ pub enum StateFailureKind {
     Read,
     Parse,
     FutureVersion,
-    SplitAuthority,
 }
 
 /// Result of preserving source bytes without replacing their original path.
@@ -54,9 +53,6 @@ impl RecoveryAuthority {
             StateFailureKind::FutureVersion => {
                 Some("State from a newer Reader version remains read-only.")
             }
-            StateFailureKind::SplitAuthority => Some(
-                "Annotations for this document exist in two locations and must be resolved first.",
-            ),
         }
     }
 
@@ -74,9 +70,6 @@ impl RecoveryAuthority {
             StateFailureKind::FutureVersion => {
                 return "This state was written by a newer Reader version and remains read-only."
                     .into();
-            }
-            StateFailureKind::SplitAuthority => {
-                "Reader found annotations for this document both next to the document and in its private data directory."
             }
         };
         let protection = match &self.quarantine {
@@ -138,6 +131,7 @@ pub enum RecoveryReload {
         destination: Option<PathBuf>,
         store: AnnotationStore,
         outcome: AuthorityLoad<AnnotationsFile>,
+        unsaved: bool,
     },
 }
 
