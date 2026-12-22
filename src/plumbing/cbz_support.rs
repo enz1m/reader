@@ -112,6 +112,16 @@ impl std::fmt::Display for CbzError {
 
 impl std::error::Error for CbzError {}
 
+impl CbzError {
+    // Whether the problem is confined to one page's image.
+    fn is_one_page(&self) -> bool {
+        matches!(
+            self,
+            Self::CorruptEntry { .. } | Self::UnsupportedEntry { .. } | Self::ImageLimit { .. }
+        )
+    }
+}
+
 pub fn load_cbz(path: &Path) -> Result<CbzLoadResult, CbzError> {
     let mut archive = open_archive(path)?;
     let mut entries = enumerate_entries(&mut archive)?;
@@ -119,20 +129,50 @@ pub fn load_cbz(path: &Path) -> Result<CbzLoadResult, CbzError> {
 
     let mut total_pixels = 0u64;
     let mut total_rgba_bytes = 0u64;
+    let mut unreadable = Vec::new();
+    let mut readable = None;
     for (index, entry) in entries.iter_mut().enumerate() {
-        let (width, height) = probe_dimensions(&mut archive, entry, index)?;
-        enforce_image_limits(entry.encoded_bytes, width, height, index)?;
+        let probed = probe_dimensions(&mut archive, entry, index).and_then(|(width, height)| {
+            enforce_image_limits(entry.encoded_bytes, width, height, index)?;
+            Ok((width, height))
+        });
+        let (width, height) = match probed {
+            Err(error) if error.is_one_page() => {
+                unreadable.push((index, error));
+                continue;
+            }
+            probed => probed?,
+        };
         add_decoded_totals(&mut total_pixels, &mut total_rgba_bytes, width, height)?;
         entry.extent = PageExtent { width, height };
+        readable.get_or_insert(entry.extent);
+    }
+    // A damaged page keeps its place, sized like the others.
+    match (readable, unreadable.first()) {
+        (None, Some((_, error))) => return Err(error.clone()),
+        (Some(extent), _) => {
+            for (index, _) in unreadable {
+                entries[index].extent = extent;
+            }
+        }
+        (None, None) => {}
     }
     let pages = entries
         .iter()
         .take(INITIAL_PAGES)
         .enumerate()
-        .map(|(index, entry)| decode_page(&mut archive, entry, index))
+        .filter_map(|(index, entry)| readable_page(decode_page(&mut archive, entry, index)))
         .collect::<Result<_, _>>()?;
 
     Ok(CbzLoadResult { entries, pages })
+}
+
+// Leaves out a damaged page, which the view then shows as unavailable.
+fn readable_page(page: Result<PageBitmap, CbzError>) -> Option<Result<PageBitmap, CbzError>> {
+    match page {
+        Err(error) if error.is_one_page() => None,
+        page => Some(page),
+    }
 }
 
 pub fn render_pages(
@@ -149,7 +189,10 @@ pub fn render_pages(
         let Some(entry) = entries.get(index) else {
             continue;
         };
-        let page = decode_page(&mut archive, entry, index)?;
+        let Some(page) = readable_page(decode_page(&mut archive, entry, index)) else {
+            continue;
+        };
+        let page = page?;
         if (PageExtent {
             width: page.width,
             height: page.height,
@@ -642,10 +685,7 @@ mod tests {
                 Err(CbzError::UnsafeEntry { .. })
             ));
 
-            let (_dir, mismatch) = archive(&[
-                ("__MACOSX/page1.png", jpeg(1, 1, 1)),
-                ("page2.png", png(1, 1, 2)),
-            ]);
+            let (_dir, mismatch) = archive(&[("__MACOSX/page1.png", jpeg(1, 1, 1))]);
             assert!(matches!(
                 load_cbz(&mismatch),
                 Err(CbzError::UnsupportedEntry { .. })

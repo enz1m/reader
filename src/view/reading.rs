@@ -348,36 +348,40 @@ fn page_placeholder<'a>(
     page_h: f32,
     failed: bool,
 ) -> Element<'a, Msg> {
-    use enzui_iced_core::async_image::{FailureReason, Generation, ImageState};
+    use enzui_iced_core::async_image::{Generation, ImageState};
     use enzui_iced_widgets::async_image::{EnzAsyncImageFit, enz_async_image_view};
 
-    // One in-flight request per page, so the generation stays at the first. A page poppler
-    // produced nothing for is `Failed`, since the reducer stops asking for it.
-    let state: ImageState<iced::widget::image::Handle> = if failed {
-        ImageState::Failed(FailureReason::Service(PAGE_UNAVAILABLE.to_string()))
-    } else {
-        ImageState::Loading(Generation::FIRST)
-    };
-    // The failure sentence goes in the accessible name: the widget renders a failure only
-    // as its stable tag (`service-error`).
-    let alt = if failed {
-        format!("Document page {page_number}: {PAGE_UNAVAILABLE}")
-    } else {
-        format!("Document page {page_number}")
-    };
+    // A page that produced no raster is not asked for again.
+    if failed {
+        return SemanticsContainer::new(
+            enz_surface(
+                container(enz_text(PAGE_UNAVAILABLE).align(enzui_iced_widgets::TextAlign::Center))
+                    .center(Length::Fill)
+                    .clip(true),
+            )
+            .padding(16)
+            .width(Length::Fixed(page_w))
+            .height(Length::Fixed(page_h))
+            .into_element(),
+            Semantics::new(Role::Group)
+                .label(format!("Document page {page_number}: {PAGE_UNAVAILABLE}")),
+        )
+        .into();
+    }
+    // One in-flight request per page, so the generation stays at the first.
+    let state: ImageState<iced::widget::image::Handle> = ImageState::Loading(Generation::FIRST);
     enz_async_image_view(&state)
         .fit(EnzAsyncImageFit::Contain)
-        .alt_text(alt)
+        .alt_text(format!("Document page {page_number}"))
         .width(Length::Fixed(page_w))
         .height(Length::Fixed(page_h))
         .into_element()
 }
 
-/// What a page whose rasterisation came back empty is stamped with.
+/// What a page that could not be rendered shows in its place.
 ///
-/// Pre-redacted per the `FailureReason::Service` contract and free of poppler text,
-/// which can echo a password on some builds.
-pub const PAGE_UNAVAILABLE: &str = "this page could not be rendered";
+/// Fixed text, free of poppler's, which can echo a password on some builds.
+pub const PAGE_UNAVAILABLE: &str = "This page is damaged or too large to show.";
 
 fn pages_view<'a>(
     model: &'a Model,

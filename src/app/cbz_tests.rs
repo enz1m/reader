@@ -119,3 +119,30 @@ fn comic_open_preserves_order_progress_and_rejects_unsafe_archives() {
         );
     }
 }
+
+#[test]
+fn a_comic_with_a_damaged_page_opens_and_keeps_its_place() {
+    let damaged = || b"not an image".to_vec();
+    let (_dir, path) = cbz(&[
+        ("page1.png", damaged()),
+        ("page2.png", png(2)),
+        ("page3.png", damaged()),
+        ("page4.png", png(4)),
+    ]);
+    let (mut app, _task) = App::test_new();
+    let task = app.open(path);
+    settle(&mut app, task);
+    assert_eq!(app.model.screen, Screen::Reading);
+    assert_eq!(app.model.page_count, 4);
+    for page in 1..4 {
+        let task = app.update(Msg::GoToPage(page));
+        settle(&mut app, task);
+    }
+    assert!(app.model.pages.contains(1) && app.model.pages.contains(3));
+    assert!(app.model.raster_failed.contains(&2));
+
+    let (_dir, path) = cbz(&[("page1.png", damaged())]);
+    let task = app.open(path);
+    settle(&mut app, task);
+    assert_eq!(app.model.screen, Screen::Library);
+}
