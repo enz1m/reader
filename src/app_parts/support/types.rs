@@ -232,8 +232,7 @@ impl CloseState {
     }
 }
 
-// Seed the reading palette from the synchronous shell theme; later OS updates must not
-// override a user-selected palette.
+// The palette for a book without one of its own.
 pub(crate) fn reading_theme_for_mode(mode: EnzThemeMode) -> ReadingTheme {
     match mode {
         EnzThemeMode::Dark => ReadingTheme::Dark,

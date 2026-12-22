@@ -15,6 +15,10 @@ impl App {
         let before = self.themes.theme_generation();
         let task = self.themes.update(event);
         debug_assert!(self.themes.theme_generation() >= before);
+        // The saved theme arrives after boot.
+        if !self.model.reading_theme_chosen {
+            self.model.reading_theme = reading_theme_for_mode(self.themes.theme().mode());
+        }
         task.map(|event| Msg::Theme(Box::new(event)))
     }
 

@@ -580,6 +580,7 @@ impl App {
                 self.model.epub_line_spacing = spacing.clamp(1.0, 2.5);
             }
             // Older records carry only the two-way dark-theme flag.
+            self.model.reading_theme_chosen = true;
             self.model.reading_theme = match rec.epub_theme.as_deref() {
                 Some(id) => ReadingTheme::from_id(id),
                 None => ReadingTheme::from_legacy_bool(rec.epub_dark_theme.unwrap_or(false)),

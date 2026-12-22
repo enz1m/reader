@@ -166,6 +166,7 @@ impl App {
 
     pub(crate) fn batch2_set_reading_theme(&mut self, t: ReadingTheme) -> Task<Msg> {
         self.model.reading_theme = t;
+        self.model.reading_theme_chosen = true;
         // A theme does not change page metrics, but repaginating keeps one path producing
         // the page slice.
         self.repaginate();

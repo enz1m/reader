@@ -44,8 +44,7 @@ impl App {
     ) -> (Self, Task<Msg>) {
         let themes = test_theme_integration(probe);
         let mut model = Model::new();
-        // Same synchronous seed as production boot; async XDG/OS events change chrome
-        // only, never this content palette.
+        // Same seed as production boot.
         model.reading_theme = reading_theme_for_mode(themes.theme().mode());
         refresh_projection(&mut model);
 

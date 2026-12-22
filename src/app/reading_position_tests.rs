@@ -414,3 +414,19 @@ fn a_book_scrolls_to_the_selected_search_match() {
     assert!(app.model.epub_scroll_fraction > 0.5);
     assert_eq!(effect_count(task), 1);
 }
+
+#[test]
+fn the_page_follows_the_app_theme_until_a_palette_is_chosen() {
+    use enzui_iced_core::theme_file::integration::ThemeEvent;
+    use enzui_iced_theme::EnzTheme;
+
+    let (mut app, _task) = App::test_new();
+    let change = |theme| Msg::Theme(Box::new(ThemeEvent::OsChanged(Box::new(theme))));
+
+    drop(app.update(change(EnzTheme::light())));
+    assert_eq!(app.model.reading_theme, ReadingTheme::Light);
+
+    drop(app.update(Msg::SetReadingTheme(ReadingTheme::Sepia)));
+    drop(app.update(change(EnzTheme::dark())));
+    assert_eq!(app.model.reading_theme, ReadingTheme::Sepia);
+}

@@ -19,6 +19,7 @@ impl Model {
             epub_font_size: 18,
             epub_line_spacing: 1.5,
             reading_theme: ReadingTheme::Light,
+            reading_theme_chosen: false,
             epub_view_mode: EpubViewMode::Scrolled,
             epub_hovered_link: None,
             epub_scroll_fraction: 0.0,

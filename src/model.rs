@@ -44,6 +44,9 @@ pub struct Model {
     pub epub_font_size: i32,
     pub epub_line_spacing: f32,
     pub reading_theme: ReadingTheme,
+    /// The palette came from the reader or a saved record, so it no longer
+    /// follows the app theme.
+    pub reading_theme_chosen: bool,
     pub epub_view_mode: EpubViewMode,
 
     pub epub_hovered_link: Option<(usize, String)>,
