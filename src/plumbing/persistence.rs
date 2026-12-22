@@ -102,7 +102,7 @@ pub use annotations_io::{
     add_annotation, add_annotation_full, add_annotation_with_position,
     annotation_bookmark_count_with_roots, load_annotations, load_annotations_authority_with_roots,
     load_annotations_with_resolver, load_annotations_with_roots, open_annotations_authority,
-    reload_recovery, save_annotations, save_annotations_with_resolver, save_annotations_with_roots,
+    reload_recovery,
 };
 #[cfg(test)]
 pub(crate) use annotations_io::{

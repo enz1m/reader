@@ -263,45 +263,6 @@ pub(crate) fn write_serialized_annotations_with_roots(
     publish_raw(&path, serialized.as_bytes()).map_err(|e| format!("Cannot write annotations: {e}"))
 }
 
-/// Persist a document's annotations using an explicit resolver.
-pub fn save_annotations_with_roots(
-    source_path: &str,
-    file: &AnnotationsFile,
-    resolver: &XdgResolver,
-    annotations_root: Option<&Path>,
-) -> Result<(), String> {
-    let (store, outcome) =
-        load_annotations_authority_with_roots(source_path, resolver, annotations_root);
-    if !matches!(
-        outcome,
-        AuthorityLoad::Missing(_) | AuthorityLoad::Loaded(_)
-    ) {
-        return Err("Reader annotation replacement is not authorized".into());
-    }
-    store
-        .save_blocking(file)
-        .map_err(|error| format!("Cannot write annotations: {error}"))
-}
-
-pub fn save_annotations_with_resolver(
-    source_path: &str,
-    file: &AnnotationsFile,
-    resolver: &XdgResolver,
-) -> Result<(), String> {
-    save_annotations_with_roots(source_path, file, resolver, None)
-}
-
-/// Persist a document's annotations using the current production environment.
-pub fn save_annotations(source_path: &str, file: &AnnotationsFile) -> Result<(), String> {
-    let annotations_root = std::env::var_os(ANNOTATIONS_DIR_ENV).map(PathBuf::from);
-    save_annotations_with_roots(
-        source_path,
-        file,
-        &XdgResolver::from_env(),
-        annotations_root.as_deref(),
-    )
-}
-
 pub fn add_annotation(
     file: &mut AnnotationsFile,
     page: usize,

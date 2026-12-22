@@ -385,11 +385,11 @@ fn retained_and_serialized_state_limits_preserve_last_good_bytes() {
         let source = source.to_string_lossy().into_owned();
         let annotations_root = fixture.path().join("annotations");
         let valid = empty_annotations(&source);
-        save_annotations_with_roots(&source, &valid, &resolver, Some(&annotations_root)).unwrap();
-        let sidecar = annotations_path_with_roots(&source, &resolver, Some(&annotations_root));
-        let sidecar_bytes = fs::read(&sidecar).unwrap();
         let (sidecar_store, _) =
             load_annotations_authority_with_roots(&source, &resolver, Some(&annotations_root));
+        sidecar_store.save_blocking(&valid).unwrap();
+        let sidecar = annotations_path_with_roots(&source, &resolver, Some(&annotations_root));
+        let sidecar_bytes = fs::read(&sidecar).unwrap();
         let mut oversized = valid;
         oversized.annotations.push(Annotation {
             id: 1,
