@@ -5,6 +5,7 @@ use super::reading::run_after_retained_read_hook;
 use super::reading::{RawJsonRead, read_raw_json};
 use super::records::{ANNOTATIONS_RAW_BYTE_LIMIT, LIBRARY_RAW_BYTE_LIMIT};
 use super::*;
+use std::io::Seek;
 
 enum PublicationAuthority {
     Unbound,
@@ -16,6 +17,23 @@ struct DescriptorPublication {
     root: enzui_iced_core::secure_dir::SecureRoot,
     name: OsString,
     identity: Option<(u64, u64)>,
+    // Kept open so that a file replacing this one can't get its inode number.
+    held: Option<fs::File>,
+    // Digest of what was last read from or written to the file.
+    known: Option<[u8; 32]>,
+}
+
+impl DescriptorPublication {
+    fn changed_in_place(&mut self, max_bytes: u64) -> std::io::Result<bool> {
+        let (Some(held), Some(known)) = (&mut self.held, self.known) else {
+            return Ok(false);
+        };
+        let mut bytes = Vec::new();
+        held.rewind()?;
+        held.take(max_bytes.saturating_add(1))
+            .read_to_end(&mut bytes)?;
+        Ok(openssl::sha::sha256(&bytes) != known)
+    }
 }
 
 #[derive(Clone)]
@@ -57,6 +75,8 @@ impl RawJsonBackend {
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
             Err(error) => return Err(error.to_string()),
         };
+        // Anything that can't be opened is refused when it is read.
+        let held = root.open_entry_read(&name).ok();
         Ok(Self {
             path,
             expected_source_path: Some(source_path.to_string()),
@@ -68,6 +88,8 @@ impl RawJsonBackend {
                 root,
                 name,
                 identity,
+                held,
+                known: None,
             }))),
         })
     }
@@ -135,7 +157,11 @@ impl RawJsonBackend {
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
             Err(error) => return Err(PersistError::new(error.to_string())),
         };
-        if observed != publication.identity {
+        if observed != publication.identity
+            || publication
+                .changed_in_place(self.max_bytes)
+                .map_err(|error| PersistError::new(error.to_string()))?
+        {
             self.disable_authority();
             return Err(PersistError::new(
                 "annotation destination no longer matches retained custody",
@@ -148,10 +174,16 @@ impl RawJsonBackend {
             .write_all(body.as_bytes())
             .map_err(|error| PersistError::new(error.to_string()))?;
         let identity = stage.identity();
+        let held = publication
+            .root
+            .open_entry_read(stage.name())
+            .map_err(|error| PersistError::new(error.to_string()))?;
         stage
             .commit()
             .map_err(|error| PersistError::new(error.to_string()))?;
         publication.identity = Some(identity);
+        publication.held = Some(held);
+        publication.known = Some(openssl::sha::sha256(body.as_bytes()));
         publication
             .root
             .ordinary_directory()
@@ -181,6 +213,12 @@ impl PersistBackend for RawJsonBackend {
         match read {
             RawJsonRead::Missing => BackendLoad::Absent,
             RawJsonRead::Body(bytes, _) => {
+                if let Some(publication) = &self.descriptor_publication {
+                    publication
+                        .lock()
+                        .unwrap_or_else(|poisoned| poisoned.into_inner())
+                        .known = Some(openssl::sha::sha256(&bytes));
+                }
                 *self
                     .retained_read
                     .lock()

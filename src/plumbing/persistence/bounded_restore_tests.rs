@@ -507,3 +507,28 @@ fn private_stores_reject_planted_roots_and_rotate_authority() {
         assert_eq!(fs::read(sidecar).unwrap(), b"foreign annotations");
     }
 }
+
+#[test]
+fn annotations_changed_in_place_are_not_overwritten() {
+    let fixture = tempfile::tempdir().unwrap();
+    let source = fixture.path().join("book.pdf");
+    fs::write(&source, b"book").unwrap();
+    let source = source.to_string_lossy().into_owned();
+    let root = fixture.path().join("annotations");
+    let resolver = XdgResolver::default();
+    let open = || load_annotations_authority_with_roots(&source, &resolver, Some(&root)).0;
+    let notes = empty_annotations(&source);
+    let sidecar = annotations_path_with_roots(&source, &resolver, Some(&root));
+
+    let store = open();
+    store.save_blocking(&notes).unwrap();
+    store.save_blocking(&notes).unwrap();
+    // One store that wrote the file and one that only read it.
+    for store in [store, open()] {
+        let ours = fs::read(&sidecar).unwrap();
+        fs::write(&sidecar, b"foreign annotations").unwrap();
+        assert!(store.save_blocking(&notes).is_err());
+        assert_eq!(fs::read(&sidecar).unwrap(), b"foreign annotations");
+        fs::write(&sidecar, ours).unwrap();
+    }
+}

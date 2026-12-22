@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Reader no longer sometimes overwrites highlights and notes that something else, such as a restored backup, put in place while the book is open.
+
 ## 0.1.23 — 2026-12-22
 
 - Highlights, notes and bookmarks stay with a book after you sign out, and when you move or rename it.
