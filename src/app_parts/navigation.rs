@@ -437,6 +437,13 @@ impl App {
         self.repaginate();
     }
 
+    // The scroll view outlives the chapter it shows, so its offset is reset with the chapter.
+    pub(crate) fn open_chapter(&mut self, chapter: usize) -> Task<Msg> {
+        let task = self.go_to_epub_anchor(chapter, 0);
+        self.save_position();
+        task
+    }
+
     pub(crate) fn reading_content_width(&self) -> f32 {
         let (w, _) = self.reading_window_size();
         crate::view::shell::content_width_for(&self.model, w)

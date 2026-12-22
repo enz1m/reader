@@ -288,28 +288,26 @@ impl App {
 
     pub(crate) fn batch1_next_chapter(&mut self) -> Task<Msg> {
         // Page over content chapters, never onto excluded front matter.
-        if let Some(next) = self.model.epub_next_content_chapter() {
-            self.enter_chapter(next);
-            self.save_position();
+        match self.model.epub_next_content_chapter() {
+            Some(next) => self.open_chapter(next),
+            None => Task::none(),
         }
-        Task::none()
     }
 
     pub(crate) fn batch1_prev_chapter(&mut self) -> Task<Msg> {
         // Previous stops at the first content chapter.
-        if let Some(prev) = self.model.epub_prev_content_chapter() {
-            self.enter_chapter(prev);
-            self.save_position();
+        match self.model.epub_prev_content_chapter() {
+            Some(prev) => self.open_chapter(prev),
+            None => Task::none(),
         }
-        Task::none()
     }
 
     pub(crate) fn batch1_go_to_chapter(&mut self, idx: usize) -> Task<Msg> {
         if idx < self.model.epub_chapter_count() {
-            self.enter_chapter(idx);
-            self.save_position();
+            self.open_chapter(idx)
+        } else {
+            Task::none()
         }
-        Task::none()
     }
 
     pub(crate) fn batch1_go_to_page(&mut self, target: usize) -> Task<Msg> {

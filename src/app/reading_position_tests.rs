@@ -353,3 +353,26 @@ fn changed_documents_and_user_navigation_supersede_saved_anchors() {
         assert_eq!(app.model.pages_viewport_width, 0.0);
     }
 }
+
+#[test]
+fn another_chapter_opens_at_its_beginning() {
+    let (mut app, _task) = App::test_new();
+    drop(app.finish_document_load(
+        PathBuf::from("/tmp/two-chapters.epub"),
+        Format::Epub,
+        LoadOutcome::Epub(Box::new(epub(&["first chapter", "second chapter"]))),
+    ));
+    let generation = app.model.position_restore_generation;
+    drop(app.update(Msg::EpubScrolled {
+        generation,
+        fraction: 1.0,
+        offset: 900.0,
+        viewport_height: 600.0,
+    }));
+
+    let task = app.update(Msg::NextChapter);
+
+    assert_eq!(app.model.epub_current_chapter, 1);
+    assert_eq!(app.model.epub_scroll_fraction, 0.0);
+    assert_eq!(effect_count(task), 1, "the scroll view returns to the top");
+}
