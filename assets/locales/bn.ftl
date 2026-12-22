@@ -114,3 +114,5 @@ reader-last-page = শেষ পাতা
 reader-dialog = পাঠক সংলাপ
 reader-thumbnails-pdf-only = পৃষ্ঠা থাম্বনেইল PDF নথির জন্য উপলব্ধ।
 reader-certificate-password = সার্টিফিকেট পাসওয়ার্ড
+reader-unsaved-title = এই নোটটি সংরক্ষণ করবেন?
+reader-unsaved-message = সংরক্ষণ না করলে আপনি যা লিখেছেন তা হারিয়ে যাবে।

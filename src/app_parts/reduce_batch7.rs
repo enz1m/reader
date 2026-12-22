@@ -47,6 +47,9 @@ impl App {
         &mut self,
         action: iced::widget::text_editor::Action,
     ) -> Task<Msg> {
+        if self.model.note_draft.is_saving() {
+            return Task::none();
+        }
         // No live presenter means the dialog is closed; drop the action.
         if let Some(presenter) = self.model.note_editor.as_mut() {
             let (_outcome, task) = presenter.update::<Msg>(
@@ -71,41 +74,20 @@ impl App {
             return Task::none();
         }
         if let Some(selection) = self.model.pending_pdf_comment.clone() {
-            // Admit optimistically; the sidecar update lands on `Msg::PdfMutationCompleted`.
+            // The composer stays open until the write lands, so a failure keeps the draft.
             let (admit, result) = self.create_pdf_annotation(
                 plumbing::pdf_ops::PdfAnnotationKind::Comment,
                 selection,
                 &text,
                 "",
             );
-            if matches!(result, AdmissionResult::Admitted) {
-                self.model.note_editor = None;
-                self.model.pending_pdf_comment = None;
-                let dismiss = crate::overlay_focus::dismiss(
-                    &mut self.model,
-                    enzui_iced_core::modal::DismissCause::CloseButton,
-                );
-                return Task::batch([admit, dismiss]);
-            }
-            // Queued or Refused: the composer stays open so the draft is not lost.
+            self.begin_note_save(&result);
             return admit;
         }
         if let Some(id) = self.model.note_editor_editing {
             match self.edit_pdf_annotation_comment(id, &text) {
-                EditCommentOutcome::Native {
-                    task,
-                    result: AdmissionResult::Admitted,
-                } => {
-                    self.model.note_editor = None;
-                    self.model.note_editor_editing = None;
-                    let dismiss = crate::overlay_focus::dismiss(
-                        &mut self.model,
-                        enzui_iced_core::modal::DismissCause::CloseButton,
-                    );
-                    return Task::batch([task, dismiss]);
-                }
-                EditCommentOutcome::Native { task, .. } => {
-                    // Queued or Refused: the composer stays open so the draft is not lost.
+                EditCommentOutcome::Native { task, result } => {
+                    self.begin_note_save(&result);
                     return task;
                 }
                 EditCommentOutcome::Failed => return Task::none(),

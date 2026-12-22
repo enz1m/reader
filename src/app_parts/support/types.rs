@@ -262,8 +262,8 @@ pub(crate) struct PdfMutationInFlight {
     pub intent: PdfMutationIntent,
 }
 
-// Admission result distinguishing dispatched, retained-but-queued and refused intents; only
-// dispatch releases caller drafts.
+// Admission result distinguishing dispatched, retained-but-queued and refused intents. The
+// note composer keeps its draft until the write lands.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum AdmissionResult {
     Admitted,

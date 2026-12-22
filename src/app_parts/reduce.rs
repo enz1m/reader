@@ -33,7 +33,11 @@ impl App {
         // Accessibility operations keep their publishing window when drained by any message.
         let a11y_pending =
             enzui_iced_widgets::a11y_actions::apply_pending_accessibility_actions::<Msg>();
-        let task = self.reduce(message);
+        let task = match self.guard_note_draft(&message) {
+            Some(task) => task,
+            None => self.reduce(message),
+        };
+        let task = Task::batch([task, self.settle_note_save()]);
         if let Some((attempt, path, _, _)) = &self.native_drop {
             if *attempt != self.model.document_load_attempt
                 || self.model.file_path.as_ref() != Some(path)
@@ -649,6 +653,7 @@ impl App {
             Msg::OpenNoteEditor => self.batch7_open_note_editor(),
             Msg::OpenNoteEditorForEdit(id) => self.batch7_open_note_editor_for_edit(id),
             Msg::NoteEditorAction(action) => self.batch7_note_editor_action(action),
+            Msg::UnsavedNote(event) => self.answer_unsaved_note(event),
             Msg::CommitNoteEditor => self.batch7_commit_note_editor(),
             Msg::AddPdfComment => self.batch7_add_pdf_comment(),
             Msg::AddPdfHighlight => self.batch7_add_pdf_highlight(),

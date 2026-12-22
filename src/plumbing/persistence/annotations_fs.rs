@@ -100,6 +100,14 @@ pub fn is_inside_git_worktree(start: &Path) -> bool {
     }
 }
 
+// The Documents portal exports one file: a sidecar beside it seems to save, but is dropped
+// with the portal and leaves a hidden file in the user's folder.
+fn is_document_grant(source: &Path) -> bool {
+    source.starts_with("/run/flatpak/doc")
+        || std::env::var_os("XDG_RUNTIME_DIR")
+            .is_some_and(|runtime| source.starts_with(Path::new(&runtime).join("doc")))
+}
+
 // Redirected roots are verified before any sidecar pathname is derived.
 pub(crate) fn ensure_redirect_root(path: &Path) -> Result<PathBuf, String> {
     if !path.is_absolute() {
@@ -271,6 +279,7 @@ pub(crate) fn annotations_authority(
         }),
         (false, None) => {
             let destination = if probe == WritabilityProbe::Allowed
+                && !is_document_grant(source)
                 && sidecar_directory_accepts_new_entry(&sidecar, observer)
             {
                 sidecar

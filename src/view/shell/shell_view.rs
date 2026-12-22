@@ -3,6 +3,7 @@
 use super::composition::shell_composition;
 use super::content::dialog_surface;
 use super::*;
+use enzui_iced_widgets::save_changes_dialog::SaveChangesEvent;
 
 pub fn view<'a>(
     model: &'a Model,
@@ -36,6 +37,18 @@ pub fn view<'a>(
         |_key| dialog_surface(model, theme).expect("presented Reader form has a surface"),
         Msg::ShellDialogEvent,
         |_key, host| host.label(enzui_iced_core::localization::text("reader-dialog")),
+    );
+
+    let base = enzui_iced_widgets::modal_host::host_when_shown(
+        base,
+        model.note_draft.asking(),
+        |focus, page| {
+            crate::note_draft::dialog()
+                .into_modal_host(page)
+                .scoped_to(focus)
+                .into_element()
+        },
+        |event| Msg::UnsavedNote(SaveChangesEvent::from_host(event)),
     );
 
     let confirmation = model.pending_page_action.as_ref().map(|action| {

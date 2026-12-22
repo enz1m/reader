@@ -114,3 +114,5 @@ reader-last-page = 最後のページ
 reader-dialog = リーダーダイアログ
 reader-thumbnails-pdf-only = ページのサムネイルは PDF ドキュメントで利用できます。
 reader-certificate-password = 証明書のパスワード
+reader-unsaved-title = このメモを保存しますか？
+reader-unsaved-message = 保存しない場合、入力した内容は失われます。

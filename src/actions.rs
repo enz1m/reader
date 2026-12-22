@@ -218,6 +218,8 @@ pub(crate) fn translated_label(label: &str) -> String {
         "Clear all metadata" => "reader-clear-all-metadata",
         "Save" => "reader-save",
         "Close" => "reader-close",
+        "Save this note?" => "reader-unsaved-title",
+        "If you don’t save it, what you typed is lost." => "reader-unsaved-message",
         "Loading library…" => "reader-loading-library",
         "Your library is empty" => "reader-empty-library",
         "Library" => "reader-library-title",

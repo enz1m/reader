@@ -114,3 +114,5 @@ reader-last-page = Halaman terakhir
 reader-dialog = Dialog pembaca
 reader-thumbnails-pdf-only = Thumbnail halaman tersedia untuk dokumen PDF.
 reader-certificate-password = Kata sandi sertifikat
+reader-unsaved-title = Simpan catatan ini?
+reader-unsaved-message = Jika tidak disimpan, yang Anda ketik akan hilang.

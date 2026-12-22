@@ -147,3 +147,5 @@ reader-epub-footnotes-title = EPUB footnotes
 reader-epub-footnotes-body = Linked footnotes are available for EPUB books.
 reader-no-footnotes-body = This book has no footnotes or endnotes.
 reader-no-file-open = No file open
+reader-unsaved-title = Save this note?
+reader-unsaved-message = If you don’t save it, what you typed is lost.

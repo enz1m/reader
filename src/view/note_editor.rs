@@ -183,12 +183,14 @@ pub fn view<'a>(
         .id(NOTE_FIELD_ID.to_owned())
         .into_element();
 
+    let saving = model.note_draft.is_saving();
     // An existing note can be removed from where it is read and edited.
     let delete: Element<'a, Msg> = match model.note_editor_editing {
         Some(id) => enz_button(DELETE_LABEL, Msg::RemoveAnnotation(id))
             .id(iced::widget::Id::new("reader.note.delete"))
             .kind(ButtonKind::QuietDestructive)
             .size(ButtonSize::Sm)
+            .enabled(!saving)
             .into_element(),
         None => Space::new().into(),
     };
@@ -199,12 +201,13 @@ pub fn view<'a>(
             .id(iced::widget::Id::new("reader.note.cancel"))
             .kind(ButtonKind::Secondary)
             .size(ButtonSize::Sm)
+            .enabled(!saving)
             .into_element(),
         enz_button(SAVE_LABEL, Msg::CommitNoteEditor)
             .id(iced::widget::Id::new("reader.note.save"))
             .kind(ButtonKind::Accent)
             .size(ButtonSize::Sm)
-            .enabled(can_save(model))
+            .enabled(can_save(model) && !saving)
             .into_element(),
     ]
     .spacing(spacing.sm())

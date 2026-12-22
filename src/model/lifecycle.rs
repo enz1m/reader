@@ -154,6 +154,7 @@ impl Model {
             password_unlocking: false,
             password_attempt: 0,
             note_editor: None,
+            note_draft: Default::default(),
             pdf_password_form: None,
             note_editor_editing: None,
             note_editor_page: 0,
@@ -446,6 +447,7 @@ impl Model {
         self.pdf_selection = None;
         self.clear_password();
         self.note_editor = None;
+        self.note_draft = Default::default();
         self.note_editor_editing = None;
         self.note_editor_page = 0;
         self.note_editor_position = None;

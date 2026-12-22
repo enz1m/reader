@@ -106,3 +106,5 @@ reader-open-link-error = تعذّر على سطح المكتب فتح الراب
 reader-print = طباعة…
 reader-print-pdf-only = طباعة (ملفات PDF المحفوظة فقط)
 reader-print-failed = تعذّرت طباعة ملف PDF.
+reader-unsaved-title = هل تريد حفظ هذه الملاحظة؟
+reader-unsaved-message = إذا لم تحفظها، فستفقد ما كتبته.

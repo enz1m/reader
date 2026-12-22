@@ -401,6 +401,7 @@ pub struct Model {
     pub password_attempt: u64,
 
     pub note_editor: Option<enzui_iced_widgets::form_dialog::FormPresenter>,
+    pub(crate) note_draft: crate::note_draft::NoteDraft,
     /// The `Protect with Password…` / `Remove Password…` dialog, while open.
     pub pdf_password_form: Option<PdfPasswordForm>,
     /// The sign flow, from its dialog through placing and writing the copy.

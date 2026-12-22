@@ -105,3 +105,5 @@ reader-open-link-error = Le bureau n’a pas pu ouvrir le lien.
 reader-print = Imprimer…
 reader-print-pdf-only = Imprimer (PDF enregistrés uniquement)
 reader-print-failed = Impossible d’imprimer le PDF.
+reader-unsaved-title = Enregistrer cette note ?
+reader-unsaved-message = Si vous ne l’enregistrez pas, votre saisie sera perdue.

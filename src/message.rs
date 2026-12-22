@@ -664,6 +664,8 @@ pub enum Msg {
     NoteEditorAction(iced::widget::text_editor::Action),
     /// `Save` in the composer.
     CommitNoteEditor,
+    /// Answers the dialog that asks before a changed note is dropped.
+    UnsavedNote(enzui_iced_widgets::save_changes_dialog::SaveChangesEvent),
     /// `Add comment on page` — collect authored text for a `/Text` annotation.
     /// Refused while no selection is live.
     AddPdfComment,

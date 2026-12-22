@@ -146,3 +146,5 @@ reader-first-page = Erste Seite
 reader-last-page = Letzte Seite
 reader-state-folder-error = Der Bibliotheksordner konnte nicht geöffnet werden.
 reader-thumbnails-pdf-only = Seitenvorschauen sind nur für PDF-Dateien verfügbar.
+reader-unsaved-title = Diese Notiz speichern?
+reader-unsaved-message = Wenn Sie es nicht speichern, gehen Ihre Eingaben verloren.

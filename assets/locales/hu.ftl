@@ -105,3 +105,5 @@ reader-open-link-error = Az asztali környezet nem tudta megnyitni a hivatkozás
 reader-print = Nyomtatás…
 reader-print-pdf-only = Nyomtatás (csak mentett PDF-ek)
 reader-print-failed = A PDF nyomtatása sikertelen.
+reader-unsaved-title = Menti ezt a jegyzetet?
+reader-unsaved-message = Ha nem menti, a beírt adatok elvesznek.

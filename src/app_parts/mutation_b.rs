@@ -169,6 +169,7 @@ impl App {
         outcome: &plumbing::pdf_ops::PdfMutationOutcome,
         uncertain: bool,
     ) {
+        self.note_save_landed(intent);
         match intent {
             PdfMutationIntent::Create(create) => {
                 self.commit_created_annotation(create, outcome);

@@ -114,3 +114,5 @@ reader-last-page = आखिरी पन्ना
 reader-dialog = पाठक संवाद
 reader-thumbnails-pdf-only = पृष्ठ थंबनेल PDF दस्तावेज़ों के लिए उपलब्ध हैं।
 reader-certificate-password = प्रमाणपत्र पासवर्ड
+reader-unsaved-title = यह नोट सहेजें?
+reader-unsaved-message = अगर आप इसे नहीं सहेजते, तो आपका लिखा हुआ खो जाएगा।

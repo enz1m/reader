@@ -114,3 +114,5 @@ reader-last-page = 最后一页
 reader-dialog = 阅读器对话框
 reader-thumbnails-pdf-only = 页面缩略图适用于 PDF 文档。
 reader-certificate-password = 证书密码
+reader-unsaved-title = 要保存此笔记吗？
+reader-unsaved-message = 如果不保存，您输入的内容将会丢失。

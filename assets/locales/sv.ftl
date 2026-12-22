@@ -105,3 +105,5 @@ reader-open-link-error = Skrivbordet kunde inte öppna länken.
 reader-print = Skriv ut…
 reader-print-pdf-only = Skriv ut (endast sparade PDF-filer)
 reader-print-failed = Det gick inte att skriva ut PDF-filen.
+reader-unsaved-title = Spara den här anteckningen?
+reader-unsaved-message = Om du inte sparar det går det du har skrivit förlorat.

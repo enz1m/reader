@@ -105,3 +105,5 @@ reader-open-link-error = De desktop kon de link niet openen.
 reader-print = Afdrukken…
 reader-print-pdf-only = Afdrukken (alleen opgeslagen pdf’s)
 reader-print-failed = Het PDF-bestand kon niet worden afgedrukt.
+reader-unsaved-title = Deze notitie opslaan?
+reader-unsaved-message = Als je het niet opslaat, gaat je invoer verloren.

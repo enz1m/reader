@@ -15,6 +15,7 @@ pub mod document_link;
 mod localization;
 pub mod message;
 pub mod model;
+mod note_draft;
 pub(crate) mod overlay_focus;
 pub mod pages;
 /// Viewport-sized pages cut out of a chapter's prose, anchored to a character offset so

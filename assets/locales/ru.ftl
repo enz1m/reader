@@ -114,3 +114,5 @@ reader-last-page = Последняя страница
 reader-dialog = Диалог читателя
 reader-thumbnails-pdf-only = Миниатюры страниц доступны для документов PDF.
 reader-certificate-password = Пароль сертификата
+reader-unsaved-title = Сохранить эту заметку?
+reader-unsaved-message = Если не сохранить, введённые данные будут потеряны.

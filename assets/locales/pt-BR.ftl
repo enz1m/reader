@@ -105,3 +105,5 @@ reader-open-link-error = O ambiente de trabalho não conseguiu abrir o link.
 reader-print = Imprimir…
 reader-print-pdf-only = Imprimir (apenas PDFs salvos)
 reader-print-failed = Não foi possível imprimir o PDF.
+reader-unsaved-title = Salvar esta nota?
+reader-unsaved-message = Se você não salvar, o que digitou será perdido.

@@ -105,3 +105,5 @@ reader-open-link-error = Pulpit nie mógł otworzyć odnośnika.
 reader-print = Drukuj…
 reader-print-pdf-only = Drukuj (tylko zapisane pliki PDF)
 reader-print-failed = Nie udało się wydrukować pliku PDF.
+reader-unsaved-title = Zapisać tę notatkę?
+reader-unsaved-message = Jeśli go nie zapiszesz, wpisane dane zostaną utracone.

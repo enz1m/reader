@@ -105,3 +105,5 @@ reader-open-link-error = El escritorio no pudo abrir el enlace.
 reader-print = Imprimir…
 reader-print-pdf-only = Imprimir (solo PDF guardados)
 reader-print-failed = No se pudo imprimir el PDF.
+reader-unsaved-title = ¿Guardar esta nota?
+reader-unsaved-message = Si no lo guardas, se perderá lo que has escrito.

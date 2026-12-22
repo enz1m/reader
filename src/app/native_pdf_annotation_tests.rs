@@ -269,3 +269,41 @@ fn native_comments_and_deletion_roundtrip_through_undo() {
         let _ = std::fs::remove_dir_all(dir);
     }
 }
+
+#[test]
+fn a_typed_comment_survives_a_failed_save_escape_and_window_close() {
+    use enzui_iced_widgets::save_changes_dialog::{SaveChangesAction, SaveChangesEvent};
+
+    let (mut app, path, dir) = open_pdf("comment-draft");
+    let draft = |app: &App| crate::view::note_editor::committed_note(&app.model);
+    select_first_line(&mut app, 0);
+    let _ = app.update(Msg::AddPdfComment);
+    let _ = app.type_into_note_composer_for_test("Check this figure");
+
+    let hidden = dir.join("moved.pdf");
+    std::fs::rename(&path, &hidden).unwrap();
+    app.drive_pdf_mutation(Msg::CommitNoteEditor);
+    assert_eq!(draft(&app).as_deref(), Some("Check this figure"));
+    std::fs::rename(&hidden, &path).unwrap();
+
+    for message in [Msg::CloseOverlay, Msg::CloseWindow(None)] {
+        let _ = app.update(message);
+        assert!(app.model.note_draft.asking().is_some());
+        assert!(matches!(app.close_state, CloseState::Idle));
+        let _ = app.update(Msg::UnsavedNote(SaveChangesEvent::Action(
+            SaveChangesAction::Cancel,
+        )));
+        assert_eq!(draft(&app).as_deref(), Some("Check this figure"));
+    }
+
+    let _ = app.update(Msg::CloseWindow(None));
+    app.drive_pdf_mutation(Msg::UnsavedNote(SaveChangesEvent::Action(
+        SaveChangesAction::SaveAll,
+    )));
+    assert_eq!(
+        app.model.annotations.annotations[0].text,
+        "Check this figure"
+    );
+    assert!(!matches!(app.close_state, CloseState::Idle));
+    let _ = std::fs::remove_dir_all(dir);
+}

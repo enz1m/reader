@@ -173,6 +173,7 @@ impl enzui_iced_core::crash_report::MessageKind for Msg {
             Self::OpenNoteEditorForEdit(..) => "OpenNoteEditorForEdit",
             Self::NoteEditorAction(..) => "NoteEditorAction",
             Self::CommitNoteEditor => "CommitNoteEditor",
+            Self::UnsavedNote(..) => "UnsavedNote",
             Self::AddPdfComment => "AddPdfComment",
             Self::AddPdfHighlight => "AddPdfHighlight",
             Self::PdfTextSelected { .. } => "PdfTextSelected",
