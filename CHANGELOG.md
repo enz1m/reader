@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.22 — 2026-12-22
+
+- The library and sidebar are fully translated into German.
+- Highlights and comments can be saved in PDFs you open from anywhere.
+- Selecting text works on every page of a PDF.
+- Closing a note you are still typing asks whether to save it.
+
 ## 0.1.21 — 2026-12-20
 
 - Choose About Reader from the menu to see the app version, licence, website and source code.

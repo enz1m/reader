@@ -21,6 +21,9 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.1.22" date="2026-12-22">
+      <description><p>The library and sidebar are fully translated into German. Highlights and comments can be saved in PDFs you open from anywhere. Selecting text works on every page of a PDF. Closing a note you are still typing asks whether to save it.</p></description>
+    </release>
     <release version="0.1.21" date="2026-12-20"><description><p>Choose About Reader from the menu to see the app version, licence, website and source code.</p></description></release>
     <release version="0.1.20" date="2026-12-20"><description><p>This update includes enzUI support for clearing search fields and more even borders around full-width content.</p></description></release>
     <release version="0.1.19" date="2026-12-16"><description><p>Screen readers can now see and read the app. The app now uses the 26.08 Freedesktop runtime.</p></description></release>
