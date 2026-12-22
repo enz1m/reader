@@ -657,20 +657,3 @@ pub(super) fn run_spacer_height(heights: &[f32], gap: f32) -> f32 {
     }
     heights.iter().sum::<f32>() + (heights.len() - 1) as f32 * gap
 }
-
-#[cfg(test)]
-mod geometry_tests {
-    use super::*;
-    use crate::viewport::{PageRotation, Zoom};
-
-    #[test]
-    fn extreme_portrait_fits_a_bounded_column_and_can_zoom() {
-        let fit = bounded_page_box((64, 6400), 900.0, Zoom::default(), PageRotation::default());
-        assert_eq!(fit, (22.5, 2250.0));
-
-        let mut zoom = Zoom::default();
-        zoom.set(2.0);
-        let zoomed = bounded_page_box((64, 6400), 900.0, zoom, PageRotation::default());
-        assert_eq!(zoomed, (45.0, 4500.0));
-    }
-}

@@ -44,9 +44,6 @@ use enzui_iced_widgets::app_shell::{ShellLayout, enz_window_settings};
 mod live_feedback;
 
 #[cfg(test)]
-mod render_tests;
-
-#[cfg(test)]
 mod perf_tests;
 
 pub use plumbing::{

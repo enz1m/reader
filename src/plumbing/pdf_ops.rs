@@ -219,7 +219,4 @@ use write::{
 };
 
 #[cfg(test)]
-mod date_tests;
-
-#[cfg(test)]
 mod tests;

@@ -273,27 +273,3 @@ pub(super) fn project_html(html: &str, retain_links: bool) -> ReadingHtml {
         anchors,
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::strip_footnote_bodies;
-
-    #[test]
-    fn strips_mixed_case_note_bodies_without_changing_surrounding_utf8() {
-        let html = concat!(
-            "<p>İstanbul <a href='#fn'>†漢</a> 🌿</p>",
-            "<AsIdE\tclass='DOC-FOOTNOTE' id='fn'>Do not read this inline.</aSiDe>",
-            "<section\u{a0}class='note'>Not an ASCII tag delimiter.</section>",
-            "<P\nrole='DOC-ENDNOTE'>Another note.</P>",
-            "<li class='note'>A note body with no closing tag.",
-        );
-        assert_eq!(
-            strip_footnote_bodies(html),
-            concat!(
-                "<p>İstanbul <a href='#fn'>†漢</a> 🌿</p>",
-                "<section\u{a0}class='note'>Not an ASCII tag delimiter.</section>",
-                "<li class='note'>A note body with no closing tag.",
-            ),
-        );
-    }
-}

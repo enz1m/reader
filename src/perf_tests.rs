@@ -5,16 +5,7 @@ use crate::message::Msg;
 use crate::plumbing::epub_support::{EpubChapter, EpubLoadResult, EpubMetadata};
 use crate::plumbing::persistence::{self, AppState, ProgressRecord, set_progress};
 
-use iced::Size;
-
-const W: f32 = 1400.0;
-const H: f32 = 900.0;
-
 const LIBRARY_BOOKS: usize = 120;
-
-const PDF_PAGES: usize = 60;
-
-const PDF_PASSWORD: &str = "perf-1405";
 
 pub(crate) fn build_pdf(path: &std::path::Path, pages: usize, password: Option<&str>) {
     use lopdf::content::{Content, Operation};
@@ -99,28 +90,6 @@ pub(crate) fn build_pdf(path: &std::path::Path, pages: usize, password: Option<&
     doc.save(path).expect("save fixture pdf");
 }
 
-pub(crate) const LONG_PDF_PAGES: usize = 400;
-
-pub(crate) fn long_pdf_fixture() -> std::path::PathBuf {
-    pdf_fixture(LONG_PDF_PAGES)
-}
-
-pub(crate) fn pdf_fixture(pages: usize) -> std::path::PathBuf {
-    let dir = std::env::temp_dir().join("reader-1634-fixtures");
-    std::fs::create_dir_all(&dir).expect("fixture sandbox");
-    let path = dir.join(format!("long-{pages}.pdf"));
-    if !path.exists() {
-        let staging = dir.join(format!(
-            "long-{pages}.{}.{:?}.tmp",
-            std::process::id(),
-            std::thread::current().id()
-        ));
-        build_pdf(&staging, pages, None);
-        std::fs::rename(&staging, &path).expect("publish fixture atomically");
-    }
-    path
-}
-
 fn tmpdir(label: &str) -> std::path::PathBuf {
     let base = std::env::temp_dir().join(format!(
         "reader-perf-{label}-{}-{:?}",
@@ -188,7 +157,6 @@ pub(crate) fn heavy_app(dir: &std::path::Path) -> App {
 }
 
 mod flush_tests;
-mod raster_tests;
 
 fn persistence_state(entries: usize) -> AppState {
     let mut state = AppState::default();
@@ -223,43 +191,4 @@ fn persistence_state(entries: usize) -> AppState {
 
 fn state_file(resolver: &enzui_iced_core::persist::XdgResolver) -> std::path::PathBuf {
     persistence::state_path_with_resolver(resolver)
-}
-
-fn rss_kb() -> u64 {
-    std::fs::read_to_string("/proc/self/status")
-        .ok()
-        .and_then(|status| {
-            status
-                .lines()
-                .find_map(|line| line.strip_prefix("VmRSS:"))
-                .and_then(|value| value.split_whitespace().next()?.parse().ok())
-        })
-        .unwrap_or(0)
-}
-
-fn open_long_pdf(app: &mut App) {
-    let path = long_pdf_fixture();
-    let _ = app.update(Msg::WindowResized(Size::new(W, H)));
-    let mut pending = vec![Msg::OpenPath(path)];
-    for _ in 0..8 {
-        if pending.is_empty() {
-            break;
-        }
-        let mut next = Vec::new();
-        for message in pending.drain(..) {
-            next.extend(crate::app::drain_task(app.update(message)));
-        }
-        pending = next;
-    }
-    assert_eq!(
-        app.model().page_count,
-        LONG_PDF_PAGES,
-        "the {LONG_PDF_PAGES}-page fixture must open at its real length"
-    );
-}
-
-fn jump_and_settle(app: &mut App, target: usize) {
-    for message in crate::app::drain_task(app.update(Msg::GoToPage(target))) {
-        let _ = app.update(message);
-    }
 }

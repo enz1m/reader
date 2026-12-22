@@ -179,11 +179,6 @@ fn run_after_json_read_hook() {
 }
 
 #[cfg(test)]
-pub(crate) fn arm_after_retained_read_hook(action: impl FnOnce() + 'static) {
-    AFTER_RETAINED_READ.with(|slot| *slot.borrow_mut() = Some(Box::new(action)));
-}
-
-#[cfg(test)]
 pub(crate) fn run_after_retained_read_hook() {
     AFTER_RETAINED_READ.with(|slot| {
         if let Some(action) = slot.borrow_mut().take() {

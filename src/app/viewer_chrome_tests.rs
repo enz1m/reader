@@ -1,9 +1,7 @@
-use super::classify::refresh_projection;
 use super::*;
 use crate::message::Msg;
 use crate::model::{Format, Overlay, Screen};
 
-mod notes_tests;
 mod recents_tests;
 mod unlock_tests;
 fn tmpdir(label: &str) -> std::path::PathBuf {

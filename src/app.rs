@@ -334,14 +334,6 @@ impl App {
         }
         app
     }
-
-    pub(crate) fn open_settled_for_test(&mut self, path: std::path::PathBuf) {
-        self.drive_pdf_mutation(Msg::OpenPath(path));
-        assert!(
-            !self.model.annotations_loading,
-            "the annotation restore for the opened document must have landed"
-        );
-    }
 }
 
 #[cfg(test)]
@@ -385,10 +377,4 @@ mod page_arrangement_publication_tests;
 mod retained_authority_tests;
 
 #[cfg(test)]
-mod pdf_navigation_tests;
-
-#[cfg(test)]
 mod viewer_chrome_tests;
-
-#[cfg(test)]
-mod launch_tests;

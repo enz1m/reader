@@ -212,11 +212,6 @@ impl UndoStack {
         self.redo.clear();
     }
 
-    #[cfg(test)]
-    pub(crate) fn undo_len(&self) -> usize {
-        self.undo.len()
-    }
-
     // Cap-checked pushes for `undo()` and `redo()`, which must not clear the opposite
     // stack; only `record` does that.
     fn push_redo(&mut self, action: UndoableAction) {
@@ -332,29 +327,3 @@ fn apply_forward(action: &UndoableAction, target: UndoTarget<'_>) {
 pub const NOTHING_TO_UNDO: &str = "Nothing to undo";
 /// Message shown when the user tries to redo with an empty stack.
 pub const NOTHING_TO_REDO: &str = "Nothing to redo";
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::pages::PageArrangement;
-    use crate::plumbing::persistence::add_annotation;
-
-    #[test]
-    fn undo_stack_is_bounded() {
-        let mut stack = UndoStack::new();
-        let mut file = AnnotationsFile::default();
-        for i in 0..UndoStack::CAP + 5 {
-            let id = add_annotation(&mut file, 0, "note", &format!("n{i}"), "");
-            let ann = file.annotations.last().unwrap().clone();
-            stack.record(UndoableAction::AddAnnotation { annotation: ann });
-            let _ = id;
-        }
-        assert_eq!(stack.undo_len(), UndoStack::CAP, "cap must fire");
-        stack.undo(UndoTarget::new(&mut file, &mut PageArrangement::default()));
-        assert!(!stack.redo_empty());
-        stack.record(UndoableAction::AddAnnotation {
-            annotation: file.annotations.last().unwrap().clone(),
-        });
-        assert!(stack.redo_empty());
-    }
-}

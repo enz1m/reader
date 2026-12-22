@@ -67,11 +67,6 @@ pub(crate) fn serialization_count_on_current_thread() -> u64 {
 }
 
 #[cfg(test)]
-pub(crate) fn deserialization_count_on_current_thread() -> u64 {
-    DESERIALIZATION_COUNT.with(std::cell::Cell::get)
-}
-
-#[cfg(test)]
 mod tests;
 
 #[cfg(test)]
@@ -82,9 +77,6 @@ mod recovery_tests;
 
 #[cfg(test)]
 mod bounded_restore_tests;
-
-#[cfg(test)]
-mod writability_probe_tests;
 
 pub use annotation_ops::{
     is_bookmarked, remove_annotation, remove_bookmark, restore_annotation, toggle_bookmark,

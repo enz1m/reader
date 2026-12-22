@@ -169,17 +169,6 @@ impl App {
         self.finish_epub(path.to_path_buf(), load);
     }
 
-    #[cfg(test)]
-    pub(crate) fn arm_password_prompt_for_test(&mut self, path: &Path, password: &str) {
-        self.model.password_prompt = Some(path.to_path_buf());
-        self.model.password_input = password.to_string();
-        drop(crate::overlay_focus::open(
-            &mut self.model,
-            model::Overlay::Password,
-        ));
-        self.model.screen = Screen::Library;
-    }
-
     pub(crate) fn document_focused(&self) -> bool {
         self.model.screen == crate::model::Screen::Reading && !self.modal_owns_keyboard()
     }
