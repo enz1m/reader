@@ -16,13 +16,27 @@ impl App {
         let key = persistence::canonical_key(&path.to_string_lossy());
 
         // Bank this session's elapsed time and reset the clock so it is not counted twice.
-        let prev_time = self
-            .model
-            .app_state
-            .files
-            .get(&key)
+        let existing = persistence::find_matching_progress(
+            &self.model.app_state,
+            &key,
+            &self.model.current_document_identity,
+        );
+        let prev_time = existing
+            .as_ref()
             .and_then(|r| r.reading_time_secs)
             .unwrap_or(0);
+        let host_path = self
+            .model
+            .current_document_identity
+            .host_path
+            .clone()
+            .or_else(|| existing.as_ref().and_then(|r| r.host_path.clone()));
+        let content_hash = self
+            .model
+            .current_document_identity
+            .content_hash
+            .clone()
+            .or_else(|| existing.as_ref().and_then(|r| r.content_hash.clone()));
         let now = persistence::now_unix_secs();
         let reading_time_secs =
             persistence::accumulate_reading_time(prev_time, self.model.session_start_secs, now);
@@ -43,6 +57,8 @@ impl App {
             author,
             format: format.to_string(),
             reading_time_secs: Some(reading_time_secs),
+            host_path,
+            content_hash,
             ..Default::default()
         };
         // Persistence is deferred, but navigation must see the latest position.

@@ -214,6 +214,8 @@ fn persistence_state(entries: usize) -> AppState {
                     char_offset: i % 113,
                 }),
                 reading_time_secs: Some((i as u64 + 1) * 73),
+                host_path: None,
+                content_hash: None,
             },
         );
     }

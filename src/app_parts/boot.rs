@@ -76,6 +76,7 @@ impl App {
             load_controller: persistence::BlockingLoadController::default(),
             document_load_controller: persistence::BlockingLoadController::default(),
             pending_document_load: None,
+            pending_dedup: None,
             native_drop: None,
             active_load_origin: state_location_available
                 .then_some(persistence::StateOrigin::Library),
@@ -124,10 +125,16 @@ impl App {
         let base_revision = app.library_state_revision;
         let startup_restore = if state_location_available {
             let worker_resolver = app.xdg_resolver.clone();
+            let worker_data_resolver = app.app_data_resolver.clone();
+            let worker_annotations_root = app.annotations_root.clone();
             let task = app
                 .load_controller
                 .begin(&app.blocking_dispatcher, move || {
-                    persistence::load_startup_library(&worker_resolver)
+                    persistence::load_startup_library(
+                        &worker_resolver,
+                        &worker_data_resolver,
+                        worker_annotations_root.as_deref(),
+                    )
                 });
             let failed_open_path = startup_open.clone();
             match task {

@@ -7,6 +7,7 @@ impl Model {
         Self {
             screen: Screen::Library,
             file_path: None,
+            current_document_identity: crate::plumbing::persistence::DocumentIdentity::default(),
             file_name: String::new(),
             display_title: String::new(),
             format: Format::Pdf,
@@ -341,6 +342,7 @@ impl Model {
         // Cleared with the rest of the document, or the previous
         // book's title would head the next one until its metadata arrived.
         self.display_title.clear();
+        self.current_document_identity = crate::plumbing::persistence::DocumentIdentity::default();
         self.epub = None;
         self.epub_current_chapter = 0;
         self.active_footnote = None;

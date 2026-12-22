@@ -20,6 +20,8 @@ use crate::undo::UndoStack;
 pub struct Model {
     pub screen: Screen,
     pub file_path: Option<PathBuf>,
+    /// Cached document identity computed once per open on the document worker.
+    pub current_document_identity: crate::plumbing::persistence::DocumentIdentity,
     pub file_name: String,
     /// The document's display title: its metadata title when usable, else the file
     /// basename, matching the recents card.

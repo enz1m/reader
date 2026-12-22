@@ -1,6 +1,7 @@
 //! Annotation persistence and projection.
 
 use super::*;
+use crate::app::app_state::{DedupStage, PendingDedup};
 
 use iced::Task;
 
@@ -10,7 +11,11 @@ impl App {
             return;
         };
         let key = persistence::canonical_key(&path.to_string_lossy());
-        if let Some(rec) = self.model.app_state.files.get(&key).cloned() {
+        if let Some(rec) = persistence::find_matching_progress(
+            &self.model.app_state,
+            &key,
+            &self.model.current_document_identity,
+        ) {
             let title = rec.title.clone();
             let author = rec.author.clone();
             let format = rec.format.clone();
@@ -223,7 +228,216 @@ impl App {
         if let Some(snapshot) = self.model.pdf_annotation_snapshot.clone() {
             self.reconcile_native_pdf_annotations(snapshot);
         }
-        Task::none()
+        self.advance_pending_dedup()
+    }
+
+    pub(crate) fn handle_duplicate_sidecars_loaded(
+        &mut self,
+        target_path: PathBuf,
+        result: Result<
+            Vec<(String, Option<PathBuf>, persistence::AnnotationsFile)>,
+            String,
+        >,
+    ) -> Task<Msg> {
+        let Some(pending) = self.pending_dedup.as_mut() else {
+            return Task::none();
+        };
+        if pending.target_path != target_path || self.model.file_path.as_ref() != Some(&target_path) {
+            return Task::none();
+        }
+        match result {
+            Ok(loaded) => {
+                pending.stage = DedupStage::ReadingDuplicates {
+                    loaded: Some(loaded),
+                };
+                self.advance_pending_dedup()
+            }
+            Err(_) => {
+                self.pending_dedup = None;
+                Task::none()
+            }
+        }
+    }
+
+    pub(crate) fn advance_pending_dedup(&mut self) -> Task<Msg> {
+        if self.model.annotations_loading {
+            return Task::none();
+        }
+        let Some(pending) = self.pending_dedup.take() else {
+            return Task::none();
+        };
+        if self.model.file_path.as_ref() != Some(&pending.target_path)
+            || self.model.annotations_unavailable
+            || !self.persist_enabled
+        {
+            return Task::none();
+        }
+        let DedupStage::ReadingDuplicates {
+            loaded: Some(duplicates),
+        } = pending.stage
+        else {
+            self.pending_dedup = Some(pending);
+            return Task::none();
+        };
+
+        let target_str = pending.target_path.to_string_lossy().into_owned();
+        let mut merged = (*self.model.annotations).clone();
+        merged.source_path = pending.target_key.clone();
+        let mut sidecar_paths = Vec::new();
+        for (_, sidecar, dup_file) in duplicates {
+            if let Some(path) = sidecar {
+                sidecar_paths.push(path);
+            }
+            merged = persistence::merge_annotations_files(&target_str, &merged, &dup_file);
+        }
+        let bookmark_count = merged.bookmarks.len();
+        self.model.annotations = std::sync::Arc::new(merged);
+        self.model
+            .apply_bookmark_counts(&std::collections::HashMap::from([(
+                pending.target_key.clone(),
+                bookmark_count,
+            )]));
+        self.save_annotations();
+
+        let Some(custody_dest) = self
+            .annotation_store
+            .as_ref()
+            .filter(|custody| custody.holds(&pending.target_path))
+            .map(|custody| custody.queue_destination())
+        else {
+            return Task::none();
+        };
+        let flush_task = self.flush_persistence();
+        let Some(generation) = self
+            .persistence_debt
+            .get(&custody_dest)
+            .map(|debt| debt.ticket.generation())
+        else {
+            return flush_task;
+        };
+        self.pending_dedup = Some(PendingDedup {
+            target_path: pending.target_path,
+            target_key: pending.target_key,
+            duplicate_keys: pending.duplicate_keys,
+            stage: DedupStage::SavingMergedAnnotations {
+                destination: custody_dest,
+                generation,
+                sidecar_paths,
+            },
+        });
+        flush_task
+    }
+
+    pub(crate) fn advance_dedup_after_persistence(
+        &mut self,
+        destination: &str,
+        generation: u64,
+        outcome: &persistence::PersistenceOutcome,
+    ) -> Task<Msg> {
+        let Some(pending) = self.pending_dedup.take() else {
+            return Task::none();
+        };
+        match pending.stage {
+            DedupStage::SavingMergedAnnotations {
+                destination: ref expected_dest,
+                generation: expected_gen,
+                sidecar_paths,
+            } if destination == expected_dest && generation >= expected_gen => {
+                match outcome {
+                    persistence::PersistenceOutcome::Saved => {}
+                    persistence::PersistenceOutcome::Superseded => {
+                        self.pending_dedup = Some(PendingDedup {
+                            target_path: pending.target_path,
+                            target_key: pending.target_key,
+                            duplicate_keys: pending.duplicate_keys,
+                            stage: DedupStage::SavingMergedAnnotations {
+                                destination: expected_dest.clone(),
+                                generation: expected_gen,
+                                sidecar_paths,
+                            },
+                        });
+                        return Task::none();
+                    }
+                    persistence::PersistenceOutcome::Error(_) => return Task::none(),
+                }
+                let removed = persistence::collapse_duplicate_entries(
+                    std::sync::Arc::make_mut(&mut self.model.app_state),
+                    &pending.target_key,
+                    &pending.duplicate_keys,
+                );
+                if removed {
+                    self.library_state_revision = self.library_state_revision.saturating_add(1);
+                }
+                self.progress_dirty = true;
+                let flush_task = self.flush_persistence();
+                let Some(lib_gen) = self
+                    .persistence_debt
+                    .get(persistence::LIBRARY_STATE_DESTINATION)
+                    .map(|debt| debt.ticket.generation())
+                else {
+                    return flush_task;
+                };
+                let target_sidecar = self
+                    .annotation_store
+                    .as_ref()
+                    .filter(|c| c.holds(&pending.target_path))
+                    .map(|c| c.destination.clone());
+                self.pending_dedup = Some(PendingDedup {
+                    target_path: pending.target_path,
+                    target_key: pending.target_key,
+                    duplicate_keys: pending.duplicate_keys,
+                    stage: DedupStage::SavingDeduplicatedLibrary {
+                        generation: lib_gen,
+                        sidecar_paths,
+                        target_sidecar,
+                    },
+                });
+                flush_task
+            }
+            DedupStage::SavingDeduplicatedLibrary {
+                generation: expected_gen,
+                sidecar_paths,
+                target_sidecar,
+            } if destination == persistence::LIBRARY_STATE_DESTINATION
+                && generation >= expected_gen =>
+            {
+                match outcome {
+                    persistence::PersistenceOutcome::Saved => {}
+                    persistence::PersistenceOutcome::Superseded => {
+                        self.pending_dedup = Some(PendingDedup {
+                            target_path: pending.target_path,
+                            target_key: pending.target_key,
+                            duplicate_keys: pending.duplicate_keys,
+                            stage: DedupStage::SavingDeduplicatedLibrary {
+                                generation: expected_gen,
+                                sidecar_paths,
+                                target_sidecar,
+                            },
+                        });
+                        return Task::none();
+                    }
+                    persistence::PersistenceOutcome::Error(_) => return Task::none(),
+                }
+                if sidecar_paths.is_empty() {
+                    Task::none()
+                } else {
+                    self.dispatch_blocking(move || {
+                        persistence::remove_superseded_sidecars(
+                            &sidecar_paths,
+                            target_sidecar.as_deref(),
+                        );
+                    })
+                    .map(|_| Msg::Noop)
+                }
+            }
+            other => {
+                self.pending_dedup = Some(PendingDedup {
+                    stage: other,
+                    ..pending
+                });
+                Task::none()
+            }
+        }
     }
 
     #[cfg(test)]

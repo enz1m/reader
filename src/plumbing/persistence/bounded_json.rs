@@ -162,6 +162,8 @@ enum Field {
     EpubViewMode,
     EpubAnchor,
     ReadingTimeSecs,
+    HostPath,
+    ContentHash,
     NativeId,
     DocumentFingerprint,
     PageFingerprint,
@@ -229,6 +231,8 @@ impl<'de> Deserialize<'de> for Field {
                     "epub_view_mode" => Field::EpubViewMode,
                     "epub_anchor" => Field::EpubAnchor,
                     "reading_time_secs" => Field::ReadingTimeSecs,
+                    "host_path" => Field::HostPath,
+                    "content_hash" => Field::ContentHash,
                     "native_id" => Field::NativeId,
                     "document_fingerprint" => Field::DocumentFingerprint,
                     "page_fingerprint" => Field::PageFingerprint,
@@ -397,6 +401,22 @@ impl<'de> Visitor<'de> for ProgressVisitor<'_> {
                     value.epub_anchor = map.next_value::<Option<EpubProgressAnchor>>()?
                 }
                 Field::ReadingTimeSecs => value.reading_time_secs = map.next_value()?,
+                Field::HostPath => {
+                    value.host_path = next_optional_string(
+                        &mut map,
+                        self.0,
+                        MAX_PATH_BYTES,
+                        "document host path",
+                    )?
+                }
+                Field::ContentHash => {
+                    value.content_hash = next_optional_string(
+                        &mut map,
+                        self.0,
+                        MAX_TIMESTAMP_BYTES,
+                        "document content hash",
+                    )?
+                }
                 _ => {
                     map.next_value::<IgnoredAny>()?;
                 }
@@ -701,6 +721,17 @@ pub(super) fn validate_library(value: &super::AppState) -> Result<(), String> {
                 view_mode,
                 MAX_IDENTIFIER_BYTES,
                 "EPUB view mode",
+            )?;
+        }
+        if let Some(host_path) = &record.host_path {
+            validate_string(&mut budget, host_path, MAX_PATH_BYTES, "document host path")?;
+        }
+        if let Some(content_hash) = &record.content_hash {
+            validate_string(
+                &mut budget,
+                content_hash,
+                MAX_TIMESTAMP_BYTES,
+                "document content hash",
             )?;
         }
     }

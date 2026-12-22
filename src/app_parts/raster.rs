@@ -184,15 +184,15 @@ impl App {
         self.model.pages_viewport_width = 0.0;
         let allocations = self.absorb_rasters(pages, text, 0..=0);
         let key = persistence::canonical_key(&path.to_string_lossy());
-        let saved_page = self
-            .model
-            .app_state
-            .files
-            .get(&key)
-            .filter(|record| {
-                record.format.is_empty() || record.format.eq_ignore_ascii_case(format_id)
-            })
-            .map(|record| record.page);
+        let saved_page = persistence::find_matching_progress(
+            &self.model.app_state,
+            &key,
+            &self.model.current_document_identity,
+        )
+        .filter(|record| {
+            record.format.is_empty() || record.format.eq_ignore_ascii_case(format_id)
+        })
+        .map(|record| record.page);
         self.model.current_page = saved_page
             .map(|page| page.min(self.model.page_count.saturating_sub(1)))
             .unwrap_or(0);
@@ -564,13 +564,12 @@ impl App {
         });
         self.model.screen = Screen::Reading;
         let key = persistence::canonical_key(&path.to_string_lossy());
-        let saved = self
-            .model
-            .app_state
-            .files
-            .get(&key)
-            .filter(|record| record.format.is_empty() || record.format.eq_ignore_ascii_case("epub"))
-            .cloned();
+        let saved = persistence::find_matching_progress(
+            &self.model.app_state,
+            &key,
+            &self.model.current_document_identity,
+        )
+        .filter(|record| record.format.is_empty() || record.format.eq_ignore_ascii_case("epub"));
         if let Some(rec) = &saved {
             if let Some(size) = rec.epub_font_size {
                 self.model.epub_font_size = size;

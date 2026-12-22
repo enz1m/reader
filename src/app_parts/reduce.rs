@@ -209,7 +209,12 @@ impl App {
                 path,
                 format,
                 outcome,
-            } => self.batch1_document_loaded(attempt, path, format, outcome),
+                identity,
+            } => self.batch1_document_loaded(attempt, path, format, outcome, identity),
+            Msg::DuplicateSidecarsLoaded {
+                target_path,
+                result,
+            } => self.handle_duplicate_sidecars_loaded(target_path, result),
             Msg::AnnotationsRestored {
                 generation,
                 base_revision,

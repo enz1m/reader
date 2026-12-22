@@ -299,10 +299,16 @@ impl App {
         generation: u64,
         outcome: crate::plumbing::persistence::PersistenceOutcome,
     ) -> Task<Msg> {
+        let dedup_outcome = outcome.clone();
         self.record_persistence_completion(&destination, generation, outcome);
+        let dedup = self.advance_dedup_after_persistence(&destination, generation, &dedup_outcome);
         // A durable settlement may complete the close drain, so re-check now; the freed
         // owner slot also lets the busy-retry pump run.
-        Task::batch([self.check_close_drain_completion(), self.pump_busy_retry()])
+        Task::batch([
+            dedup,
+            self.check_close_drain_completion(),
+            self.pump_busy_retry(),
+        ])
     }
 
     pub(crate) fn batch6_retry_persistence(&mut self) -> Task<Msg> {

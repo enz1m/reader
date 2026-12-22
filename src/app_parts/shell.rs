@@ -89,6 +89,7 @@ impl App {
             load_controller: persistence::BlockingLoadController::default(),
             document_load_controller: persistence::BlockingLoadController::default(),
             pending_document_load: None,
+            pending_dedup: None,
             active_load_origin: None,
             pending_load: None,
             library_recovery_generation: 0,

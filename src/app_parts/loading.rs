@@ -1,6 +1,7 @@
 //! Document opening and position restore.
 
 use super::*;
+use crate::app::app_state::{DedupStage, PendingDedup};
 
 use iced::Task;
 
@@ -17,6 +18,7 @@ impl App {
         // Snapshot persistence before the model swaps, so the write never observes the new
         // document.
         let persistence = self.flush_persistence();
+        self.pending_dedup = None;
         self.model.reset_document();
         // A swap invalidates mutation slots for the outgoing file; uncertainty debt
         // survives it.
@@ -62,24 +64,29 @@ impl App {
         let task = self
             .document_load_controller
             .begin(&self.blocking_dispatcher, move || {
-                load_document_blocking(worker_path, format)
+                let identity = persistence::DocumentIdentity::from_path(&worker_path);
+                let outcome = load_document_blocking(worker_path, format);
+                (outcome, identity)
             });
         match task {
             Ok(task) => task.map(move |settlement| {
-                let outcome = match settlement {
-                    persistence::BlockingLoadSettlement::Applied(outcome) => outcome,
-                    persistence::BlockingLoadSettlement::WorkerFailed(error) => {
-                        LoadOutcome::Error(format!("document worker failed: {error}"))
-                    }
-                    persistence::BlockingLoadSettlement::DiscardedStale => {
-                        LoadOutcome::Error("document load was superseded".into())
-                    }
+                let (outcome, identity) = match settlement {
+                    persistence::BlockingLoadSettlement::Applied(result) => result,
+                    persistence::BlockingLoadSettlement::WorkerFailed(error) => (
+                        LoadOutcome::Error(format!("document worker failed: {error}")),
+                        persistence::DocumentIdentity::default(),
+                    ),
+                    persistence::BlockingLoadSettlement::DiscardedStale => (
+                        LoadOutcome::Error("document load was superseded".into()),
+                        persistence::DocumentIdentity::default(),
+                    ),
                 };
                 Msg::DocumentLoaded {
                     attempt,
                     path: path.clone(),
                     format,
                     outcome,
+                    identity,
                 }
             }),
             Err(error) => Task::done(Msg::DocumentLoaded {
@@ -87,6 +94,7 @@ impl App {
                 path,
                 format,
                 outcome: LoadOutcome::Error(format!("document worker failed: {error}")),
+                identity: persistence::DocumentIdentity::default(),
             }),
         }
     }
@@ -107,8 +115,55 @@ impl App {
         path: PathBuf,
         format: Format,
         outcome: LoadOutcome,
+        identity: persistence::DocumentIdentity,
     ) -> Task<Msg> {
-        match outcome {
+        let load_succeeded = matches!(
+            outcome,
+            LoadOutcome::Epub(_) | LoadOutcome::Cbz(_) | LoadOutcome::Pages { .. }
+        );
+        let dedup_task = if load_succeeded {
+            self.model.current_document_identity = identity;
+            let path_str = path.to_string_lossy().into_owned();
+            let duplicate_keys = persistence::find_matching_duplicate_keys(
+                &self.model.app_state,
+                &path_str,
+                &self.model.current_document_identity,
+            );
+            if duplicate_keys.is_empty() {
+                Task::none()
+            } else {
+                let target_key = persistence::canonical_key(&path_str);
+                self.pending_dedup = Some(PendingDedup {
+                    target_path: path.clone(),
+                    target_key,
+                    duplicate_keys: duplicate_keys.clone(),
+                    stage: DedupStage::ReadingDuplicates { loaded: None },
+                });
+                let resolver = self.xdg_resolver.clone();
+                let data_resolver = self.app_data_resolver.clone();
+                let annotations_root = self.annotations_root.clone();
+                let target_path = path.clone();
+                self.dispatch_blocking(move || {
+                    persistence::read_duplicate_annotations(
+                        &duplicate_keys,
+                        &resolver,
+                        &data_resolver,
+                        annotations_root.as_deref(),
+                    )
+                })
+                .map(move |settled| Msg::DuplicateSidecarsLoaded {
+                    target_path: target_path.clone(),
+                    result: match settled {
+                        Ok(inner) => inner,
+                        Err(error) => Err(error.to_string()),
+                    },
+                })
+            }
+        } else {
+            self.pending_dedup = None;
+            Task::none()
+        };
+        let load_task = match outcome {
             LoadOutcome::Epub(load) => {
                 self.finish_epub(path, *load);
                 self.restored_position_task()
@@ -156,7 +211,8 @@ impl App {
                 );
                 Task::none()
             }
-        }
+        };
+        Task::batch([load_task, dedup_task])
     }
 
     // Leave a failed open on the Library with no document or annotation

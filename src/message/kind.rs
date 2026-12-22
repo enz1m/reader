@@ -27,6 +27,7 @@ impl enzui_iced_core::crash_report::MessageKind for Msg {
             Self::LibrarySortMenu(..) => "LibrarySortMenu",
             Self::LibraryScrolled { .. } => "LibraryScrolled",
             Self::DocumentLoaded { .. } => "DocumentLoaded",
+            Self::DuplicateSidecarsLoaded { .. } => "DuplicateSidecarsLoaded",
             Self::AnnotationsRestored { .. } => "AnnotationsRestored",
             Self::NativePdfAnnotationsLoaded { .. } => "NativePdfAnnotationsLoaded",
             Self::PdfNavigationLoaded { .. } => "PdfNavigationLoaded",

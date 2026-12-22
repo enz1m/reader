@@ -98,6 +98,7 @@ pub struct App {
     pub(crate) load_controller: persistence::BlockingLoadController,
     pub(crate) document_load_controller: persistence::BlockingLoadController,
     pub(crate) pending_document_load: Option<PendingDocumentLoad>,
+    pub(crate) pending_dedup: Option<PendingDedup>,
     pub(crate) native_drop: Option<NativeDocumentDrop>,
     pub(crate) active_load_origin: Option<persistence::StateOrigin>,
     pub(crate) pending_load: Option<PendingLoad>,
@@ -148,3 +149,28 @@ pub(crate) type NativeDocumentDrop = (
     enzui_iced_widgets::file_drop::FileDrop,
     Option<enzui_iced_core::drop_files::CopiedFiles>,
 );
+
+#[derive(Clone, Debug)]
+pub(crate) struct PendingDedup {
+    pub(crate) target_path: PathBuf,
+    pub(crate) target_key: String,
+    pub(crate) duplicate_keys: Vec<String>,
+    pub(crate) stage: DedupStage,
+}
+
+#[derive(Clone, Debug)]
+pub(crate) enum DedupStage {
+    ReadingDuplicates {
+        loaded: Option<Vec<(String, Option<PathBuf>, persistence::AnnotationsFile)>>,
+    },
+    SavingMergedAnnotations {
+        destination: String,
+        generation: u64,
+        sidecar_paths: Vec<PathBuf>,
+    },
+    SavingDeduplicatedLibrary {
+        generation: u64,
+        sidecar_paths: Vec<PathBuf>,
+        target_sidecar: Option<PathBuf>,
+    },
+}

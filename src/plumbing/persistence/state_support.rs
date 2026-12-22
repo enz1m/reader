@@ -5,8 +5,30 @@ pub fn fixtures_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures")
 }
 
-pub(crate) fn load_startup_library(resolver: &XdgResolver) -> RecoveryReload {
+pub(crate) fn load_startup_library(
+    resolver: &XdgResolver,
+    data_resolver: &AppDataResolver,
+    annotations_root: Option<&Path>,
+) -> RecoveryReload {
     let (store, outcome) = load_state_authority(resolver);
+    let outcome = match outcome {
+        AuthorityLoad::Loaded(mut state) => {
+            if let Ok(merged) = deduplicate_library_with_annotations(
+                &mut state,
+                resolver,
+                data_resolver,
+                annotations_root,
+            ) && !merged.is_empty()
+                && store.save_blocking(&state).is_ok()
+            {
+                for (_, _, target_sidecar, old_sidecars) in merged {
+                    remove_superseded_sidecars(&old_sidecars, target_sidecar.as_deref());
+                }
+            }
+            AuthorityLoad::Loaded(state)
+        }
+        other => other,
+    };
     RecoveryReload::Library { store, outcome }
 }
 

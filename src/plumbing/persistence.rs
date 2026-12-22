@@ -116,8 +116,12 @@ pub use citations::{
     annotations_to_markdown, current_timestamp, now_unix_secs, render_annotation,
 };
 pub use progress::{
-    RecentBook, canonical_key, get_progress, recent_books, remove_recent, set_progress,
+    DocumentIdentity, RecentBook, canonical_key, collapse_duplicate_entries,
+    deduplicate_library_with_annotations, find_matching_duplicate_keys, find_matching_progress,
+    get_progress, merge_annotations_files, merge_progress_records, recent_books, remove_recent,
+    set_progress,
 };
+pub(crate) use progress::{read_duplicate_annotations, remove_superseded_sidecars};
 pub use queue::PersistenceOutcome;
 pub(crate) use queue::{
     LIBRARY_STATE_DESTINATION, PersistenceQueue, PersistenceTicket, annotations_destination_for,

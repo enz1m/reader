@@ -151,6 +151,7 @@ impl App {
         path: PathBuf,
         format: Format,
         outcome: LoadOutcome,
+        identity: crate::plumbing::persistence::DocumentIdentity,
     ) -> Task<Msg> {
         // A superseded load would install its content under the newer document's
         // `file_path`, so it is rejected before any state moves.
@@ -158,7 +159,7 @@ impl App {
             return self.resume_pending_document_load(Task::none());
         }
         self.model.loading = false;
-        let task = self.finish_document_load(path, format, outcome);
+        let task = self.finish_document_load(path, format, outcome, identity);
         let fonts = self.warm_signature_fonts(format);
         self.resume_pending_document_load(Task::batch([task, fonts]))
     }

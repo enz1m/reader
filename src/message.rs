@@ -144,6 +144,15 @@ pub enum Msg {
         path: PathBuf,
         format: Format,
         outcome: LoadOutcome,
+        identity: crate::plumbing::persistence::DocumentIdentity,
+    },
+    /// Read-only load of duplicate keys' annotation sidecars finished on a worker.
+    DuplicateSidecarsLoaded {
+        target_path: PathBuf,
+        result: Result<
+            Vec<(String, Option<PathBuf>, crate::plumbing::persistence::AnnotationsFile)>,
+            String,
+        >,
     },
     /// A generation-bound annotation sidecar restore finished off-thread.
     AnnotationsRestored {

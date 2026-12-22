@@ -63,6 +63,12 @@ pub struct ProgressRecord {
     /// Accumulated reading time in seconds (all formats).
     #[serde(default)]
     pub reading_time_secs: Option<u64>,
+    /// Original host path reported by the document portal when available.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub host_path: Option<String>,
+    /// SHA-256 hex digest of the document bytes used to deduplicate re-exports.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub content_hash: Option<String>,
 }
 
 /// Persisted app state — a map keyed by canonicalised file path.
