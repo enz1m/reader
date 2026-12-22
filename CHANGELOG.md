@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.23 — 2026-12-22
+
+- Highlights, notes and bookmarks stay with a book after you sign out, and when you move or rename it.
+- Notes that earlier versions left beside a book are brought back when you open it, where Reader can still reach them.
+- The empty library now has an Open button.
+
 ## 0.1.22 — 2026-12-22
 
 - The library and sidebar are fully translated into German.
