@@ -3,6 +3,7 @@
 use super::classify::refresh_projection;
 use super::*;
 
+use enzui_iced_core::persist::PersistError;
 use iced::Task;
 
 impl App {
@@ -17,9 +18,9 @@ impl App {
                 destination: ticket.destination().to_string(),
                 generation: ticket.generation(),
                 outcome: result.unwrap_or_else(|error| {
-                    persistence::PersistenceOutcome::Error(format!(
+                    persistence::PersistenceOutcome::Error(PersistError::new(format!(
                         "persistence worker failed: {error}"
-                    ))
+                    )))
                 }),
             })
     }
@@ -30,16 +31,12 @@ impl App {
         pending: &PendingPersistence,
     ) -> persistence::PersistenceOutcome {
         queue.execute(&pending.ticket, || match &pending.snapshot {
-            PersistenceSnapshot::Library { state, store } => store
-                .save_blocking(state)
-                .map_err(|error| error.diagnostic().to_string()),
+            PersistenceSnapshot::Library { state, store } => store.save_blocking(state),
             PersistenceSnapshot::Annotations {
                 source_path,
                 file,
                 store,
-            } => store
-                .save_blocking(&persistence::with_current_content(source_path, file))
-                .map_err(|error| error.diagnostic().to_string()),
+            } => store.save_blocking(&persistence::with_current_content(source_path, file)),
         })
     }
 
@@ -74,9 +71,9 @@ impl App {
             Outcome::Saved if matches_current => {
                 self.persistence_debt.remove(destination);
             }
-            Outcome::Error(diagnostic) if matches_current => {
-                let summary =
-                    enzui_iced_core::persist::PersistError::new(diagnostic.clone()).user_summary();
+            Outcome::Error(error) if matches_current => {
+                let summary = persistence::save_failure_summary(&error);
+                let diagnostic = error.diagnostic().to_owned();
                 // The raw diagnostic goes only to the structured log, with destination and
                 // generation for correlation.
                 eprintln!(

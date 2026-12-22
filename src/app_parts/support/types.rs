@@ -104,7 +104,7 @@ pub(crate) enum DebtStatus {
     /// completion has arrived yet.
     InFlight,
     /// The write failed. `summary` is the bounded user-facing string from
-    /// [`enzui_iced_core::persist::PersistError::user_summary`]; `diagnostic` is the raw
+    /// [`persistence::save_failure_summary`]; `diagnostic` is the raw
     /// error, only for structured logs. The recording generation lives on
     /// [`PendingPersistence::ticket`], so a stale completion cannot clear it.
     Failed {

@@ -527,7 +527,8 @@ fn annotations_changed_in_place_are_not_overwritten() {
     for store in [store, open()] {
         let ours = fs::read(&sidecar).unwrap();
         fs::write(&sidecar, b"foreign annotations").unwrap();
-        assert!(store.save_blocking(&notes).is_err());
+        let error = store.save_blocking(&notes).unwrap_err();
+        assert!(save_failure_summary(&error).starts_with("Another program changed"));
         assert_eq!(fs::read(&sidecar).unwrap(), b"foreign annotations");
         fs::write(&sidecar, ours).unwrap();
     }

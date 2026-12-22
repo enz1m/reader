@@ -8,8 +8,8 @@ use enzui_iced_core::app_data::{AppDataResolver, AppId};
 use enzui_iced_core::atomic_state::StateRefusal;
 use enzui_iced_core::blocking_task::{BlockingTaskDispatcher, BlockingTaskError};
 use enzui_iced_core::persist::{
-    BackendLoad, PersistBackend, PersistError, Persistable, PersistenceKind, RawByteLimit, Store,
-    XdgResolver,
+    BackendLoad, PersistBackend, PersistError, PersistErrorKind, Persistable, PersistenceKind,
+    RawByteLimit, Store, XdgResolver,
 };
 use iced::Task;
 use serde::{Deserialize, Serialize};
@@ -28,6 +28,7 @@ mod annotations_fs;
 mod annotations_io;
 mod backend;
 mod book_records;
+pub(crate) use backend::save_failure_summary;
 pub(crate) use book_records::{host_path, is_same_book};
 mod citations;
 mod progress;
