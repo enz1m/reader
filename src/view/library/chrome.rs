@@ -4,6 +4,7 @@ use super::cards::count_label;
 use super::list::book_list;
 use super::metrics::{LIBRARY_MAX_WIDTH, library_track_count};
 use super::*;
+use enzui_iced_core::action::Action;
 use iced::widget::{column, row};
 
 pub fn view<'a>(
@@ -35,7 +36,11 @@ pub fn view<'a>(
                 .icon("book-open")
                 .description(enzui_iced_core::localization::text(
                     "reader-empty-library-hint",
-                )),
+                ))
+                .primary_action(
+                    Action::new("reader.library.open", Msg::OpenDialog)
+                        .with_label(crate::actions::translated_label("Open File")),
+                ),
         )
         .center_x(Length::Fill)
         .center_y(Length::Fill)

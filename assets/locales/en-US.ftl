@@ -108,7 +108,7 @@ reader-print-failed = Couldn’t print the PDF.
 
 reader-state-folder-error = Reader could not open its private state folder.
 reader-checking-progress = Checking saved reading progress.
-reader-empty-library-hint = Open a PDF, EPUB or CBZ from the titlebar to add it here.
+reader-empty-library-hint = Open a PDF, EPUB or CBZ to add it here.
 reader-first-page = First page
 reader-last-page = Last page
 reader-dialog = Reader dialog
