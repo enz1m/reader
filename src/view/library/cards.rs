@@ -86,6 +86,7 @@ pub(crate) fn book_item<'a>(
     // button, and a full accessible name.
     let remove = enz_toolbar_icon("x", Msg::RemoveFromRecents(book.path.clone()))
         .aria_label(REMOVE_FROM_RECENTS)
+        .tooltip("")
         .id(remove_from_recents_id(&book.path))
         .into_element();
 

@@ -86,7 +86,7 @@ fn date_control<'a>(model: &'a Model, field: MetadataField, slot: usize) -> Elem
                     "Remove {}",
                     field.label().to_lowercase()
                 )))
-                .tooltip(translated_label("Remove date"))
+                .tooltip("")
                 .into_element(),
         );
     }

@@ -425,7 +425,7 @@ fn bookmarks_list<'a>(model: &'a Model, theme: &'a EnzTheme) -> Element<'a, Msg>
         // `Role::Button` node beside the ListItem.
         let remove = enz_toolbar_icon("x", Msg::RemoveBookmark(mark.page))
             .aria_label(super::states::REMOVE_BOOKMARK)
-            .tooltip(super::states::REMOVE_BOOKMARK)
+            .tooltip("")
             .into_element();
         col = col.push(
             enz_sidebar_row(

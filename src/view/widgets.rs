@@ -8,6 +8,15 @@ use iced::Element;
 
 use crate::message::Msg;
 
+/// Hover text for an icon button, left out where the icon is familiar.
+pub fn hint<'a>(icon: &str, label: &'a str) -> &'a str {
+    match icon {
+        "x" | "plus" | "minus" | "copy" | "search" | "trash-2" | "undo-2" | "redo-2"
+        | "rotate-cw" | "rotate-ccw" => "",
+        _ => label,
+    }
+}
+
 /// A titlebar/toolbar icon button.
 ///
 /// `toggle` separates a two-state control from an ordinary action:
@@ -36,7 +45,7 @@ pub fn icon_button_with_id<'a>(
 ) -> Element<'a, Msg> {
     let mut b = enz_toolbar_icon(icon.to_string(), on_press)
         .aria_label(crate::actions::translated_label(label))
-        .tooltip(crate::actions::translated_label(label));
+        .tooltip(hint(icon, crate::actions::translated_label(label).as_ref()));
     if let Some(state) = toggle {
         b = b.active(state);
     }
@@ -81,7 +90,7 @@ pub fn properties_button_id() -> iced::advanced::widget::Id {
 pub fn icon_disabled<'a>(icon: &str, label: &str) -> Element<'a, Msg> {
     enz_toolbar_icon(icon.to_string(), Msg::Noop)
         .aria_label(crate::actions::translated_label(label))
-        .tooltip(crate::actions::translated_label(label))
+        .tooltip(hint(icon, crate::actions::translated_label(label).as_ref()))
         .id(enzui_iced_core::identity::derive_id(
             "reader.toolbar",
             label,
