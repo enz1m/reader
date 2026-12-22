@@ -395,3 +395,22 @@ fn page_keys_move_through_a_scrolling_book() {
     }));
     assert_eq!(app.model.epub_current_chapter, 1);
 }
+
+#[test]
+fn a_book_scrolls_to_the_selected_search_match() {
+    let (mut app, _task) = App::test_new();
+    app.model.format = Format::Epub;
+    let text = "first words\nsecond words\nthe needle here";
+    drop(app.finish_document_load(
+        PathBuf::from("/tmp/searched.epub"),
+        Format::Epub,
+        LoadOutcome::Epub(Box::new(epub(&[text]))),
+    ));
+    let hits = crate::plumbing::epub_support::find_hits(&[chapter(0, text)], "needle");
+    let generation = app.model.search_generation;
+
+    let task = app.update(Msg::SearchCompleted { generation, hits });
+
+    assert!(app.model.epub_scroll_fraction > 0.5);
+    assert_eq!(effect_count(task), 1);
+}

@@ -273,13 +273,15 @@ impl App {
     pub(crate) fn navigate_to_active_hit(&mut self) -> Task<Msg> {
         match self.model.format {
             Format::Epub => {
-                let Some(chapter) = self.model.active_hit().map(|hit| hit.chapter) else {
+                let Some((chapter, offset)) = self
+                    .model
+                    .active_hit()
+                    .map(|hit| (hit.chapter, hit.char_start))
+                    .filter(|(chapter, _)| *chapter < self.model.epub_chapter_count())
+                else {
                     return Task::none();
                 };
-                if chapter < self.model.epub_chapter_count() {
-                    self.enter_chapter(chapter);
-                }
-                Task::none()
+                self.go_to_epub_anchor(chapter, offset)
             }
             Format::Pdf => {
                 let Some(page) = self.model.active_pdf_search_hit().map(|hit| hit.page) else {
