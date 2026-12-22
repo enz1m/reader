@@ -91,6 +91,8 @@ mod preview;
 mod printing;
 #[path = "app_parts/raster.rs"]
 mod raster;
+#[path = "app_parts/read_only.rs"]
+mod read_only;
 #[path = "app_parts/reduce.rs"]
 mod reduce;
 #[path = "app_parts/signing.rs"]

@@ -280,6 +280,13 @@ pub enum Msg {
     WindowResized(iced::Size),
     DismissError,
     DismissPickerFailure,
+    DismissReadOnlyNotice,
+    /// Choose where a copy of the read-only PDF goes; the copy is then opened.
+    SaveEditableCopy,
+    EditableCopyWritten {
+        source: std::path::PathBuf,
+        result: Result<std::path::PathBuf, String>,
+    },
     /// Hide the persistence notice until the failure changes or a close is vetoed;
     /// the failure itself stays retained until Retry settles it.
     HidePersistenceAlert,

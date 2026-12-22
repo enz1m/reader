@@ -46,6 +46,7 @@ reader-chooser-arranged = Guardar PDF organizado
 reader-chooser-merge = Añadir páginas de un PDF
 reader-chooser-certificate = Elige un certificado
 reader-chooser-signed = Guardar PDF firmado
+reader-chooser-copy = Guardar una copia
 reader-documents = Documentos
 reader-certificates = Certificados (PKCS #12)
 reader-save-arranged-unavailable = Este sistema no tiene selector de archivos, así que no se guardó el PDF organizado.

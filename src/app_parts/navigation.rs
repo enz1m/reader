@@ -225,6 +225,7 @@ impl App {
                             Task::none()
                         }
                         crate::picker::PickerTarget::SaveSigned => self.write_signed_copy(path),
+                        crate::picker::PickerTarget::SaveCopy => self.write_editable_copy(path),
                         crate::picker::PickerTarget::MergePdf => {
                             Task::done(Msg::MergePathChanged(path.to_string_lossy().into_owned()))
                                 .chain(Task::done(Msg::MergePdf))
@@ -251,6 +252,9 @@ impl App {
                     }
                     crate::picker::PickerTarget::SaveSigned => {
                         "That destination is not a local file, so the signed PDF was not saved."
+                    }
+                    crate::picker::PickerTarget::SaveCopy => {
+                        "That destination is not a local file, so the copy was not saved."
                     }
                 }
                 .to_string());

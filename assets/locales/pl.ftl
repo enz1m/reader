@@ -46,6 +46,7 @@ reader-chooser-arranged = Zapisz PDF z nowym układem
 reader-chooser-merge = Dodaj strony z pliku PDF
 reader-chooser-certificate = Wybierz certyfikat
 reader-chooser-signed = Zapisz podpisany plik PDF
+reader-chooser-copy = Zapisz kopię
 reader-documents = Dokumenty
 reader-certificates = Certyfikaty (PKCS #12)
 reader-save-arranged-unavailable = System nie udostępnia okna wyboru pliku, więc nie zapisano pliku PDF z nowym układem.

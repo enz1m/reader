@@ -424,6 +424,8 @@ pub struct Model {
     pub error: Option<String>,
     /// A retained file-chooser failure shown as a bottom-right notice.
     pub picker_failure: Option<String>,
+    /// An edit was refused because the open PDF is read-only; the notice offers a copy.
+    pub read_only_notice: bool,
     /// Bounded safe summary of a retained persistence failure, separate from
     /// [`Self::error`] so its notice never shares a dismiss control.
     ///

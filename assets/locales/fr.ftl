@@ -46,6 +46,7 @@ reader-chooser-arranged = Enregistrer le PDF réorganisé
 reader-chooser-merge = Ajouter des pages d’un PDF
 reader-chooser-certificate = Choisir un certificat
 reader-chooser-signed = Enregistrer le PDF signé
+reader-chooser-copy = Enregistrer une copie
 reader-documents = Documents
 reader-certificates = Certificats (PKCS #12)
 reader-save-arranged-unavailable = Aucun sélecteur de fichiers n’est disponible. Le PDF réorganisé n’a pas été enregistré.

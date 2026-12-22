@@ -46,6 +46,7 @@ reader-chooser-arranged = 保存整理后的 PDF
 reader-chooser-merge = 从 PDF 添加页面
 reader-chooser-certificate = 选择证书
 reader-chooser-signed = 保存已签名的 PDF
+reader-chooser-copy = 保存副本
 reader-documents = 文档
 reader-certificates = 证书（PKCS #12）
 reader-save-arranged-unavailable = 此系统没有文件选择器，因此未保存整理后的 PDF。

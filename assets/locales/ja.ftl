@@ -46,6 +46,7 @@ reader-chooser-arranged = 手配済みPDFを保存
 reader-chooser-merge = PDF からページを追加します
 reader-chooser-certificate = 証明書を選択してください
 reader-chooser-signed = 署名済み PDF を保存
+reader-chooser-copy = コピーを保存
 reader-documents = ドキュメント
 reader-certificates = 証明書 (PKCS #12)
 reader-save-arranged-unavailable = このシステムにはファイル選択機能がないため、配置された PDF は保存されませんでした。

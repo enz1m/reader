@@ -46,6 +46,7 @@ reader-chooser-arranged = व्यवस्थित सहेजें PDF
 reader-chooser-merge = PDF से पेज जोड़ें
 reader-chooser-certificate = एक प्रमाणपत्र चुनें
 reader-chooser-signed = हस्ताक्षरित सहेजें PDF
+reader-chooser-copy = एक कॉपी सहेजें
 reader-documents = दस्तावेज़
 reader-certificates = प्रमाणपत्र (PKCS #12)
 reader-save-arranged-unavailable = इस सिस्टम पर कोई फ़ाइल चयनकर्ता नहीं है, इसलिए व्यवस्थित PDF सहेजा नहीं गया था।

@@ -21,6 +21,8 @@ pub enum PickerTarget {
     SigningCertificate,
     /// Choose where the signed copy is written.
     SaveSigned,
+    /// Choose where an editable copy of a read-only PDF is written.
+    SaveCopy,
 }
 
 impl PickerTarget {
@@ -28,7 +30,7 @@ impl PickerTarget {
     pub fn operation(self) -> PortalOperation {
         match self {
             Self::OpenBook | Self::MergePdf | Self::SigningCertificate => PortalOperation::OpenFile,
-            Self::SaveArrangement | Self::SaveSigned => PortalOperation::SaveFile,
+            Self::SaveArrangement | Self::SaveSigned | Self::SaveCopy => PortalOperation::SaveFile,
         }
     }
 
@@ -40,6 +42,7 @@ impl PickerTarget {
             Self::MergePdf => "Add pages from a PDF",
             Self::SigningCertificate => "Choose a certificate",
             Self::SaveSigned => "Save signed PDF",
+            Self::SaveCopy => "Save a copy",
         })
     }
 
@@ -56,7 +59,7 @@ impl PickerTarget {
                 let epub = FileFilter::new("EPUB").glob("*.epub");
                 (documents.clone(), vec![documents, pdf, epub])
             }
-            Self::SaveArrangement | Self::MergePdf | Self::SaveSigned => {
+            Self::SaveArrangement | Self::MergePdf | Self::SaveSigned | Self::SaveCopy => {
                 let pdf = FileFilter::new("PDF").glob("*.pdf");
                 (pdf.clone(), vec![pdf])
             }
@@ -75,6 +78,7 @@ impl PickerTarget {
             Self::OpenBook | Self::MergePdf | Self::SigningCertificate => None,
             Self::SaveArrangement => Some("arranged-document.pdf"),
             Self::SaveSigned => Some("signed.pdf"),
+            Self::SaveCopy => Some("copy.pdf"),
         }
     }
 }

@@ -46,6 +46,7 @@ reader-chooser-arranged = Angeordnetes PDF speichern
 reader-chooser-merge = Seiten aus PDF hinzufügen
 reader-chooser-certificate = Zertifikat auswählen
 reader-chooser-signed = Signiertes PDF speichern
+reader-chooser-copy = Kopie speichern
 reader-documents = Dokumente
 reader-certificates = Zertifikate (PKCS #12)
 reader-save-arranged-unavailable = Auf diesem System ist keine Dateiauswahl verfügbar. Das angeordnete PDF wurde nicht gespeichert.

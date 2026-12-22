@@ -46,6 +46,7 @@ reader-chooser-arranged = Save arranged PDF
 reader-chooser-merge = Add pages from a PDF
 reader-chooser-certificate = Choose a certificate
 reader-chooser-signed = Save signed PDF
+reader-chooser-copy = Save a copy
 reader-documents = Documents
 reader-certificates = Certificates (PKCS #12)
 reader-save-arranged-unavailable = No file chooser on this system, so the arranged PDF was not saved.

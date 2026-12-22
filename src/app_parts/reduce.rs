@@ -406,6 +406,14 @@ impl App {
             }
             Msg::DismissError => self.batch3_dismiss_error(),
             Msg::DismissPickerFailure => self.batch3_dismiss_picker_failure(),
+            Msg::DismissReadOnlyNotice => {
+                self.model.read_only_notice = false;
+                Task::none()
+            }
+            Msg::SaveEditableCopy => self.choose_editable_copy(),
+            Msg::EditableCopyWritten { source, result } => {
+                self.editable_copy_written(source, result)
+            }
             Msg::HidePersistenceAlert => {
                 self.model.persistence_alert_hidden = true;
                 Task::none()

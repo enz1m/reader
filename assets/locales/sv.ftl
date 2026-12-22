@@ -46,6 +46,7 @@ reader-chooser-arranged = Spara PDF med ordnade sidor
 reader-chooser-merge = Lägg till sidor från en PDF
 reader-chooser-certificate = Välj ett certifikat
 reader-chooser-signed = Spara signerad PDF
+reader-chooser-copy = Spara en kopia
 reader-documents = Dokument
 reader-certificates = Certifikat (PKCS #12)
 reader-save-arranged-unavailable = Systemet saknar en filväljare. PDF-filen med ordnade sidor sparades inte.

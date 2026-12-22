@@ -163,6 +163,7 @@ impl Model {
             loading: false,
             error: None,
             picker_failure: None,
+            read_only_notice: false,
             persistence_alert: None,
             persistence_alert_hidden: false,
             pdf_mutation_uncertain_summary: None,
@@ -343,6 +344,7 @@ impl Model {
         // Cleared with the rest of the document, or the previous
         // book's title would head the next one until its metadata arrived.
         self.display_title.clear();
+        self.read_only_notice = false;
         self.epub = None;
         self.epub_current_chapter = 0;
         self.active_footnote = None;

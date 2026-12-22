@@ -46,6 +46,7 @@ reader-chooser-arranged = Сохранение организовано PDF
 reader-chooser-merge = Добавить страницы из PDF
 reader-chooser-certificate = Выберите сертификат
 reader-chooser-signed = Сохранить подпись PDF
+reader-chooser-copy = Сохранить копию
 reader-documents = Документы
 reader-certificates = Сертификаты (PKCS #12)
 reader-save-arranged-unavailable = В этой системе нет средства выбора файлов, поэтому упорядоченный PDF не был сохранен.

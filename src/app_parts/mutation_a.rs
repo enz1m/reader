@@ -161,6 +161,9 @@ impl App {
         &mut self,
         intent: PdfMutationIntent,
     ) -> (Task<Msg>, AdmissionResult) {
+        if self.refuse_read_only_pdf() {
+            return (Task::none(), AdmissionResult::Refused);
+        }
         // Claim a late authority handoff before the uncertainty gate judges this admit.
         self.finalize_writer_authority_handoff();
         self.finalize_retry_authority_handoff();

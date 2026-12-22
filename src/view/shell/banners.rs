@@ -70,6 +70,18 @@ pub(crate) fn notices(model: &Model) -> Vec<EnzNotice<Msg>> {
                 .on_dismiss(Msg::DismissPickerFailure),
         );
     }
+    if model.read_only_notice {
+        notices.push(
+            EnzNotice::new(
+                "reader-read-only",
+                "This PDF is read-only",
+                ToastTone::Warning,
+            )
+            .description("Save a copy to make changes.")
+            .action("Save a copy…", Msg::SaveEditableCopy)
+            .on_dismiss(Msg::DismissReadOnlyNotice),
+        );
+    }
     notices
 }
 

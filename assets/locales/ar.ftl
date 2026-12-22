@@ -46,6 +46,7 @@ reader-chooser-arranged = حفظ ملف PDF المرتب
 reader-chooser-merge = إضافة صفحات من PDF
 reader-chooser-certificate = اختيار شهادة
 reader-chooser-signed = حفظ ملف PDF الموقّع
+reader-chooser-copy = حفظ نسخة
 reader-documents = المستندات
 reader-certificates = الشهادات (PKCS #12)
 reader-save-arranged-unavailable = لا يتوفر منتقي ملفات في هذا النظام، لذلك لم يُحفظ ملف PDF المرتب.

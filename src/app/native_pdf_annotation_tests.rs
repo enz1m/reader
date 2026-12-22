@@ -59,6 +59,29 @@ fn select_first_line(app: &mut App, page: usize) -> model::PdfSelection {
 }
 
 #[test]
+fn a_read_only_pdf_is_left_alone_and_its_copy_can_be_edited() {
+    use std::os::unix::fs::PermissionsExt;
+    let (mut app, path, dir) = open_pdf("read-only");
+    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o444)).unwrap();
+    let before = std::fs::read(&path).unwrap();
+    select_first_line(&mut app, 0);
+    app.drive_pdf_mutation(Msg::AddPdfHighlight);
+    assert_eq!(std::fs::read(&path).unwrap(), before);
+    assert!(app.model.annotations.annotations.is_empty());
+    assert!(app.model.read_only_notice);
+
+    let copy = dir.join("copy.pdf");
+    let write = app.write_editable_copy(copy.clone());
+    for message in crate::app::drain_task(write) {
+        let _ = app.update(message);
+    }
+    assert_eq!(app.model.file_path.as_ref(), Some(&copy));
+    assert_eq!(std::fs::read(&copy).unwrap(), before);
+    assert!(!app.refuse_read_only_pdf());
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+#[test]
 fn native_highlights_preserve_source_coordinates_and_survive_reopen() {
     {
         let (mut app, path, dir) = open_pdf("create");

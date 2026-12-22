@@ -46,6 +46,7 @@ reader-chooser-arranged = PDF met geordende pagina’s opslaan
 reader-chooser-merge = Pagina’s uit een PDF toevoegen
 reader-chooser-certificate = Een certificaat kiezen
 reader-chooser-signed = Ondertekende PDF opslaan
+reader-chooser-copy = Kopie opslaan
 reader-documents = Documenten
 reader-certificates = Certificaten (PKCS #12)
 reader-save-arranged-unavailable = Er is geen bestandskiezer op dit systeem. De PDF is daarom niet opgeslagen.

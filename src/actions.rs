@@ -195,6 +195,7 @@ pub(crate) fn translated_label(label: &str) -> String {
         "Add pages from a PDF" => "reader-chooser-merge",
         "Choose a certificate" => "reader-chooser-certificate",
         "Save signed PDF" => "reader-chooser-signed",
+        "Save a copy" => "reader-chooser-copy",
         "Documents" => "reader-documents",
         "Certificates (PKCS #12)" => "reader-certificates",
         "No file chooser on this system, so the arranged PDF was not saved." => {

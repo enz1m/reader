@@ -46,6 +46,7 @@ reader-chooser-arranged = Simpan diatur PDF
 reader-chooser-merge = Tambahkan halaman dari PDF
 reader-chooser-certificate = Pilih sertifikat
 reader-chooser-signed = Simpan PDF yang ditandatangani
+reader-chooser-copy = Simpan salinan
 reader-documents = Dokumen
 reader-certificates = Sertifikat (PKCS #12)
 reader-save-arranged-unavailable = Tidak ada pemilih file pada sistem ini, sehingga PDF yang diatur tidak disimpan.

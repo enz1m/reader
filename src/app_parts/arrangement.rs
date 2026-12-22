@@ -11,6 +11,9 @@ impl App {
                 .refuse("Correct the invalid PDF date before saving metadata.");
             return;
         }
+        if self.refuse_read_only_pdf() {
+            return;
+        }
         let requested = self.model.metadata.date_removals_requested();
         if !requested.is_empty()
             && ((requested.creation && !confirmed.creation)

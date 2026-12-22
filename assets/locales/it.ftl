@@ -46,6 +46,7 @@ reader-chooser-arranged = Salva PDF con pagine riordinate
 reader-chooser-merge = Aggiungi pagine da un PDF
 reader-chooser-certificate = Scegli un certificato
 reader-chooser-signed = Salva PDF firmato
+reader-chooser-copy = Salva una copia
 reader-documents = Documenti
 reader-certificates = Certificati (PKCS #12)
 reader-save-arranged-unavailable = Il sistema non dispone di un selettore di file. Il PDF con le pagine riordinate non è stato salvato.

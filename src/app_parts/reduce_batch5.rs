@@ -182,6 +182,11 @@ impl App {
         let Some(destination) = self.model.file_path.clone() else {
             return Task::none();
         };
+        if read_only::is_read_only(&destination) {
+            self.model
+                .refuse("This PDF is read-only. Use Save As… to keep these pages in a new file.");
+            return Task::none();
+        }
         self.begin_arrangement_publication(destination)
     }
 

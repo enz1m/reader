@@ -46,6 +46,7 @@ reader-chooser-arranged = সাজানো PDF সংরক্ষণ করু
 reader-chooser-merge = একটি PDF থেকে পৃষ্ঠা যোগ করুন
 reader-chooser-certificate = একটি শংসাপত্র চয়ন করুন
 reader-chooser-signed = স্বাক্ষরিত PDF সংরক্ষণ করুন
+reader-chooser-copy = একটি অনুলিপি সংরক্ষণ করুন
 reader-documents = নথি
 reader-certificates = সার্টিফিকেট (PKCS #12)
 reader-save-arranged-unavailable = এই সিস্টেমে কোনো ফাইল চয়নকারী নেই, তাই সাজানো PDF সংরক্ষণ করা হয়নি।

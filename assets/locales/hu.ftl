@@ -46,6 +46,7 @@ reader-chooser-arranged = Az átrendezett PDF mentése
 reader-chooser-merge = Oldalak hozzáadása PDF-ből
 reader-chooser-certificate = Tanúsítvány kiválasztása
 reader-chooser-signed = Aláírt PDF mentése
+reader-chooser-copy = Másolat mentése
 reader-documents = Dokumentumok
 reader-certificates = Tanúsítványok (PKCS #12)
 reader-save-arranged-unavailable = A rendszerben nincs fájlválasztó, ezért az átrendezett PDF nem lett mentve.
