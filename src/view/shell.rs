@@ -20,7 +20,7 @@ use enzui_iced_widgets::title_bar::enz_title_bar;
 use iced::widget::{Space, container, row};
 use iced::{Alignment, Element, Length};
 
-use super::widgets::{TITLEBAR_HEIGHT, icon_button, icon_disabled};
+use super::widgets::{icon_button, icon_disabled, titlebar_height};
 use super::{reading, sidebar};
 use crate::message::Msg;
 use crate::model::{Format, Model, ReadingTheme, Screen, rgb};

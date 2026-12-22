@@ -15,7 +15,7 @@ pub(crate) fn content_area<'a>(
             model,
             theme,
             content_width,
-            (window_height - TITLEBAR_HEIGHT).max(240.0),
+            (window_height - titlebar_height()).max(240.0),
         ),
         // The page arranger is a MODE over the reading surface, not a floating
         // dialog. Its rows carry five

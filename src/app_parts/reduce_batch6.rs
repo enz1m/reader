@@ -66,7 +66,7 @@ impl App {
         if self.model.page_view_controls_supported() {
             self.model.zoom.fit_page();
             self.model.pages_viewport_height =
-                (self.window_height - crate::view::widgets::TITLEBAR_HEIGHT).max(1.0);
+                (self.window_height - crate::view::widgets::titlebar_height()).max(1.0);
             self.model.pages_scroll_offset = self.page_offset_of(self.model.current_page);
             return self.scroll_to_current_page();
         }

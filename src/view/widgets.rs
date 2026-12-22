@@ -99,7 +99,7 @@ pub fn icon_disabled<'a>(icon: &str, label: &str) -> Element<'a, Msg> {
         .into()
 }
 
-pub const TITLEBAR_HEIGHT: f32 = enzui_iced_widgets::app_shell::DEFAULT_SHELL_TITLEBAR_HEIGHT;
+pub use enzui_iced_widgets::title_bar::titlebar_height;
 /// Icon-button inner padding. Sits between the spacing scale's `xs` (4) and
 /// `sm` (8); the scale has no 6px rung, so this stays a named constant rather
 /// than shifting every titlebar icon a pixel to hit a token.

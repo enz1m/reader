@@ -341,7 +341,7 @@ impl App {
         self.window_width = size.width;
         self.window_height = size.height;
         self.model.pages_viewport_height =
-            (size.height - crate::view::widgets::TITLEBAR_HEIGHT).max(1.0);
+            (size.height - crate::view::widgets::titlebar_height()).max(1.0);
         // A new page box moves the boundaries; repaginating keeps the anchored passage.
         self.repaginate();
         if self.model.epub_is_paginated() {
