@@ -118,7 +118,7 @@ pub fn reconcile(
             ) {
                 let state = absolute_rect(annotation, &snapshot.pages)
                     .and_then(|rect| text_for_page_rect(annotation.page, rect, page_text))
-                    .filter(|text| text == &annotation.text)
+                    .filter(|text| highlight_text_matches(&annotation.text, text))
                     .map(|_| PdfAnnotationState::Verified)
                     .unwrap_or(PdfAnnotationState::Unverified);
                 states.insert(annotation.id, state);
@@ -322,7 +322,9 @@ fn state_for(
         let Some(current_text) = text_for_rect(native, page_text) else {
             return PdfAnnotationState::Unverified;
         };
-        if binding.text_fingerprint != text_fingerprint(&current_text) {
+        if binding.text_fingerprint != text_fingerprint(&current_text)
+            && !highlight_text_matches(&annotation.text, &current_text)
+        {
             return PdfAnnotationState::Orphaned;
         }
     } else if native.contents != annotation.text {
@@ -363,7 +365,8 @@ fn legacy_matches(
         return false;
     }
     if annotation.kind == "highlight" {
-        text_for_rect(native, page_text).as_deref() == Some(annotation.text.as_str())
+        text_for_rect(native, page_text)
+            .is_some_and(|text| highlight_text_matches(&annotation.text, &text))
             && (native.contents.is_empty()
                 || native.contents == annotation.text
                 || native.contents == annotation.note)
@@ -400,6 +403,18 @@ fn text_for_page_rect(page: usize, rect: PdfRect, pages: &[PdfPageText]) -> Opti
 
 fn text_for_rect(native: &StoredAnnotation, pages: &[PdfPageText]) -> Option<String> {
     text_for_page_rect(native.page, native.rect?, pages)
+}
+
+fn normalize_whitespace(text: &str) -> String {
+    text.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+fn highlight_text_matches(selected: &str, intersecting_lines: &str) -> bool {
+    let selected = normalize_whitespace(selected);
+    if selected.is_empty() {
+        return false;
+    }
+    normalize_whitespace(intersecting_lines).contains(&selected)
 }
 
 pub fn kind_for(annotation: &Annotation) -> PdfAnnotationKind {
@@ -527,5 +542,76 @@ mod tests {
             assert_eq!(state, PdfAnnotationState::Conflict);
             assert!(!state.is_projectable());
         }
+    }
+
+    #[test]
+    fn sub_line_highlight_stays_verified_when_page_is_unchanged() {
+        let rect = PdfRect::new(120.0, 680.0, 220.0, 700.0);
+        let native_ann = StoredAnnotation {
+            page: 0,
+            native_id: "native-subline".to_string(),
+            subtype: "Highlight".to_string(),
+            contents: String::new(),
+            color: "yellow".to_string(),
+            rect: Some(rect),
+            has_quad_points: true,
+            fingerprint: annotation_fingerprint("Highlight", "", "yellow", Some(rect)),
+        };
+        let snapshot = PdfAnnotationSnapshot {
+            document_fingerprint: "doc-a".to_string(),
+            pages: vec![page("page-a")],
+            annotations: vec![native_ann.clone()],
+        };
+        let mut file = AnnotationsFile::default();
+        file.annotations.push(Annotation {
+            id: 1,
+            page: 0,
+            kind: "highlight".to_string(),
+            text: "these words".to_string(),
+            style: String::new(),
+            note: String::new(),
+            color: "yellow".to_string(),
+            created: String::new(),
+            position: AnnotationPosition::PdfRect {
+                page: 0,
+                x: 120.0 / 600.0,
+                y: 100.0 / 800.0,
+                w: 100.0 / 600.0,
+                h: 20.0 / 800.0,
+            }
+            .to_stored(),
+            quads: Vec::new(),
+            pdf_binding: Some(PdfAnnotationBinding {
+                native_id: native_ann.native_id.clone(),
+                document_fingerprint: "doc-a".to_string(),
+                page_fingerprint: "page-a".to_string(),
+                native_fingerprint: native_ann.fingerprint.clone(),
+                text_fingerprint: text_fingerprint("these words"),
+            }),
+        });
+        file.next_id = 2;
+
+        let result = reconcile(&mut file, &snapshot, &page_text());
+        assert_eq!(
+            result.states[&1],
+            PdfAnnotationState::Verified,
+            "unchanged sub-line highlight must remain verified"
+        );
+
+        let altered_text = vec![PdfPageText {
+            width_pts: 600.0,
+            height_pts: 800.0,
+            lines: vec![PdfTextLine {
+                text: "Completely different line".to_string(),
+                rect: [60.0, 680.0, 300.0, 700.0],
+            }],
+            ..PdfPageText::default()
+        }];
+        let altered = reconcile(&mut file, &snapshot, &altered_text);
+        assert_eq!(
+            altered.states[&1],
+            PdfAnnotationState::Orphaned,
+            "changed page text must still orphan the highlight"
+        );
     }
 }
