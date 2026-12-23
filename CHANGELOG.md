@@ -4,6 +4,7 @@
 
 - Reader no longer sometimes overwrites highlights and notes that something else, such as a restored backup, put in place while the book is open.
 - When your changes can’t be saved, for example on a full disk, “Close anyway” closes Reader without them. Before, the window could not be closed at all.
+- The title bar of the library reads Library instead of showing a greyed-out button.
 
 ## 0.1.23 — 2026-12-22
 

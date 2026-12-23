@@ -29,8 +29,8 @@ pub(crate) fn titlebar<'a>(
             None,
             Some(iced::widget::Id::new("reader.library")),
         ));
-    } else if window_width >= 520.0 {
-        bar = bar.leading(icon_disabled("book-open", "Browse library"));
+    } else {
+        bar = bar.title(crate::actions::translated_label("Library"));
     }
 
     if is_reading {
