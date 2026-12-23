@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.24 — 2026-12-23
+
+- Books scroll to the search match you select, and chapters open at their beginning.
+- Scroll books and documents with the keyboard.
+- Comics with a damaged page still open.
+- A read-only PDF is left unchanged, and Reader offers to save a copy.
+- Notes that another program saves while the book is open are kept.
+- Choose a missing library file again without losing your place.
+- New books follow the app's light or dark look.
+- Everything in the app grows with the text size you choose in Settings.
+- Menus are calmer and wide enough for their text, and tooltips appear only where an icon needs explaining.
+- The new texts are available in all supported languages.
+
 ## Unreleased
 
 - Reader no longer sometimes overwrites highlights and notes that something else, such as a restored backup, put in place while the book is open.

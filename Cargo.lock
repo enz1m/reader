@@ -1230,7 +1230,7 @@ dependencies = [
 
 [[package]]
 name = "enzim-reader"
-version = "0.1.23"
+version = "0.1.24"
 dependencies = [
  "ab_glyph",
  "cairo-rs",
