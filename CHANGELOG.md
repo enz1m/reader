@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.25 — 2026-12-26
+
+- Choose where extracted and split PDF pages are saved.
+- Changing the details of a signed PDF offers a copy first, so the signature of the original stays valid.
+- Reader says when pages could not be saved.
+- EPUB books show that they are loading.
+
 ## 0.1.24 — 2026-12-23
 
 - Books scroll to the search match you select, and chapters open at their beginning.
