@@ -8,21 +8,20 @@ through explicit save operations.
 
 <table>
   <tr>
-    <td align="center"><a href="docs/screenshots/basic-light.png"><img src="docs/screenshots/basic-light.png" width="200" alt="Reader — Default · Library"></a><br><sub>Default · Library</sub></td>
-    <td align="center"><a href="docs/screenshots/basic-dark.png"><img src="docs/screenshots/basic-dark.png" width="200" alt="Reader — Dark · Library"></a><br><sub>Dark · Library</sub></td>
-    <td align="center"><a href="docs/screenshots/lavender.png"><img src="docs/screenshots/lavender.png" width="200" alt="Reader — Lavender · PDF reading"></a><br><sub>Lavender · PDF reading</sub></td>
-    <td align="center"><a href="docs/screenshots/sage.png"><img src="docs/screenshots/sage.png" width="200" alt="Reader — Sage · EPUB reading"></a><br><sub>Sage · EPUB reading</sub></td>
+    <td align="center"><a href="docs/screenshots/window-light.png"><img src="docs/screenshots/window-light.png" width="390" alt="Reader showing the library with books to continue, light"></a><br><sub>Light</sub></td>
+    <td align="center"><a href="docs/screenshots/window-dark.png"><img src="docs/screenshots/window-dark.png" width="390" alt="Reader showing the library with books to continue, dark"></a><br><sub>Dark</sub></td>
   </tr>
   <tr>
-    <td align="center"><a href="docs/screenshots/ember.png"><img src="docs/screenshots/ember.png" width="200" alt="Reader — Ember · Photo journal"></a><br><sub>Ember · Photo journal</sub></td>
-    <td align="center"><a href="docs/screenshots/lagoon.png"><img src="docs/screenshots/lagoon.png" width="200" alt="Reader — Lagoon · Metadata editor"></a><br><sub>Lagoon · Metadata editor</sub></td>
-    <td align="center"><a href="docs/screenshots/precision.png"><img src="docs/screenshots/precision.png" width="200" alt="Reader — Precision · Search"></a><br><sub>Precision · Search</sub></td>
-    <td align="center"><a href="docs/screenshots/comfort.png"><img src="docs/screenshots/comfort.png" width="200" alt="Reader — Comfort · Arrange pages"></a><br><sub>Comfort · Arrange pages</sub></td>
+    <td align="center"><a href="docs/screenshots/book.png"><img src="docs/screenshots/book.png" width="390" alt="Reader: a book open at its saved place"></a><br><sub>A book open at its saved place</sub></td>
+    <td align="center"><a href="docs/screenshots/pdf.png"><img src="docs/screenshots/pdf.png" width="390" alt="Reader: A PDF document with its page list"></a><br><sub>A PDF document with its page list</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><a href="docs/screenshots/desktop-lavender.webp"><img src="docs/screenshots/desktop-lavender.webp" width="390" alt="Reader over Mail, lavender colours"></a><br><sub>Reader over Mail, lavender colours</sub></td>
+    <td align="center"><a href="docs/screenshots/desktop-moss.webp"><img src="docs/screenshots/desktop-moss.webp" width="390" alt="Reader over Mail, moss colours"></a><br><sub>Reader over Mail, moss colours</sub></td>
   </tr>
 </table>
 
-Click a screenshot to enlarge. Example documents contain original sample text
-and photography from [Unsplash](https://unsplash.com/license).
+Click a screenshot to enlarge. The screenshots show example data.
 
 ## Features
 
