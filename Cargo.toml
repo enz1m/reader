@@ -47,12 +47,12 @@ opt-level = 0
 
 [dependencies]
 iced = { git = "https://github.com/enz1m/enzim-iced.git", rev = "33228146c7c765be4fe168e30e74e7189adb517c", default-features = false, features = ["wgpu", "tiny-skia", "crisp", "web-colors", "thread-pool", "linux-theme-detection", "wayland", "wayland-dlopen", "wayland-decorations", "canvas", "svg", "a11y", "image-without-codecs", "tokio"] }
-enzui-iced-core = { package = "enzui-core", features = ["accesskit"], git = "https://github.com/enz1m/enzui.git", rev = "2c5b9f57d0c02784ae6c69bca019fd5db0aa5948" }
-enzui-iced-theme = { package = "enzui-theme", git = "https://github.com/enz1m/enzui.git", rev = "2c5b9f57d0c02784ae6c69bca019fd5db0aa5948" }
-enzui-iced-widgets = { package = "enzui-widgets", features = ["portal-dbus", "application-dbus"], git = "https://github.com/enz1m/enzui.git", rev = "2c5b9f57d0c02784ae6c69bca019fd5db0aa5948" }
-enzui-iced-parent-lease = { package = "enzui-parent-lease", git = "https://github.com/enz1m/enzui.git", rev = "2c5b9f57d0c02784ae6c69bca019fd5db0aa5948" }
-enzui-iced-icons = { package = "enzui-icons", git = "https://github.com/enz1m/enzui.git", rev = "2c5b9f57d0c02784ae6c69bca019fd5db0aa5948" }
-enzui-resources = { default-features = false, git = "https://github.com/enz1m/enzui.git", rev = "2c5b9f57d0c02784ae6c69bca019fd5db0aa5948" }
+enzui-iced-core = { package = "enzui-core", features = ["accesskit"], git = "https://github.com/enz1m/enzui.git", rev = "6afcaff31c3aafc0efe3250154e45522c61b38f4" }
+enzui-iced-theme = { package = "enzui-theme", git = "https://github.com/enz1m/enzui.git", rev = "6afcaff31c3aafc0efe3250154e45522c61b38f4" }
+enzui-iced-widgets = { package = "enzui-widgets", features = ["portal-dbus", "application-dbus"], git = "https://github.com/enz1m/enzui.git", rev = "6afcaff31c3aafc0efe3250154e45522c61b38f4" }
+enzui-iced-parent-lease = { package = "enzui-parent-lease", git = "https://github.com/enz1m/enzui.git", rev = "6afcaff31c3aafc0efe3250154e45522c61b38f4" }
+enzui-iced-icons = { package = "enzui-icons", git = "https://github.com/enz1m/enzui.git", rev = "6afcaff31c3aafc0efe3250154e45522c61b38f4" }
+enzui-resources = { default-features = false, git = "https://github.com/enz1m/enzui.git", rev = "6afcaff31c3aafc0efe3250154e45522c61b38f4" }
 epub = "2.1"
 quick-xml = "0.41"
 zip = "3"
@@ -64,7 +64,7 @@ poppler-rs = { version = "0.26", features = ["v25_2"] }
 cairo-rs = { version = "0.22", features = ["pdf", "png"] }
 glib = "0.22"
 unicode-bidi = "0.3"
-enzui-iced-agent = { package = "enzui-agent", features = ["iced-consumer"], optional = true, git = "https://github.com/enz1m/enzui.git", rev = "2c5b9f57d0c02784ae6c69bca019fd5db0aa5948" }
+enzui-iced-agent = { package = "enzui-agent", features = ["iced-consumer"], optional = true, git = "https://github.com/enz1m/enzui.git", rev = "6afcaff31c3aafc0efe3250154e45522c61b38f4" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
@@ -75,7 +75,7 @@ zbus = { version = "5", default-features = false, features = ["tokio"] }
 # xdg-foreign chooser parenting is Linux-specific.
 [target.'cfg(target_os = "linux")'.dependencies]
 rustix = { version = "1", default-features = false, features = ["fs", "std"] }
-enzui-iced-wayland = { package = "enzui-wayland", git = "https://github.com/enz1m/enzui.git", rev = "2c5b9f57d0c02784ae6c69bca019fd5db0aa5948" }
+enzui-iced-wayland = { package = "enzui-wayland", git = "https://github.com/enz1m/enzui.git", rev = "6afcaff31c3aafc0efe3250154e45522c61b38f4" }
 
 [dev-dependencies]
 # Render tests use the same pinned iced implementation as the application.
