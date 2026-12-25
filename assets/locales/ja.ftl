@@ -150,3 +150,6 @@ reader-no-footnotes-body = この本には脚注も巻末注もありません�
 reader-no-file-open = 開いているファイルはありません
 reader-unsaved-title = このメモを保存しますか？
 reader-unsaved-message = 保存しない場合、入力した内容は失われます。
+
+reader-signed-metadata-title = このPDFには署名があります
+reader-signed-metadata-question = これらの情報を変更すると署名が無効になります。元のファイルと同じフォルダにコピーを保存しますか？

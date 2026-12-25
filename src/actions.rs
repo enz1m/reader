@@ -196,6 +196,7 @@ pub(crate) fn translated_label(label: &str) -> String {
         "Choose a certificate" => "reader-chooser-certificate",
         "Save signed PDF" => "reader-chooser-signed",
         "Save a copy" => "reader-chooser-copy",
+        "This PDF is signed" => "reader-signed-metadata-title",
         "Save extracted pages" => "reader-chooser-extract",
         "Choose a folder for the pages" => "reader-chooser-split",
         "Documents" => "reader-documents",

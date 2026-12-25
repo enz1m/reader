@@ -150,3 +150,6 @@ reader-no-footnotes-body = এই বইয়ে পাদটীকা বা �
 reader-no-file-open = কোনো ফাইল খোলা নেই
 reader-unsaved-title = এই নোটটি সংরক্ষণ করবেন?
 reader-unsaved-message = সংরক্ষণ না করলে আপনি যা লিখেছেন তা হারিয়ে যাবে।
+
+reader-signed-metadata-title = এই PDF স্বাক্ষরিত
+reader-signed-metadata-question = এই তথ্য বদলালে স্বাক্ষরটি আর বৈধ থাকবে না। মূল ফাইলের পাশে একটি কপি রাখবেন?

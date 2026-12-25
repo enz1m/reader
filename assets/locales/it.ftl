@@ -149,3 +149,6 @@ reader-no-footnotes-body = Questo libro non ha note a piè di pagina né note fi
 reader-no-file-open = Nessun file aperto
 reader-unsaved-title = Salvare questa nota?
 reader-unsaved-message = Se non lo salvi, ciò che hai scritto andrà perso.
+
+reader-signed-metadata-title = Questo PDF è firmato
+reader-signed-metadata-question = La modifica di questi dati invaliderà la firma. Salvare una copia accanto all’originale?

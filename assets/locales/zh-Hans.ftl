@@ -150,3 +150,6 @@ reader-no-footnotes-body = 此书没有脚注或尾注。
 reader-no-file-open = 没有打开的文件
 reader-unsaved-title = 要保存此笔记吗？
 reader-unsaved-message = 如果不保存，您输入的内容将会丢失。
+
+reader-signed-metadata-title = 此 PDF 已签名
+reader-signed-metadata-question = 更改这些信息会使签名失效。要在原文件所在的文件夹中保存副本吗？

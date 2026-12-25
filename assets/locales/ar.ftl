@@ -111,3 +111,6 @@ reader-print-pdf-only = طباعة (ملفات PDF المحفوظة فقط)
 reader-print-failed = تعذّرت طباعة ملف PDF.
 reader-unsaved-title = هل تريد حفظ هذه الملاحظة؟
 reader-unsaved-message = إذا لم تحفظها، فستفقد ما كتبته.
+
+reader-signed-metadata-title = ملف PDF هذا موقّع
+reader-signed-metadata-question = سيؤدي تغيير هذه التفاصيل إلى إبطال التوقيع. هل تريد حفظ نسخة بجانب الملف الأصلي؟

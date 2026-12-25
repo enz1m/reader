@@ -84,6 +84,7 @@ pub enum PendingPageAction {
     DeletePages(Vec<u64>),
     /// Wipe the whole `/Info` dictionary (`Clear all metadata`).
     ClearMetadata,
+    SaveMetadataCopy(Option<crate::plumbing::pdf_ops::MetadataDateRemoval>),
     /// Remove explicitly emptied creation and modification dates.
     RemoveMetadataDates(crate::plumbing::pdf_ops::MetadataDateRemoval),
 }
@@ -95,6 +96,7 @@ impl PendingPageAction {
             PendingPageAction::DeleteAnnotation(_) => "Delete annotation",
             PendingPageAction::DeletePage(_) => "Delete page",
             PendingPageAction::DeletePages(_) => "Delete pages",
+            PendingPageAction::SaveMetadataCopy(_) => "This PDF is signed",
             PendingPageAction::ClearMetadata => "Clear all metadata",
             PendingPageAction::RemoveMetadataDates(_) => "Remove PDF dates",
         }
@@ -106,6 +108,7 @@ impl PendingPageAction {
             PendingPageAction::DeleteAnnotation(_) => "Delete annotation",
             PendingPageAction::DeletePage(_) => "Delete page",
             PendingPageAction::DeletePages(_) => "Delete pages",
+            PendingPageAction::SaveMetadataCopy(_) => "Save a copy",
             PendingPageAction::ClearMetadata => "Clear Metadata",
             PendingPageAction::RemoveMetadataDates(_) => "Remove dates",
         }

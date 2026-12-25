@@ -149,3 +149,6 @@ reader-no-footnotes-body = Ta książka nie ma przypisów dolnych ani końcowych
 reader-no-file-open = Brak otwartego pliku
 reader-unsaved-title = Zapisać tę notatkę?
 reader-unsaved-message = Jeśli go nie zapiszesz, wpisane dane zostaną utracone.
+
+reader-signed-metadata-title = Ten PDF jest podpisany
+reader-signed-metadata-question = Zmiana tych danych unieważni podpis. Zapisać kopię obok oryginału?

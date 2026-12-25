@@ -150,3 +150,6 @@ reader-no-footnotes-body = В этой книге нет сносок и кон�
 reader-no-file-open = Нет открытого файла
 reader-unsaved-title = Сохранить эту заметку?
 reader-unsaved-message = Если не сохранить, введённые данные будут потеряны.
+
+reader-signed-metadata-title = Этот PDF подписан
+reader-signed-metadata-question = Если изменить эти сведения, подпись станет недействительной. Сохранить копию рядом с оригиналом?

@@ -149,3 +149,6 @@ reader-no-footnotes-body = Ce livre n’a ni notes de bas de page ni notes de fi
 reader-no-file-open = Aucun fichier ouvert
 reader-unsaved-title = Enregistrer cette note ?
 reader-unsaved-message = Si vous ne l’enregistrez pas, votre saisie sera perdue.
+
+reader-signed-metadata-title = Ce PDF est signé
+reader-signed-metadata-question = La modification de ces informations invalidera la signature. Enregistrer une copie à côté de l’original ?

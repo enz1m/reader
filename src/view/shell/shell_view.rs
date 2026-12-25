@@ -53,14 +53,17 @@ pub fn view<'a>(
 
     let confirmation = model.pending_page_action.as_ref().map(|action| {
         enz_confirm_dialog(
-            action.title(),
+            crate::actions::translated_label(action.title()),
             confirm_message(model, action),
             &model.page_confirm_state,
             Msg::PageConfirmEvent,
         )
-        .confirm_label(action.confirm_label())
+        .confirm_label(crate::actions::translated_label(action.confirm_label()))
         .cancel_label("Cancel")
-        .destructive(true)
+        .destructive(!matches!(
+            action,
+            crate::model::PendingPageAction::SaveMetadataCopy(_)
+        ))
         .alert(true)
         .id_prefix("reader-page-confirm")
     });

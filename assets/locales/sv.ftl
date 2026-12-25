@@ -149,3 +149,6 @@ reader-no-footnotes-body = Den här boken har inga fotnoter eller slutnoter.
 reader-no-file-open = Ingen fil är öppen
 reader-unsaved-title = Spara den här anteckningen?
 reader-unsaved-message = Om du inte sparar det går det du har skrivit förlorat.
+
+reader-signed-metadata-title = Den här PDF-filen är signerad
+reader-signed-metadata-question = Om du ändrar uppgifterna blir signaturen ogiltig. Vill du spara en kopia bredvid originalet?

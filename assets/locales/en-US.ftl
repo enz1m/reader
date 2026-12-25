@@ -150,3 +150,6 @@ reader-no-footnotes-body = This book has no footnotes or endnotes.
 reader-no-file-open = No file open
 reader-unsaved-title = Save this note?
 reader-unsaved-message = If you don’t save it, what you typed is lost.
+
+reader-signed-metadata-title = This PDF is signed
+reader-signed-metadata-question = Changing these details will invalidate the signature. Save a copy next to the original?

@@ -37,6 +37,9 @@ impl App {
                 self.model.error = None;
                 self.model.announce("Metadata saved");
             }
+            Err(error) if error.requires_metadata_copy() => {
+                self.ask(model::PendingPageAction::SaveMetadataCopy(Some(confirmed)));
+            }
             Err(error) => {
                 let failure = crate::user_copy::PdfWriteFailure::new(
                     crate::user_copy::PdfWriteOperation::SaveMetadata,
@@ -105,6 +108,42 @@ impl App {
                 for id in ids {
                     self.delete_page(id);
                 }
+                Task::none()
+            }
+            model::PendingPageAction::SaveMetadataCopy(edit) => {
+                let Some(source) = self.model.file_path.as_deref() else {
+                    return Task::none();
+                };
+                for number in 1..=100 {
+                    let suffix = if number == 1 {
+                        "_copy".to_owned()
+                    } else {
+                        format!("_copy_{number}")
+                    };
+                    let copy = crate::picker::beside_with_suffix(source, &suffix);
+                    let result = match edit {
+                        Some(removal) => plumbing::pdf_ops::save_metadata(
+                            source,
+                            &self.model.metadata,
+                            removal,
+                            Some(&copy),
+                        )
+                        .map(|_| ()),
+                        None => plumbing::pdf_ops::clear_metadata_to(source, Some(&copy)),
+                    };
+                    match result {
+                        Ok(()) => return self.open(copy),
+                        Err(error) if error.is_already_exists() => continue,
+                        Err(error) => {
+                            self.report_pdf_write_failure(
+                                crate::user_copy::PdfWriteOperation::SaveMetadata,
+                                error,
+                            );
+                            return Task::none();
+                        }
+                    }
+                }
+                self.model.refuse("A copy with that name already exists.");
                 Task::none()
             }
             model::PendingPageAction::ClearMetadata => {
@@ -182,6 +221,9 @@ impl App {
                 self.model.metadata_baseline = plumbing::pdf_ops::PdfMetadata::default();
                 self.model.error = None;
                 self.model.announce("Metadata cleared");
+            }
+            Err(error) if error.requires_metadata_copy() => {
+                self.ask(model::PendingPageAction::SaveMetadataCopy(None));
             }
             Err(error) if error.was_published() => {
                 self.model.metadata = plumbing::pdf_ops::PdfMetadata::default();

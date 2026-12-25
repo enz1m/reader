@@ -212,6 +212,7 @@ pub use write::{
     PdfWriteError, clear_metadata, remove_password, set_password, write_metadata,
     write_metadata_with_date_removal,
 };
+pub(crate) use write::{clear_metadata_to, save_metadata};
 use write::{
     conditional_replace_authority, create_new_bytes, read_retained_bytes, save_document,
     serialize_document_bounded,

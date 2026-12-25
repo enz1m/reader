@@ -150,3 +150,6 @@ reader-no-footnotes-body = Buku ini tidak memiliki catatan kaki atau catatan akh
 reader-no-file-open = Tidak ada file yang terbuka
 reader-unsaved-title = Simpan catatan ini?
 reader-unsaved-message = Jika tidak disimpan, yang Anda ketik akan hilang.
+
+reader-signed-metadata-title = PDF ini ditandatangani
+reader-signed-metadata-question = Mengubah detail ini akan membatalkan keabsahan tanda tangan. Simpan salinan di folder yang sama?

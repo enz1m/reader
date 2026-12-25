@@ -120,6 +120,9 @@ pub fn confirm_message(model: &Model, action: &crate::model::PendingPageAction) 
             "Remove {} pages from the arrangement? You can undo this.",
             ids.len()
         ),
+        PendingPageAction::SaveMetadataCopy(_) => {
+            enzui_iced_core::localization::text("reader-signed-metadata-question")
+        }
         PendingPageAction::ClearMetadata => crate::actions::translated_label(
             "Remove every metadata field from this PDF? This rewrites the file.",
         ),

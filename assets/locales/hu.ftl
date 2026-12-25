@@ -149,3 +149,6 @@ reader-no-footnotes-body = Ennek a könyvnek nincsenek láb- vagy végjegyzetei.
 reader-no-file-open = Nincs megnyitott fájl
 reader-unsaved-title = Menti ezt a jegyzetet?
 reader-unsaved-message = Ha nem menti, a beírt adatok elvesznek.
+
+reader-signed-metadata-title = Ez a PDF alá van írva
+reader-signed-metadata-question = Az adatok módosítása érvényteleníti az aláírást. Menti a másolatot az eredeti mellé?

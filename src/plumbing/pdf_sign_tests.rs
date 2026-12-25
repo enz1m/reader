@@ -131,3 +131,40 @@ fn a_certificate_signature_verifies_and_catches_tampering() {
         );
     }
 }
+
+#[test]
+fn signed_metadata_changes_only_reach_a_new_copy() {
+    use crate::plumbing::pdf_ops;
+    let signer = Signer::from_pkcs12(&test_signer("test"), "test").unwrap();
+    let signed = sign_with_certificate(
+        Document::load(FIXTURE).unwrap(),
+        &signer,
+        Placement {
+            page: 0,
+            x: 72.0,
+            y: 120.0,
+            width: 200.0,
+            height: 60.0,
+        },
+    )
+    .unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let source = dir.path().join("signed.pdf");
+    let copy = dir.path().join("copy.pdf");
+    std::fs::write(&source, &signed).unwrap();
+    let mut meta = pdf_ops::read_metadata(&source).unwrap();
+    meta.title = "New title".into();
+    assert!(
+        pdf_ops::write_metadata(&source, &meta)
+            .unwrap_err()
+            .requires_metadata_copy()
+    );
+    assert!(
+        pdf_ops::clear_metadata(&source)
+            .unwrap_err()
+            .requires_metadata_copy()
+    );
+    let saved = pdf_ops::save_metadata(&source, &meta, Default::default(), Some(&copy)).unwrap();
+    assert_eq!(saved.title, meta.title);
+    assert_eq!(std::fs::read(source).unwrap(), signed);
+}

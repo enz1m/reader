@@ -149,3 +149,6 @@ reader-state-folder-error = Der Bibliotheksordner konnte nicht geöffnet werden.
 reader-thumbnails-pdf-only = Seitenvorschauen sind nur für PDF-Dateien verfügbar.
 reader-unsaved-title = Diese Notiz speichern?
 reader-unsaved-message = Wenn Sie es nicht speichern, gehen Ihre Eingaben verloren.
+
+reader-signed-metadata-title = Dieses PDF ist signiert
+reader-signed-metadata-question = Wenn du diese Angaben änderst, wird die Signatur ungültig. Eine Kopie neben dem Original speichern?

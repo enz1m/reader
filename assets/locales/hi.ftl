@@ -150,3 +150,6 @@ reader-no-footnotes-body = इस किताब में फ़ुटनो�
 reader-no-file-open = कोई फ़ाइल खुली नहीं है
 reader-unsaved-title = यह नोट सहेजें?
 reader-unsaved-message = अगर आप इसे नहीं सहेजते, तो आपका लिखा हुआ खो जाएगा।
+
+reader-signed-metadata-title = इस PDF पर हस्ताक्षर हैं
+reader-signed-metadata-question = ये जानकारी बदलने से हस्ताक्षर अमान्य हो जाएँगे। मूल फ़ाइल के साथ एक प्रति सहेजें?
