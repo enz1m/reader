@@ -42,13 +42,7 @@ impl App {
                     crate::user_copy::PdfWriteOperation::SaveMetadata,
                     error,
                 );
-                if std::env::var("ENZUI_DIAGNOSTICS").as_deref() == Ok("1") {
-                    eprintln!(
-                        "[READER_PDF_WRITE] operation={:?} diagnostic={:?}",
-                        crate::user_copy::PdfWriteOperation::SaveMetadata,
-                        failure.diagnostic()
-                    );
-                }
+                failure.log_diagnostic();
                 let summary = failure.user_summary();
                 self.model.error = Some(summary.clone());
                 self.model.metadata_save_failure = Some(model::MetadataSaveFailure {
@@ -66,13 +60,8 @@ impl App {
         error: plumbing::pdf_ops::PdfWriteError,
     ) {
         let failure = crate::user_copy::PdfWriteFailure::new(operation, error);
-        if std::env::var("ENZUI_DIAGNOSTICS").as_deref() == Ok("1") {
-            eprintln!(
-                "[READER_PDF_WRITE] operation={operation:?} diagnostic={:?}",
-                failure.diagnostic()
-            );
-        }
-        self.model.error = Some(failure.user_summary());
+        failure.log_diagnostic();
+        self.model.refuse(failure.user_summary());
     }
 
     // Use the full page count because eagerly rendered pages are capped.
@@ -162,15 +151,18 @@ impl App {
             }
             None => plumbing::pdf_ops::ExtractUncertainKind::NotPublished,
         };
-        let uncertain_label = match &uncertain_kind {
-            plumbing::pdf_ops::ExtractUncertainKind::Durable => "durability uncertain",
-            plumbing::pdf_ops::ExtractUncertainKind::Lost { .. } => "identity lost",
-            plumbing::pdf_ops::ExtractUncertainKind::NotPublished => "no destination published",
+        let saved = match completed_count {
+            0 => "No page was saved completely.".to_string(),
+            1 => "Only 1 page was saved.".to_string(),
+            count => format!("Only {count} pages were saved."),
         };
-        // No pathnames: the raw diagnostic contains the failing candidate's path.
-        let message = format!(
-            "A split publication left {completed_count} retained output(s) and one failing output ({uncertain_label}); no pathname is exposed. Dismiss abandons the retained handles without cleaning up the on-disk files.",
-        );
+        let message = match uncertain_kind {
+            plumbing::pdf_ops::ExtractUncertainKind::NotPublished => {
+                format!("{saved} The next one could not be written.")
+            }
+            _ if completed_count == 0 => "One file may be incomplete.".to_string(),
+            _ => format!("{saved} The file after that may be incomplete."),
+        };
         self.model.extract_uncertain_publication = Some(model::ExtractUncertainPublication {
             completed_count,
             uncertain_kind,

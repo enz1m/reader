@@ -44,7 +44,7 @@ pub(crate) fn notices(model: &Model) -> Vec<EnzNotice<Msg>> {
     if let Some(debt) = model.extract_uncertain_publication.as_ref() {
         notices.push(
             EnzNotice::new("reader-extract-uncertain", debt.message.clone(), ToastTone::Error)
-                .description("Retained extract/split output custody. Verify the outputs, then Dismiss to abandon the retained handles; Dismiss does not clean up the on-disk files. Leave the warning to keep the window open.")
+                .description("Check the folder and its free space, then try again. The saved pages stay where they are. Reader stays open until you dismiss this message.")
                 .on_dismiss(Msg::DismissExtractUncertainPublication),
         );
     }
