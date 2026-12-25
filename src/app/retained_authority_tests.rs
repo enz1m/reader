@@ -9,8 +9,6 @@ use crate::message::Msg;
 use crate::model::{Format, Overlay, Screen};
 use crate::pages::{PageArrangement, PageSource};
 use crate::plumbing::pdf_ops;
-use enzui_iced_core::modal::DismissCause;
-use enzui_iced_widgets::confirm_dialog::ConfirmDialogEvent;
 
 fn tmpdir(label: &str) -> std::path::PathBuf {
     let path = std::env::temp_dir().join(format!(
@@ -189,10 +187,12 @@ fn split_second_output_failure_retains_first_plus_uncertain_second_and_gates_clo
         2,
         "injected split second-output durability failure",
     );
+    app.picker = crate::picker::Picker::with_backend(Box::new(
+        crate::picker::tests::ScriptedBackend::silent(),
+    ));
     let _ = app.update(Msg::RequestSplitPdf);
-    let _ = app.update(Msg::PageConfirmEvent(ConfirmDialogEvent::Resolved(
-        DismissCause::DefaultAction,
-    )));
+    let result = app.page_export.as_ref().unwrap().write(&dir);
+    let _ = app.update(Msg::PagesExported(result));
 
     let debt = app
         .extract_publication_debt

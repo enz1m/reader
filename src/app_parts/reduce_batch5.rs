@@ -174,8 +174,7 @@ impl App {
         if self.model.arrangement_publication.is_some() {
             return Task::none();
         }
-        self.ask(model::PendingPageAction::ExtractPage(id));
-        Task::none()
+        self.extract_pages(&[id])
     }
 
     pub(crate) fn batch5_apply_page_arrangement(&mut self) -> Task<Msg> {

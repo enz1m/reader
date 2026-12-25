@@ -72,6 +72,7 @@ impl App {
             arrangement_publication_slot: None,
             arrangement_uncertain_authority: None,
             extract_publication_debt: None,
+            page_export: None,
             load_controller: persistence::BlockingLoadController::default(),
             document_load_controller: persistence::BlockingLoadController::default(),
             pending_document_load: None,

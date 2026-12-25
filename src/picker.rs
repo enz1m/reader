@@ -23,6 +23,10 @@ pub enum PickerTarget {
     SaveSigned,
     /// Choose where an editable copy of a read-only PDF is written.
     SaveCopy,
+    /// Choose where extracted pages are written, as one PDF.
+    ExtractPages,
+    /// Choose the folder that receives one PDF for each page.
+    SplitFolder,
 }
 
 impl PickerTarget {
@@ -30,7 +34,10 @@ impl PickerTarget {
     pub fn operation(self) -> PortalOperation {
         match self {
             Self::OpenBook | Self::MergePdf | Self::SigningCertificate => PortalOperation::OpenFile,
-            Self::SaveArrangement | Self::SaveSigned | Self::SaveCopy => PortalOperation::SaveFile,
+            Self::SaveArrangement | Self::SaveSigned | Self::SaveCopy | Self::ExtractPages => {
+                PortalOperation::SaveFile
+            }
+            Self::SplitFolder => PortalOperation::OpenDirectory,
         }
     }
 
@@ -43,13 +50,16 @@ impl PickerTarget {
             Self::SigningCertificate => "Choose a certificate",
             Self::SaveSigned => "Save signed PDF",
             Self::SaveCopy => "Save a copy",
+            Self::ExtractPages => "Save extracted pages",
+            Self::SplitFolder => "Choose a folder for the pages",
         })
     }
 
     /// The dropdown filters: a default combined "Documents" entry (including CBZ) plus PDF
     /// and EPUB entries.
-    pub fn filters(self) -> (FileFilter, Vec<FileFilter>) {
-        match self {
+    pub fn filters(self) -> Option<(FileFilter, Vec<FileFilter>)> {
+        Some(match self {
+            Self::SplitFolder => return None,
             Self::OpenBook => {
                 let documents = FileFilter::new(crate::actions::translated_label("Documents"))
                     .glob("*.pdf")
@@ -59,7 +69,11 @@ impl PickerTarget {
                 let epub = FileFilter::new("EPUB").glob("*.epub");
                 (documents.clone(), vec![documents, pdf, epub])
             }
-            Self::SaveArrangement | Self::MergePdf | Self::SaveSigned | Self::SaveCopy => {
+            Self::SaveArrangement
+            | Self::MergePdf
+            | Self::SaveSigned
+            | Self::SaveCopy
+            | Self::ExtractPages => {
                 let pdf = FileFilter::new("PDF").glob("*.pdf");
                 (pdf.clone(), vec![pdf])
             }
@@ -70,15 +84,16 @@ impl PickerTarget {
                         .glob("*.pfx");
                 (p12.clone(), vec![p12])
             }
-        }
+        })
     }
 
     fn suggested_name(self) -> Option<&'static str> {
         match self {
-            Self::OpenBook | Self::MergePdf | Self::SigningCertificate => None,
+            Self::OpenBook | Self::MergePdf | Self::SigningCertificate | Self::SplitFolder => None,
             Self::SaveArrangement => Some("arranged-document.pdf"),
             Self::SaveSigned => Some("signed.pdf"),
             Self::SaveCopy => Some("copy.pdf"),
+            Self::ExtractPages => Some("pages.pdf"),
         }
     }
 }
@@ -200,6 +215,17 @@ impl Picker {
         self.next_save_as = Some(path);
     }
 
+    fn options(&mut self, target: PickerTarget) -> ChooserOptions {
+        let mut options = ChooserOptions::new().title(target.title());
+        if let Some((current, filters)) = target.filters() {
+            options = options.current_filter(current);
+            for filter in filters {
+                options = options.filter(filter);
+            }
+        }
+        self.save_as_options(target, options)
+    }
+
     fn save_as_options(&mut self, target: PickerTarget, options: ChooserOptions) -> ChooserOptions {
         let suggested = self.next_save_as.take();
         match suggested
@@ -226,14 +252,7 @@ impl Picker {
             return Ok(());
         }
 
-        let (current, filters) = target.filters();
-        let mut options = ChooserOptions::new()
-            .title(target.title())
-            .current_filter(current);
-        for filter in filters {
-            options = options.filter(filter);
-        }
-        options = self.save_as_options(target, options);
+        let options = self.options(target);
 
         self.session.start(target, target.operation(), options)
     }
@@ -253,14 +272,7 @@ impl Picker {
             return Ok(());
         }
 
-        let (current, filters) = target.filters();
-        let mut options = ChooserOptions::new()
-            .title(target.title())
-            .current_filter(current);
-        for filter in filters {
-            options = options.filter(filter);
-        }
-        options = self.save_as_options(target, options);
+        let options = self.options(target);
 
         self.session.start_parented(
             target,

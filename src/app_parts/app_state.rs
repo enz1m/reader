@@ -65,6 +65,8 @@ pub struct App {
     // vetoes close and writes.
     pub(crate) arrangement_uncertain_authority:
         Option<crate::plumbing::pdf_ops::ArrangementUncertainAuthority>,
+    // Pages being extracted or split, from the choice of their destination on.
+    pub(crate) page_export: Option<super::page_export::PageExport>,
     // Keep output custody until acknowledgement, without claiming that published files were
     // removed.
     pub(crate) extract_publication_debt: Option<crate::plumbing::pdf_ops::ExtractPublicationDebt>,

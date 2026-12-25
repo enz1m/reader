@@ -62,7 +62,7 @@ fn pdf_mutations_preserve_file_authority_and_reject_aliased_destinations() {
         std::fs::write(&dest, b"previous bytes").unwrap();
         std::fs::hard_link(&dest, &alias).unwrap();
 
-        extract_page(&pdf, 0, &dest).expect_err("hard-linked destination is refused");
+        extract_pages(&pdf, &[0], &dest).expect_err("hard-linked destination is refused");
 
         assert_eq!(std::fs::read(&dest).unwrap(), b"previous bytes");
         assert_eq!(std::fs::read(&alias).unwrap(), b"previous bytes");

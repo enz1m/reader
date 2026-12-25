@@ -84,9 +84,20 @@ fn bulk_delete_requires_confirmation_and_extract_preserves_the_source() {
         let dir = tmpdir("grid-extract");
         let (mut app, pdf) = app_in_arranger(&dir);
         let all = ids(&app);
+        let backend = crate::picker::tests::ScriptedBackend::silent();
+        let log = backend.log();
+        app.picker = crate::picker::Picker::with_backend(Box::new(backend));
         let _ = app.update(Msg::RequestExtractPages(vec![all[4], all[1]]));
-        confirm(&mut app);
-        let out = dir.join("doc-pages-2-5.pdf");
+        assert_eq!(
+            log.lock().unwrap().names,
+            [Some("doc-pages-2-5.pdf".to_string())],
+            "it asks where the pages go"
+        );
+        let out = dir.join("chosen.pdf");
+        std::fs::write(&out, b"replaced after the chooser asked").unwrap();
+        let result = app.page_export.as_ref().unwrap().write(&out);
+        let _ = app.update(Msg::PagesExported(result));
+        assert!(app.page_export.is_none());
         assert!(out.exists(), "wrote {out:?}");
         assert_eq!(pdf_ops::page_count(&out).unwrap(), 2);
         assert_eq!(

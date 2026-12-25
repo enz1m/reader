@@ -27,6 +27,8 @@ use crate::{message, model, pdf, plumbing, services, view};
 mod app_state;
 #[path = "app_parts/classify.rs"]
 mod classify;
+#[path = "app_parts/page_export.rs"]
+mod page_export;
 #[path = "app_parts/reduce_batch1.rs"]
 mod reduce_batch1;
 #[path = "app_parts/reduce_batch2.rs"]
@@ -48,6 +50,7 @@ mod support;
 pub use app_state::App;
 pub(crate) use classify::AVAILABILITY_BATCH;
 pub use classify::{classify_event, classify_event_in};
+pub use page_export::PageExportResult;
 pub(crate) use support::{
     AdmissionResult, AnnotationCustody, AvailabilityScan, BUSY_RETRY_INTERVAL,
     BlockingOccupancyGuard, CLOSE_DRAIN_BUDGET, CLOSE_DRAIN_TICK, DebtStatus, EditCommentOutcome,

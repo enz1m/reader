@@ -612,6 +612,8 @@ pub enum Msg {
     RotatePageRight(u64),
     /// `Split into pages` / `Split PDF`: asks first, since it writes N files.
     RequestSplitPdf,
+    /// Extracted or split pages are on disk, or could not be written.
+    PagesExported(crate::app::PageExportResult),
     /// Toggle between `Paginated Mode` and `Scrolled Mode` (EPUB).
     ToggleEpubViewMode,
 

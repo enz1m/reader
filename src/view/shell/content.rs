@@ -116,16 +116,8 @@ pub fn confirm_message(model: &Model, action: &crate::model::PendingPageAction) 
             "Remove {} from the arrangement? You can undo this.",
             page_label(*id)
         ),
-        PendingPageAction::ExtractPage(id) => format!(
-            "Write {} to a new PDF beside this one? The original is not changed.",
-            page_label(*id)
-        ),
         PendingPageAction::DeletePages(ids) => format!(
             "Remove {} pages from the arrangement? You can undo this.",
-            ids.len()
-        ),
-        PendingPageAction::ExtractPages(ids) => format!(
-            "Write these {} pages to one new PDF beside this one? The original is not changed.",
             ids.len()
         ),
         PendingPageAction::ClearMetadata => crate::actions::translated_label(
@@ -139,11 +131,5 @@ pub fn confirm_message(model: &Model, action: &crate::model::PendingPageAction) 
                 (false, false) => "No PDF dates are selected for removal.",
             })
         }
-        // Names the COUNT, because "split this PDF" understates what happens
-        // when the document has 300 pages and 300 files land beside it.
-        PendingPageAction::SplitPdf => format!(
-            "Write each of the {} pages as its own PDF beside this one? The original is not changed.",
-            model.total_page_count.max(model.page_count)
-        ),
     }
 }

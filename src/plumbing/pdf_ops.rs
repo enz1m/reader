@@ -190,9 +190,8 @@ pub(crate) use annotations::{
     annotation_fingerprint, highlight_rgb, snapshot_from_document, text_fingerprint,
 };
 pub use arrange::{
-    ArrangementPublication, extract_destination, extract_page,
-    extract_page_no_clobber_with_custody, extract_pages_no_clobber_with_custody,
-    publish_arrangement, publish_arrangement_with_custody, split_pdf, split_pdf_with_custody,
+    ArrangementPublication, extract_destination, extract_pages, publish_arrangement,
+    publish_arrangement_with_custody, split_pdf_with_custody,
 };
 pub use metadata::{
     DocProperties, MALFORMED_PDF_DATE_WARNING, MetadataDateRemoval, MetadataField,

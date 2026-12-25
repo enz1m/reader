@@ -2,6 +2,7 @@
 
 use super::*;
 
+use crate::picker::PickerTarget;
 use iced::Task;
 
 impl App {
@@ -206,6 +207,14 @@ impl App {
                 return Task::none();
             }
         }
+        if matches!(
+            target,
+            PickerTarget::ExtractPages | PickerTarget::SplitFolder
+        ) && !matches!(&outcome, PortalOutcome::Completed(result)
+                if crate::picker::first_local_file(result).is_some())
+        {
+            self.page_export = None;
+        }
         match &outcome {
             PortalOutcome::Completed(result) => match crate::picker::first_local_file(result) {
                 Some(path) => {
@@ -226,6 +235,9 @@ impl App {
                         }
                         crate::picker::PickerTarget::SaveSigned => self.write_signed_copy(path),
                         crate::picker::PickerTarget::SaveCopy => self.write_editable_copy(path),
+                        PickerTarget::ExtractPages | PickerTarget::SplitFolder => {
+                            self.write_chosen_pages(path)
+                        }
                         crate::picker::PickerTarget::MergePdf => {
                             Task::done(Msg::MergePathChanged(path.to_string_lossy().into_owned()))
                                 .chain(Task::done(Msg::MergePdf))
@@ -255,6 +267,9 @@ impl App {
                     }
                     crate::picker::PickerTarget::SaveCopy => {
                         "That destination is not a local file, so the copy was not saved."
+                    }
+                    PickerTarget::ExtractPages | PickerTarget::SplitFolder => {
+                        "That destination is not on this computer, so the pages were not saved."
                     }
                 }
                 .to_string());

@@ -474,6 +474,10 @@ impl App {
             && self.arrangement_uncertain_authority.is_none()
             && self.arrangement_publication_slot.is_none()
             && self.extract_publication_debt.is_none()
+            && !self
+                .page_export
+                .as_ref()
+                .is_some_and(|export| export.writing)
             && self.model.extract_uncertain_publication.is_none()
             && self.model.metadata_save_failure.is_none()
             && !writer_still_running

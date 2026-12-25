@@ -566,10 +566,10 @@ impl App {
             }
             Msg::RequestDeletePages(ids) => self.request_delete_pages(ids),
             Msg::RequestExtractPages(ids) => {
-                if self.model.arrangement_publication.is_none() && !ids.is_empty() {
-                    self.ask(model::PendingPageAction::ExtractPages(ids));
+                if self.model.arrangement_publication.is_some() {
+                    return Task::none();
                 }
-                Task::none()
+                self.extract_pages(&ids)
             }
             Msg::ApplyPageArrangement => self.batch5_apply_page_arrangement(),
             Msg::SavePageArrangementAs => self.batch5_save_page_arrangement_as(),
@@ -616,6 +616,7 @@ impl App {
             Msg::TogglePageViewMode => self.toggle_page_view_mode(),
             Msg::RotatePageLeft(id) => self.batch6_rotate_page_left(id),
             Msg::RotatePageRight(id) => self.batch6_rotate_page_right(id),
+            Msg::PagesExported(result) => self.pages_exported(result),
             Msg::RequestSplitPdf => self.batch6_request_split_pdf(),
             Msg::ToggleEpubViewMode => self.batch6_toggle_epub_view_mode(),
 

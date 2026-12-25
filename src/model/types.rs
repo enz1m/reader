@@ -80,21 +80,12 @@ pub enum PendingPageAction {
     DeleteAnnotation(u64),
     /// Delete the page whose arranger entry id is carried.
     DeletePage(u64),
-    /// Extract the page whose arranger entry id is carried, to a derived
-    /// sibling path.
-    ExtractPage(u64),
     /// Delete several arranger pages at once.
     DeletePages(Vec<u64>),
-    /// Extract several pages into one new PDF beside this one.
-    ExtractPages(Vec<u64>),
     /// Wipe the whole `/Info` dictionary (`Clear all metadata`).
     ClearMetadata,
     /// Remove explicitly emptied creation and modification dates.
     RemoveMetadataDates(crate::plumbing::pdf_ops::MetadataDateRemoval),
-    /// `Split into pages` — write every page out as its own file. It asks
-    /// because it writes N files beside the source, which for a 300-page PDF
-    /// is a surprise the user should get to decline.
-    SplitPdf,
 }
 
 impl PendingPageAction {
@@ -103,12 +94,9 @@ impl PendingPageAction {
         match self {
             PendingPageAction::DeleteAnnotation(_) => "Delete annotation",
             PendingPageAction::DeletePage(_) => "Delete page",
-            PendingPageAction::ExtractPage(_) => "Extract this page",
             PendingPageAction::DeletePages(_) => "Delete pages",
-            PendingPageAction::ExtractPages(_) => "Extract pages",
             PendingPageAction::ClearMetadata => "Clear all metadata",
             PendingPageAction::RemoveMetadataDates(_) => "Remove PDF dates",
-            PendingPageAction::SplitPdf => "Split into pages",
         }
     }
 
@@ -117,25 +105,10 @@ impl PendingPageAction {
         match self {
             PendingPageAction::DeleteAnnotation(_) => "Delete annotation",
             PendingPageAction::DeletePage(_) => "Delete page",
-            PendingPageAction::ExtractPage(_) => "Extract",
             PendingPageAction::DeletePages(_) => "Delete pages",
-            PendingPageAction::ExtractPages(_) => "Extract",
             PendingPageAction::ClearMetadata => "Clear Metadata",
             PendingPageAction::RemoveMetadataDates(_) => "Remove dates",
-            PendingPageAction::SplitPdf => "Split PDF",
         }
-    }
-
-    /// Whether the affirmative action destroys user data (drives the
-    /// destructive button tone). Extraction and splitting write *new* files
-    /// and leave the source alone, so they are not destructive.
-    pub fn is_destructive(&self) -> bool {
-        !matches!(
-            self,
-            PendingPageAction::ExtractPage(_)
-                | PendingPageAction::ExtractPages(_)
-                | PendingPageAction::SplitPdf
-        )
     }
 }
 

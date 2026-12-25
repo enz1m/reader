@@ -310,98 +310,20 @@ pub fn publish_arrangement_with_custody(
     })
 }
 
-/// Write page `index` (0-based) of the PDF at `src` to a caller-picked `dest`.
+/// Writes the pages at `indices` (0-based, any order) of `src` to `destination` as one
+/// PDF, in the document's own page order.
 ///
-/// `src` is not modified, and an out-of-range index is an error. Publication uses strict
-/// [`DocumentAuthority::create_new`], so an existing file at `dest` is a
-/// [`CreateDocumentError::NotPublished`] refusal with
-/// [`std::io::ErrorKind::AlreadyExists`]. An overwrite must retain the destination
-/// [`DocumentAuthority`] and go through [`DocumentAuthority::replace`]. Menus use
-/// `extract_page_no_clobber`.
-pub fn extract_page(src: &Path, index: usize, dest: &Path) -> Result<(), PdfWriteError> {
-    let SourceAuthority {
-        authority: _authority,
-        bytes: _admission_bytes,
-        document: mut doc,
-    } = open_source_authority(src)?;
-    let pages: BTreeMap<u32, ObjectId> = doc.get_pages();
-    let target = (index + 1) as u32;
-    if !pages.contains_key(&target) {
-        return Err(PdfWriteError::from(format!(
-            "Page {} does not exist (the document has {} pages).",
-            index + 1,
-            pages.len()
-        )));
-    }
-    let others: Vec<u32> = pages.keys().copied().filter(|n| *n != target).collect();
-    doc.delete_pages(&others);
-    doc.prune_objects();
-    doc.renumber_objects();
-    let serialized = serialize_document_bounded(&mut doc, "extract publication")?;
-    // This entry point has no debt slot, so the authority drops after reopen verification.
-    let authority = create_new_bytes(dest, &serialized, None)?;
-    let _ = read_retained_bytes(&authority, "extract caller-picked reopen")?;
-    Ok(())
-}
-
-/// Extract page `index` beside `src` at a no-clobber sibling name, retaining the
-/// authority of a successful output on `debt.completed` or the `PublishedButNotDurable` /
-/// `Lost` custody of a failing one on `debt.uncertain`.
-///
-/// Tries [`extract_destination`] (`<stem>-page-<n>.pdf`), then `-2`, `-3`, … up to
-/// `MAX_SIBLING_COLLISION_TRIES` under strict [`DocumentAuthority::create_new`], so an
-/// existing file is never truncated. Returns the path written.
-pub fn extract_page_no_clobber_with_custody(
-    src: &Path,
-    index: usize,
-    total_pages_hint: Option<usize>,
-    debt: &mut ExtractPublicationDebt,
-) -> Result<std::path::PathBuf, PdfWriteError> {
-    let SourceAuthority {
-        authority: _authority,
-        bytes: _admission_bytes,
-        document: mut doc,
-    } = open_source_authority(src)?;
-    let pages: BTreeMap<u32, ObjectId> = doc.get_pages();
-    let target = (index + 1) as u32;
-    if !pages.contains_key(&target) {
-        let n = total_pages_hint.unwrap_or(pages.len());
-        return Err(PdfWriteError::from(format!(
-            "Page {} does not exist (the document has {n} pages).",
-            index + 1
-        )));
-    }
-    let others: Vec<u32> = pages.keys().copied().filter(|n| *n != target).collect();
-    doc.delete_pages(&others);
-    doc.prune_objects();
-    doc.renumber_objects();
-    let page = index + 1;
-    publish_no_clobber_sibling(
-        &mut doc,
-        src,
-        &format!("page-{page}"),
-        &format!("page {page}"),
-        debt,
-    )
-}
-
-/// Extract the pages at `indices` (0-based, any order) into one new PDF
-/// beside `src`, in the document's own page order, at a no-clobber sibling
-/// name that says which pages it holds: `<stem>-pages-2-to-5.pdf` for a run,
-/// `<stem>-pages-1-4-7.pdf` for a few, `<stem>-9-pages.pdf` for many.
-/// Custody of the output is retained on `debt` as for
-/// [`extract_page_no_clobber_with_custody`].
-pub fn extract_pages_no_clobber_with_custody(
+/// The person chose `destination` and agreed to replace what was there, so an existing
+/// file is replaced; the document the pages come from is not.
+pub fn extract_pages(
     src: &Path,
     indices: &[usize],
-    debt: &mut ExtractPublicationDebt,
-) -> Result<std::path::PathBuf, PdfWriteError> {
-    let mut wanted: Vec<u32> = indices.iter().map(|&index| (index + 1) as u32).collect();
-    wanted.sort_unstable();
-    wanted.dedup();
-    if wanted.is_empty() {
+    destination: &Path,
+) -> Result<(), PdfWriteError> {
+    let host = |path: &Path| crate::plumbing::persistence::host_path(&path.to_string_lossy());
+    if host(src) == host(destination) {
         return Err(PdfWriteError::from(
-            "No pages were chosen to extract.".to_string(),
+            "The pages cannot replace the document they come from.".to_string(),
         ));
     }
     let SourceAuthority {
@@ -409,6 +331,24 @@ pub fn extract_pages_no_clobber_with_custody(
         bytes: _admission_bytes,
         document: mut doc,
     } = open_source_authority(src)?;
+    let mut wanted: Vec<u32> = indices.iter().map(|&index| (index + 1) as u32).collect();
+    wanted.sort_unstable();
+    wanted.dedup();
+    keep_pages(&mut doc, &wanted)?;
+    save_document(
+        &mut doc,
+        destination,
+        enzui_iced_core::user_file::SavePolicy::ReplaceOrCreate,
+    )
+}
+
+// Drops every page but the 1-based `wanted` (sorted, unique).
+fn keep_pages(doc: &mut Document, wanted: &[u32]) -> Result<(), PdfWriteError> {
+    if wanted.is_empty() {
+        return Err(PdfWriteError::from(
+            "No pages were chosen to extract.".to_string(),
+        ));
+    }
     let pages: BTreeMap<u32, ObjectId> = doc.get_pages();
     if let Some(missing) = wanted.iter().find(|page| !pages.contains_key(page)) {
         return Err(PdfWriteError::from(format!(
@@ -424,62 +364,54 @@ pub fn extract_pages_no_clobber_with_custody(
     doc.delete_pages(&others);
     doc.prune_objects();
     doc.renumber_objects();
-    let (label, what) = pages_label(&wanted);
-    publish_no_clobber_sibling(&mut doc, src, &label, &what, debt)
+    Ok(())
 }
 
-// The file-name label and the prose for 1-based `pages` (sorted, unique).
-pub(super) fn pages_label(pages: &[u32]) -> (String, String) {
+// The file-name label for 1-based `pages` (sorted, unique).
+fn pages_label(pages: &[u32]) -> String {
     match pages {
-        [page] => (format!("page-{page}"), format!("page {page}")),
-        [first, .., last] if (last - first) as usize + 1 == pages.len() => (
-            format!("pages-{first}-to-{last}"),
-            format!("pages {first} to {last}"),
-        ),
+        [page] => format!("page-{page}"),
+        [first, .., last] if (last - first) as usize + 1 == pages.len() => {
+            format!("pages-{first}-to-{last}")
+        }
         _ if pages.len() <= 4 => {
             let list: Vec<String> = pages.iter().map(u32::to_string).collect();
-            (
-                format!("pages-{}", list.join("-")),
-                format!("pages {}", list.join(", ")),
-            )
+            format!("pages-{}", list.join("-"))
         }
-        _ => (
-            format!("{}-pages", pages.len()),
-            format!("{} pages", pages.len()),
-        ),
+        _ => format!("{}-pages", pages.len()),
     }
 }
 
-/// The default destination for extracting page `index` of `src`:
-/// `<stem>-page-<n>.pdf` beside the source.
-///
-/// Also the first candidate of the no-clobber flow, so `Extract this page` and
-/// `Split into pages` name files alike.
-pub fn extract_destination(src: &Path, index: usize) -> std::path::PathBuf {
-    let stem = src
-        .file_stem()
-        .and_then(|s| s.to_str())
-        .unwrap_or("document");
-    let dir = src.parent().unwrap_or_else(|| Path::new("."));
-    dir.join(format!("{stem}-page-{}.pdf", index + 1))
+fn stem(src: &Path) -> std::borrow::Cow<'_, str> {
+    src.file_stem()
+        .map_or("document".into(), |stem| stem.to_string_lossy())
+}
+
+/// The name offered for the pages at `indices` of `src`, beside it:
+/// `<stem>-page-2.pdf`, `<stem>-pages-2-to-5.pdf` for a run, `<stem>-pages-1-4-7.pdf`
+/// for a few, `<stem>-9-pages.pdf` for many.
+pub fn extract_destination(src: &Path, indices: &[usize]) -> std::path::PathBuf {
+    let mut pages: Vec<u32> = indices.iter().map(|&index| (index + 1) as u32).collect();
+    pages.sort_unstable();
+    pages.dedup();
+    src.with_file_name(format!("{}-{}.pdf", stem(src), pages_label(&pages)))
 }
 
 /// Cap on numeric-suffix retries before a no-clobber sibling publication refuses.
 pub const MAX_SIBLING_COLLISION_TRIES: u32 = 100;
 
-// Publish `doc` beside `src` as `<stem>-<label>.pdf`, or `-2`, `-3`, … on a collision.
-// `what` names the pages in an error.
+// Publish `doc` in `folder` as `<stem>-page-<page>.pdf`, or `-2`, `-3`, … on a collision.
 //
 // Each candidate goes through [`create_new_bytes`]; `AlreadyExists` advances the ladder,
 // and other errors propagate with `debt` already holding the failing output. A success
 // is reopen-verified through [`read_retained_bytes`] and pushed onto `debt.completed`.
 // Refuses after [`MAX_SIBLING_COLLISION_TRIES`] collisions or past
 // [`MAX_RETAINED_EXTRACT_HANDLES`] retained outputs.
-fn publish_no_clobber_sibling(
+fn publish_page_no_clobber(
     doc: &mut Document,
-    src: &Path,
-    label: &str,
-    what: &str,
+    folder: &Path,
+    stem: &str,
+    page: usize,
     debt: &mut ExtractPublicationDebt,
 ) -> Result<std::path::PathBuf, PdfWriteError> {
     if debt.completed.len() >= MAX_RETAINED_EXTRACT_HANDLES {
@@ -488,18 +420,13 @@ fn publish_no_clobber_sibling(
         )));
     }
     let serialized = serialize_document_bounded(doc, "extract publication")?;
-    let stem = src
-        .file_stem()
-        .and_then(|s| s.to_str())
-        .unwrap_or("document");
-    let dir = src.parent().unwrap_or_else(|| Path::new("."));
-    let base = dir.join(format!("{stem}-{label}.pdf"));
+    let base = folder.join(format!("{stem}-page-{page}.pdf"));
     let mut suffix: u32 = 1;
     loop {
         let candidate = if suffix == 1 {
             base.clone()
         } else {
-            dir.join(format!("{stem}-{label}-{suffix}.pdf"))
+            folder.join(format!("{stem}-page-{page}-{suffix}.pdf"))
         };
         // `create_new_bytes` writes the slot only on `PublishedButNotDurable` / `Lost`, so
         // a collision leaves it untouched.
@@ -523,7 +450,7 @@ fn publish_no_clobber_sibling(
                 suffix = suffix.saturating_add(1);
                 if suffix > MAX_SIBLING_COLLISION_TRIES {
                     return Err(PdfWriteError::from(format!(
-                        "Could not extract {what}: every candidate name from `{}` through the {suffix}th collision is taken.",
+                        "Could not extract page {page}: every candidate name from `{}` through the {suffix}th collision is taken.",
                         base.display(),
                     )));
                 }
@@ -540,33 +467,25 @@ fn publish_no_clobber_sibling(
     }
 }
 
-/// `Split into pages` / `Split PDF`: publish every page of `src` as its own no-clobber
-/// sibling and return the paths written, in page order.
+/// `Split into pages`: publish every page of `src` as its own PDF in `folder`, never
+/// replacing a file there, and return the paths written, in page order.
 ///
-/// For callers that need no custody; the app uses [`split_pdf_with_custody`].
-pub fn split_pdf(src: &Path) -> Result<Vec<std::path::PathBuf>, PdfWriteError> {
-    let mut debt = ExtractPublicationDebt::default();
-    split_pdf_with_custody(src, &mut debt)
-}
-
-/// [`split_pdf`] variant that retains each successful output's
-/// authority on `debt.completed` and, on a mid-run failure, the
-/// failing output's `PublishedButNotDurable` / `Lost` custody on
-/// `debt.uncertain`.
-///
-/// Built on [`extract_page_no_clobber_with_custody`], so split and `Extract this page`
-/// agree for every index. A mid-run failure's
+/// Retains each successful output's authority on `debt.completed` and, on a mid-run
+/// failure, the failing output's `PublishedButNotDurable` / `Lost` custody on
+/// `debt.uncertain`. The error's
 /// [`completed_outputs`](PdfWriteError::completed_outputs) counts only files this call
 /// published. Refuses when the page count exceeds [`MAX_RETAINED_EXTRACT_HANDLES`].
 pub fn split_pdf_with_custody(
     src: &Path,
+    folder: &Path,
     debt: &mut ExtractPublicationDebt,
 ) -> Result<Vec<std::path::PathBuf>, PdfWriteError> {
-    // Count pages from one retained source read; each page publication retains its own
-    // authority.
-    let SourceAuthority { document: doc, .. } = open_source_authority(src)?;
+    let SourceAuthority {
+        authority: _authority,
+        bytes: _admission_bytes,
+        document: doc,
+    } = open_source_authority(src)?;
     let n = doc.get_pages().len();
-    drop(doc);
     if n == 0 {
         return Err(PdfWriteError::from(
             "This document has no pages to split.".to_string(),
@@ -577,9 +496,13 @@ pub fn split_pdf_with_custody(
             "Split refused: {n} pages exceed the per-run cap of {MAX_RETAINED_EXTRACT_HANDLES} retained output handles.",
         )));
     }
+    let stem = stem(src);
     let mut written = Vec::with_capacity(n);
-    for index in 0..n {
-        match extract_page_no_clobber_with_custody(src, index, Some(n), debt) {
+    for page in 1..=n {
+        let mut single = doc.clone();
+        match keep_pages(&mut single, &[page as u32])
+            .and_then(|()| publish_page_no_clobber(&mut single, folder, &stem, page, debt))
+        {
             Ok(path) => written.push(path),
             Err(error) => {
                 let visible = written.len() + usize::from(error.was_published());

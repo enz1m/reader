@@ -60,7 +60,7 @@ pub fn view<'a>(
         )
         .confirm_label(action.confirm_label())
         .cancel_label("Cancel")
-        .destructive(action.is_destructive())
+        .destructive(true)
         .alert(true)
         .id_prefix("reader-page-confirm")
     });

@@ -128,7 +128,7 @@ impl App {
 
     pub(crate) fn batch6_request_split_pdf(&mut self) -> Task<Msg> {
         if self.model.page_editing_supported() {
-            self.ask(model::PendingPageAction::SplitPdf);
+            return self.split_pdf();
         }
         Task::none()
     }

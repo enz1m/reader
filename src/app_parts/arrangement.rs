@@ -112,18 +112,10 @@ impl App {
                 self.delete_page(id);
                 Task::none()
             }
-            model::PendingPageAction::ExtractPage(id) => {
-                self.extract_page(id);
-                Task::none()
-            }
             model::PendingPageAction::DeletePages(ids) => {
                 for id in ids {
                     self.delete_page(id);
                 }
-                Task::none()
-            }
-            model::PendingPageAction::ExtractPages(ids) => {
-                self.extract_pages(&ids);
                 Task::none()
             }
             model::PendingPageAction::ClearMetadata => {
@@ -133,33 +125,6 @@ impl App {
             model::PendingPageAction::RemoveMetadataDates(removal) => {
                 self.save_metadata(removal);
                 Task::none()
-            }
-            model::PendingPageAction::SplitPdf => {
-                self.split_pdf();
-                Task::none()
-            }
-        }
-    }
-
-    // Retain all output custody on partial failure so close remains vetoed until
-    // acknowledgement.
-    pub(crate) fn split_pdf(&mut self) {
-        let Some(path) = self.model.file_path.clone() else {
-            return;
-        };
-        let mut debt = plumbing::pdf_ops::ExtractPublicationDebt::default();
-        match plumbing::pdf_ops::split_pdf_with_custody(&path, &mut debt) {
-            Ok(written) => {
-                self.model
-                    .announce(format!("Split into {} files", written.len()));
-            }
-            Err(error) => {
-                self.install_extract_publication_debt(
-                    debt,
-                    crate::user_copy::PdfWriteOperation::Split,
-                    &error,
-                );
-                self.report_pdf_write_failure(crate::user_copy::PdfWriteOperation::Split, error)
             }
         }
     }
@@ -180,99 +145,10 @@ impl App {
         self.model.announce(format!("Deleted {label}"));
     }
 
-    // Merged pages have no source page in the open document; refuse rather than extracting a
-    // different page.
-    pub(crate) fn extract_page(&mut self, id: u64) {
-        let Some(index) = self.model.arrangement.position(id) else {
-            return;
-        };
-        let Some(entry) = self.model.arrangement.get(index) else {
-            return;
-        };
-        let crate::pages::PageSource::Original(source_index) = entry.source else {
-            self.model
-                .refuse("Only pages from this document can be extracted yet.");
-            return;
-        };
-        let Some(path) = self.model.file_path.clone() else {
-            return;
-        };
-        let mut debt = plumbing::pdf_ops::ExtractPublicationDebt::default();
-        match plumbing::pdf_ops::extract_page_no_clobber_with_custody(
-            &path,
-            source_index,
-            None,
-            &mut debt,
-        ) {
-            Ok(published) => {
-                self.model.announce(format!(
-                    "Extracted page to {}",
-                    crate::user_copy::path_name(&published)
-                ));
-            }
-            Err(error) => {
-                self.install_extract_publication_debt(
-                    debt,
-                    crate::user_copy::PdfWriteOperation::Extract,
-                    &error,
-                );
-                self.report_pdf_write_failure(crate::user_copy::PdfWriteOperation::Extract, error)
-            }
-        }
-    }
-
-    // Extraction requires every selected page to remain in the open document.
-    pub(crate) fn extract_pages(&mut self, ids: &[u64]) {
-        let mut indices = Vec::with_capacity(ids.len());
-        for id in ids {
-            let source = self
-                .model
-                .arrangement
-                .position(*id)
-                .and_then(|index| self.model.arrangement.get(index))
-                .map(|entry| entry.source.clone());
-            match source {
-                Some(crate::pages::PageSource::Original(index)) => indices.push(index),
-                Some(_) => {
-                    self.model
-                        .refuse("Only pages from this document can be extracted yet.");
-                    return;
-                }
-                None => {}
-            }
-        }
-        let Some(path) = self.model.file_path.clone() else {
-            return;
-        };
-        if indices.is_empty() {
-            return;
-        }
-        let mut debt = plumbing::pdf_ops::ExtractPublicationDebt::default();
-        match plumbing::pdf_ops::extract_pages_no_clobber_with_custody(&path, &indices, &mut debt) {
-            Ok(published) => {
-                self.model.announce(format!(
-                    "Extracted {} pages to {}",
-                    indices.len(),
-                    crate::user_copy::path_name(&published)
-                ));
-            }
-            Err(error) => {
-                self.install_extract_publication_debt(
-                    debt,
-                    crate::user_copy::PdfWriteOperation::Extract,
-                    &error,
-                );
-                self.report_pdf_write_failure(crate::user_copy::PdfWriteOperation::Extract, error)
-            }
-        }
-    }
-
     // Keep path details in diagnostics and retain partial output custody.
     pub(crate) fn install_extract_publication_debt(
         &mut self,
         debt: plumbing::pdf_ops::ExtractPublicationDebt,
-        operation: crate::user_copy::PdfWriteOperation,
-        _error: &plumbing::pdf_ops::PdfWriteError,
     ) {
         let completed_count = debt.completed.len();
         let uncertain_kind = match debt.uncertain.as_ref() {
@@ -286,10 +162,6 @@ impl App {
             }
             None => plumbing::pdf_ops::ExtractUncertainKind::NotPublished,
         };
-        let op_label = match operation {
-            crate::user_copy::PdfWriteOperation::Split => "split",
-            _ => "extract",
-        };
         let uncertain_label = match &uncertain_kind {
             plumbing::pdf_ops::ExtractUncertainKind::Durable => "durability uncertain",
             plumbing::pdf_ops::ExtractUncertainKind::Lost { .. } => "identity lost",
@@ -297,7 +169,7 @@ impl App {
         };
         // No pathnames: the raw diagnostic contains the failing candidate's path.
         let message = format!(
-            "An {op_label} publication left {completed_count} retained output(s) and one failing output ({uncertain_label}); no pathname is exposed. Dismiss abandons the retained handles without cleaning up the on-disk files.",
+            "A split publication left {completed_count} retained output(s) and one failing output ({uncertain_label}); no pathname is exposed. Dismiss abandons the retained handles without cleaning up the on-disk files.",
         );
         self.model.extract_uncertain_publication = Some(model::ExtractUncertainPublication {
             completed_count,

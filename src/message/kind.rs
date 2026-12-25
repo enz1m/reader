@@ -158,6 +158,7 @@ impl enzui_iced_core::crash_report::MessageKind for Msg {
             Self::TogglePageViewMode => "TogglePageViewMode",
             Self::RotatePageLeft(..) => "RotatePageLeft",
             Self::RotatePageRight(..) => "RotatePageRight",
+            Self::PagesExported(..) => "PagesExported",
             Self::RequestSplitPdf => "RequestSplitPdf",
             Self::ToggleEpubViewMode => "ToggleEpubViewMode",
             Self::PasswordRequired(..) => "PasswordRequired",

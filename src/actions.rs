@@ -196,6 +196,8 @@ pub(crate) fn translated_label(label: &str) -> String {
         "Choose a certificate" => "reader-chooser-certificate",
         "Save signed PDF" => "reader-chooser-signed",
         "Save a copy" => "reader-chooser-copy",
+        "Save extracted pages" => "reader-chooser-extract",
+        "Choose a folder for the pages" => "reader-chooser-split",
         "Documents" => "reader-documents",
         "Certificates (PKCS #12)" => "reader-certificates",
         "No file chooser on this system, so the arranged PDF was not saved." => {
