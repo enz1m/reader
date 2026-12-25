@@ -18,19 +18,19 @@
   <screenshots>
     <screenshot type="default">
       <caption>Reader showing the library with books to continue</caption>
-      <image>https://raw.githubusercontent.com/enz1m/reader/e1d3cae2014d840e144456de8550c83393b6292c/docs/screenshots/window-light.png</image>
+      <image>https://raw.githubusercontent.com/enz1m/reader/5e46a06ad3a52ad4658b6e5f30d4d7587ba5a5da/docs/screenshots/window-light.png</image>
     </screenshot>
     <screenshot>
       <caption>Reader in dark mode</caption>
-      <image>https://raw.githubusercontent.com/enz1m/reader/e1d3cae2014d840e144456de8550c83393b6292c/docs/screenshots/window-dark.png</image>
+      <image>https://raw.githubusercontent.com/enz1m/reader/5e46a06ad3a52ad4658b6e5f30d4d7587ba5a5da/docs/screenshots/window-dark.png</image>
     </screenshot>
     <screenshot>
       <caption>A book open at its saved place</caption>
-      <image>https://raw.githubusercontent.com/enz1m/reader/e1d3cae2014d840e144456de8550c83393b6292c/docs/screenshots/book.png</image>
+      <image>https://raw.githubusercontent.com/enz1m/reader/5e46a06ad3a52ad4658b6e5f30d4d7587ba5a5da/docs/screenshots/book.png</image>
     </screenshot>
     <screenshot>
       <caption>A PDF document with its page list</caption>
-      <image>https://raw.githubusercontent.com/enz1m/reader/e1d3cae2014d840e144456de8550c83393b6292c/docs/screenshots/pdf.png</image>
+      <image>https://raw.githubusercontent.com/enz1m/reader/5e46a06ad3a52ad4658b6e5f30d4d7587ba5a5da/docs/screenshots/pdf.png</image>
     </screenshot>
   </screenshots>
   <releases>
