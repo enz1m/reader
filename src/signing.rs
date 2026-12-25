@@ -270,6 +270,15 @@ pub fn write_signed_copy(
     placement: Placement,
     certificate: Option<(Vec<u8>, String)>,
 ) -> Result<PathBuf, String> {
+    use enzui_iced_core::user_file::{self, SavePolicy};
+    use std::os::unix::fs::MetadataExt;
+
+    let original = source.metadata().map_err(|e| e.to_string())?;
+    if let Ok(target) = destination.metadata()
+        && (original.dev(), original.ino()) == (target.dev(), target.ino())
+    {
+        return Err("Choose a different file for the signed copy.".to_owned());
+    }
     let mut doc = lopdf::Document::load(&source).map_err(|e| e.to_string())?;
     pdf_sign::stamp(&mut doc, &image, placement).map_err(|e| e.to_string())?;
     let bytes = match certificate {
@@ -284,6 +293,7 @@ pub fn write_signed_copy(
             bytes
         }
     };
-    std::fs::write(&destination, bytes).map_err(|e| e.to_string())?;
+    user_file::save(&destination, SavePolicy::ReplaceOrCreate, &bytes)
+        .map_err(|e| e.to_string())?;
     Ok(destination)
 }
