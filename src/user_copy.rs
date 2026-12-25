@@ -33,7 +33,6 @@ enum PublicationPhase {
 pub(crate) struct PdfWriteFailure {
     operation: PdfWriteOperation,
     phase: PublicationPhase,
-    completed_outputs: usize,
     diagnostic: String,
 }
 
@@ -44,34 +43,31 @@ impl PdfWriteFailure {
         } else {
             PublicationPhase::BeforePublication
         };
-        let completed_outputs = error.completed_outputs();
         Self {
             operation,
             phase,
-            completed_outputs,
             diagnostic: error.to_string(),
         }
     }
 
     pub(crate) fn user_summary(&self) -> String {
         match self.phase {
-            PublicationPhase::BeforePublication => format!(
-                "Could not {}. No output was published.",
-                self.operation.action()
-            ),
-            PublicationPhase::PublishedUncertain if self.completed_outputs != 0 => format!(
-                "Publication occurred for {} split file(s), but current contents or durability could not be confirmed.",
-                self.completed_outputs
-            ),
-            PublicationPhase::PublishedUncertain => format!(
-                "PDF publication occurred while trying to {}, but current contents or durability could not be confirmed.",
-                self.operation.action()
-            ),
+            PublicationPhase::BeforePublication => {
+                format!("Could not {}. Nothing was saved.", self.operation.action())
+            }
+            PublicationPhase::PublishedUncertain => {
+                "Could not confirm that the PDF was saved. Check the file.".to_string()
+            }
         }
     }
 
-    pub(crate) fn diagnostic(&self) -> &str {
-        &self.diagnostic
+    pub(crate) fn log_diagnostic(&self) {
+        if std::env::var("ENZUI_DIAGNOSTICS").as_deref() == Ok("1") {
+            eprintln!(
+                "[READER_PDF_WRITE] operation={:?} diagnostic={:?}",
+                self.operation, self.diagnostic
+            );
+        }
     }
 }
 

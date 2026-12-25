@@ -158,9 +158,12 @@ impl App {
                     .map(|mut debt| std::mem::take(&mut *debt))
                     .unwrap_or_default();
                 if !debt.completed.is_empty() || debt.uncertain.is_some() {
+                    crate::user_copy::PdfWriteFailure::new(export.operation(), error)
+                        .log_diagnostic();
                     self.install_extract_publication_debt(debt);
+                } else {
+                    self.report_pdf_write_failure(export.operation(), error);
                 }
-                self.report_pdf_write_failure(export.operation(), error);
             }
         }
         Task::none()

@@ -238,15 +238,9 @@ fn split_second_output_failure_retains_first_plus_uncertain_second_and_gates_clo
         "summary must not expose the source stem: {}",
         summary.message
     );
-    assert!(
-        summary.message.contains("retained output(s)"),
-        "summary names the retained-output count: {}",
-        summary.message
-    );
-    assert!(
-        summary.message.contains("durability uncertain"),
-        "summary names the failing output's kind: {}",
-        summary.message
+    assert_eq!(
+        summary.message,
+        "Only 1 page was saved. The file after that may be incomplete.",
     );
 
     let veto = app.compose_close_veto_summary();
