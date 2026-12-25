@@ -82,7 +82,12 @@ const MAX_PAGE_WIDTH: f32 = 820.0;
 fn epub_view<'a>(model: &'a Model, theme: &'a EnzTheme, window_width: f32) -> Element<'a, Msg> {
     let spacing = &theme.spacing;
     let Some(epub) = model.epub.as_ref() else {
-        return container(enz_status_page("No document").icon("book"))
+        let title = if model.loading {
+            crate::actions::translated_label(super::states::LOADING_DOCUMENT)
+        } else {
+            "No document".to_owned()
+        };
+        return container(enz_status_page(title).icon("book"))
             .center_x(Length::Fill)
             .center_y(Length::Fill)
             .into();
