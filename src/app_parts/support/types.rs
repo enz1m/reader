@@ -104,7 +104,7 @@ pub(crate) enum DebtStatus {
     /// completion has arrived yet.
     InFlight,
     /// The write failed. `summary` is the bounded user-facing string from
-    /// [`enzui_iced_core::persist::PersistError::user_summary`]; `diagnostic` is the raw
+    /// [`persistence::save_failure_summary`]; `diagnostic` is the raw
     /// error, only for structured logs. The recording generation lives on
     /// [`PendingPersistence::ticket`], so a stale completion cannot clear it.
     Failed {
@@ -232,8 +232,7 @@ impl CloseState {
     }
 }
 
-// Seed the reading palette from the synchronous shell theme; later OS updates must not
-// override a user-selected palette.
+// The palette for a book without one of its own.
 pub(crate) fn reading_theme_for_mode(mode: EnzThemeMode) -> ReadingTheme {
     match mode {
         EnzThemeMode::Dark => ReadingTheme::Dark,
@@ -262,8 +261,8 @@ pub(crate) struct PdfMutationInFlight {
     pub intent: PdfMutationIntent,
 }
 
-// Admission result distinguishing dispatched, retained-but-queued and refused intents; only
-// dispatch releases caller drafts.
+// Admission result distinguishing dispatched, retained-but-queued and refused intents. The
+// note composer keeps its draft until the write lands.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum AdmissionResult {
     Admitted,

@@ -59,6 +59,7 @@ pub type AvailabilityResult = (String, bool, Option<usize>, Option<usize>);
 
 #[derive(Debug, Clone)]
 pub enum Msg {
+    AppAbout(enzui_iced_widgets::about_dialog::AboutAction),
     InstanceWake,
     /// Shared XDG theme-file, watcher and desktop appearance event, forwarded unchanged
     /// to [`enzui_iced_core::theme_file::integration::ThemeIntegration`]. It drives only
@@ -86,6 +87,7 @@ pub enum Msg {
         copies: Result<enzui_iced_core::drop_files::CopiedFiles, String>,
     },
     OpenDialog,
+    ReopenMissingBook(String),
     PrintDocument,
     PrintFinished {
         generation: u64,
@@ -210,6 +212,15 @@ pub enum Msg {
     },
     NextPage,
     PrevPage,
+    /// An arrow key scrolls the open document by a few lines.
+    ScrollDocument {
+        down: bool,
+    },
+    /// A key moved a scrolling book one screen; `at_edge` when its chapter had no more.
+    ScreenTurned {
+        forward: bool,
+        at_edge: bool,
+    },
     /// The floating pager's page-number field was edited.
     PageEntryEdited(String),
     /// The floating pager's page number was submitted: go to it.
@@ -271,6 +282,13 @@ pub enum Msg {
     WindowResized(iced::Size),
     DismissError,
     DismissPickerFailure,
+    DismissReadOnlyNotice,
+    /// Choose where a copy of the read-only PDF goes; the copy is then opened.
+    SaveEditableCopy,
+    EditableCopyWritten {
+        source: std::path::PathBuf,
+        result: Result<std::path::PathBuf, String>,
+    },
     /// Hide the persistence notice until the failure changes or a close is vetoed;
     /// the failure itself stays retained until Retry settles it.
     HidePersistenceAlert,
@@ -286,6 +304,9 @@ pub enum Msg {
     /// [`crate::app::CloseState::Vetoed`]; re-issues the failed persistence entries and
     /// re-enters `Draining`.
     RetryClose,
+    /// Give up the changes that could not be saved and close the window a vetoed close
+    /// kept open. Other unfinished work still holds it.
+    CloseWithoutSaving,
     /// Close-drain tick, fired only in [`crate::app::CloseState::Draining`].
     /// `crate::app::App::check_close_drain_completion` observes pool occupancy, durable
     /// debt, dirty flags and the deadline: a clean drain emits the real close, an expired
@@ -597,6 +618,8 @@ pub enum Msg {
     RotatePageRight(u64),
     /// `Split into pages` / `Split PDF`: asks first, since it writes N files.
     RequestSplitPdf,
+    /// Extracted or split pages are on disk, or could not be written.
+    PagesExported(crate::app::PageExportResult),
     /// Toggle between `Paginated Mode` and `Scrolled Mode` (EPUB).
     ToggleEpubViewMode,
 
@@ -669,6 +692,8 @@ pub enum Msg {
     NoteEditorAction(iced::widget::text_editor::Action),
     /// `Save` in the composer.
     CommitNoteEditor,
+    /// Answers the dialog that asks before a changed note is dropped.
+    UnsavedNote(enzui_iced_widgets::save_changes_dialog::SaveChangesEvent),
     /// `Add comment on page` — collect authored text for a `/Text` annotation.
     /// Refused while no selection is live.
     AddPdfComment,

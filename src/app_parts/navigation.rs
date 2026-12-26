@@ -2,6 +2,7 @@
 
 use super::*;
 
+use crate::picker::PickerTarget;
 use iced::Task;
 
 impl App {
@@ -159,6 +160,34 @@ impl App {
         }
     }
 
+    pub(crate) fn complete_reopen_carryover(&mut self, new_path: &std::path::Path) {
+        let Some((old_path, expected_path)) = self.pending_reopen_carryover.take() else {
+            return;
+        };
+        if expected_path != new_path {
+            return;
+        }
+        let new_key = persistence::canonical_key(&new_path.to_string_lossy());
+        if old_path == new_key {
+            return;
+        }
+        if !persistence::is_same_book(
+            &self.app_data_resolver,
+            self.annotations_root.as_deref(),
+            &old_path,
+            new_path,
+        ) {
+            return;
+        }
+        let state = std::sync::Arc::make_mut(&mut self.model.app_state);
+        if let Some(mut old_record) = state.files.remove(&old_path) {
+            old_record.host_path = persistence::host_path(&new_path.to_string_lossy());
+            state.files.entry(new_key).or_insert(old_record);
+            self.library_state_revision = self.library_state_revision.saturating_add(1);
+            self.progress_dirty = true;
+        }
+    }
+
     pub(crate) fn finish_pick(
         &mut self,
         target: crate::picker::PickerTarget,
@@ -167,17 +196,34 @@ impl App {
         >,
     ) -> Task<Msg> {
         use enzui_iced_widgets::file_chooser::PortalOutcome;
+        let reopen_missing = if target == crate::picker::PickerTarget::OpenBook {
+            self.reopen_missing_book_path.take()
+        } else {
+            None
+        };
         if target == crate::picker::PickerTarget::SaveArrangement {
             let requested_source = self.save_arrangement_pick_source.take();
             if requested_source.as_ref() != self.model.file_path.as_ref() {
                 return Task::none();
             }
         }
+        if matches!(
+            target,
+            PickerTarget::ExtractPages | PickerTarget::SplitFolder
+        ) && !matches!(&outcome, PortalOutcome::Completed(result)
+                if crate::picker::first_local_file(result).is_some())
+        {
+            self.page_export = None;
+        }
         match &outcome {
             PortalOutcome::Completed(result) => match crate::picker::first_local_file(result) {
                 Some(path) => {
                     return match target {
-                        crate::picker::PickerTarget::OpenBook => self.open(path),
+                        crate::picker::PickerTarget::OpenBook => {
+                            self.pending_reopen_carryover =
+                                reopen_missing.map(|old_path| (old_path, path.clone()));
+                            self.open(path)
+                        }
                         // The chosen file goes through the same two steps a
                         // typed path does.
                         crate::picker::PickerTarget::SigningCertificate => {
@@ -188,6 +234,10 @@ impl App {
                             Task::none()
                         }
                         crate::picker::PickerTarget::SaveSigned => self.write_signed_copy(path),
+                        crate::picker::PickerTarget::SaveCopy => self.write_editable_copy(path),
+                        PickerTarget::ExtractPages | PickerTarget::SplitFolder => {
+                            self.write_chosen_pages(path)
+                        }
                         crate::picker::PickerTarget::MergePdf => {
                             Task::done(Msg::MergePathChanged(path.to_string_lossy().into_owned()))
                                 .chain(Task::done(Msg::MergePdf))
@@ -215,6 +265,12 @@ impl App {
                     crate::picker::PickerTarget::SaveSigned => {
                         "That destination is not a local file, so the signed PDF was not saved."
                     }
+                    crate::picker::PickerTarget::SaveCopy => {
+                        "That destination is not a local file, so the copy was not saved."
+                    }
+                    PickerTarget::ExtractPages | PickerTarget::SplitFolder => {
+                        "That destination is not on this computer, so the pages were not saved."
+                    }
                 }
                 .to_string());
                 }
@@ -236,13 +292,15 @@ impl App {
     pub(crate) fn navigate_to_active_hit(&mut self) -> Task<Msg> {
         match self.model.format {
             Format::Epub => {
-                let Some(chapter) = self.model.active_hit().map(|hit| hit.chapter) else {
+                let Some((chapter, offset)) = self
+                    .model
+                    .active_hit()
+                    .map(|hit| (hit.chapter, hit.char_start))
+                    .filter(|(chapter, _)| *chapter < self.model.epub_chapter_count())
+                else {
                     return Task::none();
                 };
-                if chapter < self.model.epub_chapter_count() {
-                    self.enter_chapter(chapter);
-                }
-                Task::none()
+                self.go_to_epub_anchor(chapter, offset)
             }
             Format::Pdf => {
                 let Some(page) = self.model.active_pdf_search_hit().map(|hit| hit.page) else {
@@ -398,6 +456,43 @@ impl App {
         self.ensure_chapter_paragraphs();
         self.model.epub_page_offset = 0;
         self.repaginate();
+    }
+
+    // The scroll view outlives the chapter it shows, so its offset is reset with the chapter.
+    pub(crate) fn open_chapter(&mut self, chapter: usize) -> Task<Msg> {
+        let task = self.go_to_epub_anchor(chapter, 0);
+        self.save_position();
+        task
+    }
+
+    pub(crate) fn scroll_document(&self, down: bool) -> Task<Msg> {
+        const STEP: f32 = 60.0;
+        let id = match self.model.format {
+            Format::Epub => crate::view::reading::epub_scroll_id(),
+            Format::Pdf | Format::Cbz => crate::view::reading::pages_scroll_id(),
+        };
+        iced::widget::operation::scroll_by(
+            id,
+            iced::widget::scrollable::AbsoluteOffset {
+                x: 0.0,
+                y: if down { STEP } else { -STEP },
+            },
+            iced::advanced::widget::operation::Animation::Instant,
+        )
+    }
+
+    pub(crate) fn screen_turned(&mut self, forward: bool, at_edge: bool) -> Task<Msg> {
+        if !at_edge {
+            return Task::none();
+        }
+        if forward {
+            return self.update(Msg::NextChapter);
+        }
+        // Reading backwards continues from the end of the chapter before.
+        match self.model.epub_prev_content_chapter() {
+            Some(previous) => self.go_to_epub_anchor(previous, usize::MAX),
+            None => Task::none(),
+        }
     }
 
     pub(crate) fn reading_content_width(&self) -> f32 {
@@ -701,5 +796,70 @@ impl App {
         self.ensure_chapter_paragraphs();
         // The paginated page slices the rebuilt paragraphs, so re-cut from the same anchor.
         self.repaginate();
+    }
+}
+
+/// Scrolls the open book's chapter by one screen, or reports that it has no more.
+pub(crate) fn turn_screen(forward: bool) -> Task<Msg> {
+    operate(TurnScreen {
+        forward,
+        at_edge: None,
+    })
+}
+
+struct TurnScreen {
+    forward: bool,
+    at_edge: Option<bool>,
+}
+
+impl iced::advanced::widget::Operation<Msg> for TurnScreen {
+    fn traverse(
+        &mut self,
+        operate: &mut dyn FnMut(&mut dyn iced::advanced::widget::Operation<Msg>),
+    ) {
+        operate(self);
+    }
+
+    fn scrollable(
+        &mut self,
+        id: Option<&iced::advanced::widget::Id>,
+        bounds: iced::Rectangle,
+        content: iced::Size,
+        translation: iced::Vector,
+        state: &mut dyn iced::advanced::widget::operation::Scrollable,
+    ) {
+        // The lines kept in sight across a turn, as for Page Down.
+        const OVERLAP: f32 = 40.0;
+        if id != Some(&crate::view::reading::epub_scroll_id()) {
+            return;
+        }
+        let at_edge = if self.forward {
+            translation.y >= content.height - bounds.height - 1.0
+        } else {
+            translation.y <= 1.0
+        };
+        self.at_edge = Some(at_edge);
+        if !at_edge {
+            let screen = (bounds.height - OVERLAP).max(bounds.height * 0.5);
+            state.scroll_by(
+                iced::widget::scrollable::AbsoluteOffset {
+                    x: 0.0,
+                    y: if self.forward { screen } else { -screen },
+                },
+                iced::advanced::widget::operation::Animation::Instant,
+                bounds,
+                content,
+            );
+        }
+    }
+
+    fn finish(&self) -> iced::advanced::widget::operation::Outcome<Msg> {
+        match self.at_edge {
+            Some(at_edge) => iced::advanced::widget::operation::Outcome::Some(Msg::ScreenTurned {
+                forward: self.forward,
+                at_edge,
+            }),
+            None => iced::advanced::widget::operation::Outcome::None,
+        }
     }
 }

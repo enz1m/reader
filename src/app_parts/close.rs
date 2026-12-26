@@ -3,6 +3,7 @@
 use super::classify::refresh_projection;
 use super::*;
 
+use enzui_iced_core::persist::PersistError;
 use iced::Task;
 
 impl App {
@@ -17,9 +18,9 @@ impl App {
                 destination: ticket.destination().to_string(),
                 generation: ticket.generation(),
                 outcome: result.unwrap_or_else(|error| {
-                    persistence::PersistenceOutcome::Error(format!(
+                    persistence::PersistenceOutcome::Error(PersistError::new(format!(
                         "persistence worker failed: {error}"
-                    ))
+                    )))
                 }),
             })
     }
@@ -30,12 +31,12 @@ impl App {
         pending: &PendingPersistence,
     ) -> persistence::PersistenceOutcome {
         queue.execute(&pending.ticket, || match &pending.snapshot {
-            PersistenceSnapshot::Library { state, store } => store
-                .save_blocking(state)
-                .map_err(|error| error.diagnostic().to_string()),
-            PersistenceSnapshot::Annotations { file, store, .. } => store
-                .save_blocking(file)
-                .map_err(|error| error.diagnostic().to_string()),
+            PersistenceSnapshot::Library { state, store } => store.save_blocking(state),
+            PersistenceSnapshot::Annotations {
+                source_path,
+                file,
+                store,
+            } => store.save_blocking(&persistence::with_current_content(source_path, file)),
         })
     }
 
@@ -70,9 +71,9 @@ impl App {
             Outcome::Saved if matches_current => {
                 self.persistence_debt.remove(destination);
             }
-            Outcome::Error(diagnostic) if matches_current => {
-                let summary =
-                    enzui_iced_core::persist::PersistError::new(diagnostic.clone()).user_summary();
+            Outcome::Error(error) if matches_current => {
+                let summary = persistence::save_failure_summary(&error);
+                let diagnostic = error.diagnostic().to_owned();
                 // The raw diagnostic goes only to the structured log, with destination and
                 // generation for correlation.
                 eprintln!(
@@ -209,6 +210,7 @@ impl App {
                 destination,
                 store,
                 outcome,
+                unsaved,
             } => {
                 let Some(current) = self
                     .model
@@ -261,6 +263,9 @@ impl App {
                 }
                 if let Some(snapshot) = self.model.pdf_annotation_snapshot.clone() {
                     self.reconcile_native_pdf_annotations(snapshot);
+                }
+                if unsaved {
+                    self.save_annotations();
                 }
             }
         }
@@ -383,9 +388,7 @@ impl App {
                 }
                 return Task::none();
             }
-            CloseState::Vetoed { .. } => {
-                return Task::none();
-            }
+            CloseState::Vetoed { .. } => return self.retry_close(),
             CloseState::Committed { .. } => return Task::none(),
             CloseState::Idle => {}
         }
@@ -407,6 +410,20 @@ impl App {
         let retry = self.retry_persistence();
         let recheck = self.check_close_drain_completion();
         Task::batch([retry, recheck])
+    }
+
+    pub(crate) fn close_without_saving(&mut self) -> Task<Msg> {
+        let CloseState::Vetoed { window, .. } = self.close_state else {
+            return Task::none();
+        };
+        self.persistence_debt
+            .retain(|_, entry| matches!(entry.status, DebtStatus::InFlight));
+        self.progress_dirty = false;
+        self.annotations_dirty = false;
+        self.recompute_persistence_alert();
+        let deadline = std::time::Instant::now() + CLOSE_DRAIN_BUDGET;
+        self.close_state = CloseState::Draining { window, deadline };
+        self.check_close_drain_completion()
     }
 
     pub(crate) fn cancel_expendable_close(&mut self) {
@@ -457,6 +474,10 @@ impl App {
             && self.arrangement_uncertain_authority.is_none()
             && self.arrangement_publication_slot.is_none()
             && self.extract_publication_debt.is_none()
+            && !self
+                .page_export
+                .as_ref()
+                .is_some_and(|export| export.writing)
             && self.model.extract_uncertain_publication.is_none()
             && self.model.metadata_save_failure.is_none()
             && !writer_still_running
@@ -471,11 +492,18 @@ impl App {
                 None => Task::none(),
             };
         }
-        if now >= deadline {
+        // A save that failed won't settle by waiting.
+        let only_failures_left = self.has_persistence_failure()
+            && self
+                .persistence_debt
+                .values()
+                .all(|entry| matches!(entry.status, DebtStatus::Failed { .. }));
+        if now >= deadline || only_failures_left {
             let summary = self.compose_close_veto_summary();
             // Report the bounded summary and retain per-destination diagnostics in the log.
             self.model.error = Some(summary.clone());
             self.model.persistence_alert_hidden = false;
+            self.model.persistence_kept_open = self.has_persistence_failure();
             self.close_state = CloseState::Vetoed { window, summary };
         }
         Task::none()

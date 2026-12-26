@@ -44,8 +44,7 @@ impl App {
     ) -> (Self, Task<Msg>) {
         let themes = test_theme_integration(probe);
         let mut model = Model::new();
-        // Same synchronous seed as production boot; async XDG/OS events change chrome
-        // only, never this content palette.
+        // Same seed as production boot.
         model.reading_theme = reading_theme_for_mode(themes.theme().mode());
         refresh_projection(&mut model);
 
@@ -63,7 +62,6 @@ impl App {
             app_data_resolver: AppDataResolver::default(),
             // The test thread's annotation root, carried to the blocking owner's workers.
             annotations_root: persistence::thread_annotations_root(),
-            annotation_probe_observer: None,
             library_store: persistence::app_state_store_with_resolver(&XdgResolver::default()),
             annotation_store: None,
             _blocking_tasks: __test_blocking_owner,
@@ -89,6 +87,7 @@ impl App {
             arrangement_publication_slot: None,
             arrangement_uncertain_authority: None,
             extract_publication_debt: None,
+            page_export: None,
             load_controller: persistence::BlockingLoadController::default(),
             document_load_controller: persistence::BlockingLoadController::default(),
             pending_document_load: None,
@@ -112,6 +111,8 @@ impl App {
             pending_pick: None,
             next_pick_generation: 0,
             save_arrangement_pick_source: None,
+            reopen_missing_book_path: None,
+            pending_reopen_carryover: None,
             metadata: std::sync::Arc::new(FsMetadataBackend),
             availability: AvailabilityScan::default(),
             projection_dirty: false,
@@ -131,7 +132,8 @@ impl App {
 
     #[cfg(test)]
     pub(crate) fn enable_persist(&mut self, resolver: XdgResolver) {
-        self.enable_persist_with_data(resolver, AppDataResolver::default());
+        let data = persistence::compatibility_data_resolver(&resolver);
+        self.enable_persist_with_data(resolver, data);
     }
 
     #[cfg(test)]
@@ -159,27 +161,6 @@ impl App {
     }
 
     #[cfg(test)]
-    pub(crate) fn annotation_authority_path(&self) -> Option<&Path> {
-        self.annotation_store
-            .as_ref()
-            .map(|custody| custody.destination.as_path())
-    }
-
-    #[cfg(test)]
-    pub(crate) fn observe_annotation_probe(
-        &mut self,
-        observer: impl FnMut(&Path) + Send + 'static,
-    ) {
-        let observer: Box<dyn FnMut(&Path) + Send> = Box::new(observer);
-        self.annotation_probe_observer = Some(std::sync::Arc::new(std::sync::Mutex::new(observer)));
-    }
-
-    #[cfg(test)]
-    pub(crate) fn clear_annotation_probe_observer(&mut self) {
-        self.annotation_probe_observer = None;
-    }
-
-    #[cfg(test)]
     pub(crate) fn open_epub_for_test(
         &mut self,
         path: &Path,
@@ -192,24 +173,15 @@ impl App {
         self.finish_epub(path.to_path_buf(), load);
     }
 
-    #[cfg(test)]
-    pub(crate) fn arm_password_prompt_for_test(&mut self, path: &Path, password: &str) {
-        self.model.password_prompt = Some(path.to_path_buf());
-        self.model.password_input = password.to_string();
-        drop(crate::overlay_focus::open(
-            &mut self.model,
-            model::Overlay::Password,
-        ));
-        self.model.screen = Screen::Library;
-    }
-
     pub(crate) fn document_focused(&self) -> bool {
         self.model.screen == crate::model::Screen::Reading && !self.modal_owns_keyboard()
     }
 
     // Point-anchored popovers keep their own dismissal without owning shell input.
     pub(crate) fn modal_owns_keyboard(&self) -> bool {
-        self.model.overlay.is_some() || self.model.pending_page_action.is_some()
+        self.model.about_open
+            || self.model.overlay.is_some()
+            || self.model.pending_page_action.is_some()
     }
 
     #[cfg(test)]

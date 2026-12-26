@@ -15,7 +15,7 @@ pub(crate) fn content_area<'a>(
             model,
             theme,
             content_width,
-            (window_height - TITLEBAR_HEIGHT).max(240.0),
+            (window_height - titlebar_height()).max(240.0),
         ),
         // The page arranger is a MODE over the reading surface, not a floating
         // dialog. Its rows carry five
@@ -116,18 +116,13 @@ pub fn confirm_message(model: &Model, action: &crate::model::PendingPageAction) 
             "Remove {} from the arrangement? You can undo this.",
             page_label(*id)
         ),
-        PendingPageAction::ExtractPage(id) => format!(
-            "Write {} to a new PDF beside this one? The original is not changed.",
-            page_label(*id)
-        ),
         PendingPageAction::DeletePages(ids) => format!(
             "Remove {} pages from the arrangement? You can undo this.",
             ids.len()
         ),
-        PendingPageAction::ExtractPages(ids) => format!(
-            "Write these {} pages to one new PDF beside this one? The original is not changed.",
-            ids.len()
-        ),
+        PendingPageAction::SaveMetadataCopy(_) => {
+            enzui_iced_core::localization::text("reader-signed-metadata-question")
+        }
         PendingPageAction::ClearMetadata => crate::actions::translated_label(
             "Remove every metadata field from this PDF? This rewrites the file.",
         ),
@@ -139,11 +134,5 @@ pub fn confirm_message(model: &Model, action: &crate::model::PendingPageAction) 
                 (false, false) => "No PDF dates are selected for removal.",
             })
         }
-        // Names the COUNT, because "split this PDF" understates what happens
-        // when the document has 300 pages and 300 files land beside it.
-        PendingPageAction::SplitPdf => format!(
-            "Write each of the {} pages as its own PDF beside this one? The original is not changed.",
-            model.total_page_count.max(model.page_count)
-        ),
     }
 }

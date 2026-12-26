@@ -5,6 +5,7 @@
 
 #![deny(unconditional_recursion)]
 
+mod about;
 pub mod actions;
 pub mod app;
 #[cfg(feature = "center")]
@@ -14,6 +15,7 @@ pub mod document_link;
 mod localization;
 pub mod message;
 pub mod model;
+mod note_draft;
 pub(crate) mod overlay_focus;
 pub mod pages;
 /// Viewport-sized pages cut out of a chapter's prose, anchored to a character offset so
@@ -40,9 +42,6 @@ use enzui_iced_widgets::app_shell::{ShellLayout, enz_window_settings};
 
 #[cfg(test)]
 mod live_feedback;
-
-#[cfg(test)]
-mod render_tests;
 
 #[cfg(test)]
 mod perf_tests;

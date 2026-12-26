@@ -59,6 +59,29 @@ fn select_first_line(app: &mut App, page: usize) -> model::PdfSelection {
 }
 
 #[test]
+fn a_read_only_pdf_is_left_alone_and_its_copy_can_be_edited() {
+    use std::os::unix::fs::PermissionsExt;
+    let (mut app, path, dir) = open_pdf("read-only");
+    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o444)).unwrap();
+    let before = std::fs::read(&path).unwrap();
+    select_first_line(&mut app, 0);
+    app.drive_pdf_mutation(Msg::AddPdfHighlight);
+    assert_eq!(std::fs::read(&path).unwrap(), before);
+    assert!(app.model.annotations.annotations.is_empty());
+    assert!(app.model.read_only_notice);
+
+    let copy = dir.join("copy.pdf");
+    let write = app.write_editable_copy(copy.clone());
+    for message in crate::app::drain_task(write) {
+        let _ = app.update(message);
+    }
+    assert_eq!(app.model.file_path.as_ref(), Some(&copy));
+    assert_eq!(std::fs::read(&copy).unwrap(), before);
+    assert!(!app.refuse_read_only_pdf());
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+#[test]
 fn native_highlights_preserve_source_coordinates_and_survive_reopen() {
     {
         let (mut app, path, dir) = open_pdf("create");
@@ -268,4 +291,42 @@ fn native_comments_and_deletion_roundtrip_through_undo() {
         );
         let _ = std::fs::remove_dir_all(dir);
     }
+}
+
+#[test]
+fn a_typed_comment_survives_a_failed_save_escape_and_window_close() {
+    use enzui_iced_widgets::save_changes_dialog::{SaveChangesAction, SaveChangesEvent};
+
+    let (mut app, path, dir) = open_pdf("comment-draft");
+    let draft = |app: &App| crate::view::note_editor::committed_note(&app.model);
+    select_first_line(&mut app, 0);
+    let _ = app.update(Msg::AddPdfComment);
+    let _ = app.type_into_note_composer_for_test("Check this figure");
+
+    let hidden = dir.join("moved.pdf");
+    std::fs::rename(&path, &hidden).unwrap();
+    app.drive_pdf_mutation(Msg::CommitNoteEditor);
+    assert_eq!(draft(&app).as_deref(), Some("Check this figure"));
+    std::fs::rename(&hidden, &path).unwrap();
+
+    for message in [Msg::CloseOverlay, Msg::CloseWindow(None)] {
+        let _ = app.update(message);
+        assert!(app.model.note_draft.asking().is_some());
+        assert!(matches!(app.close_state, CloseState::Idle));
+        let _ = app.update(Msg::UnsavedNote(SaveChangesEvent::Action(
+            SaveChangesAction::Cancel,
+        )));
+        assert_eq!(draft(&app).as_deref(), Some("Check this figure"));
+    }
+
+    let _ = app.update(Msg::CloseWindow(None));
+    app.drive_pdf_mutation(Msg::UnsavedNote(SaveChangesEvent::Action(
+        SaveChangesAction::SaveAll,
+    )));
+    assert_eq!(
+        app.model.annotations.annotations[0].text,
+        "Check this figure"
+    );
+    assert!(!matches!(app.close_state, CloseState::Idle));
+    let _ = std::fs::remove_dir_all(dir);
 }

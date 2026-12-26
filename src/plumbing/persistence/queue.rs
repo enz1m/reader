@@ -39,12 +39,12 @@ impl PersistenceTicket {
 /// * [`Superseded`](Self::Superseded): a newer snapshot was registered first and the write
 ///   was skipped; the reducer stays silent.
 /// * [`Error`](Self::Error): the write failed. The raw diagnostic goes only to structured
-///   logs; the banner shows the [`enzui_iced_core::persist::PersistError`] summary.
+///   logs; the notice shows its [`save_failure_summary`](super::save_failure_summary).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum PersistenceOutcome {
     Saved,
     Superseded,
-    Error(String),
+    Error(PersistError),
 }
 
 impl PersistenceQueue {
@@ -72,7 +72,7 @@ impl PersistenceQueue {
     pub(crate) fn execute(
         &self,
         ticket: &PersistenceTicket,
-        publish: impl FnOnce() -> Result<(), String>,
+        publish: impl FnOnce() -> Result<(), PersistError>,
     ) -> PersistenceOutcome {
         let _writer = self
             .inner
@@ -92,7 +92,7 @@ impl PersistenceQueue {
         }
         match publish() {
             Ok(()) => PersistenceOutcome::Saved,
-            Err(msg) => PersistenceOutcome::Error(msg),
+            Err(error) => PersistenceOutcome::Error(error),
         }
     }
 }

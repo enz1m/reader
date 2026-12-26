@@ -35,15 +35,16 @@ pub fn view<'a>(model: &'a Model, theme: &'a EnzTheme) -> Element<'a, Msg> {
         // branch is reachable from a test.
         SidebarTab::Contents => match super::states::outline_state(model) {
             Some(state) => container({
-                let mut page = enz_status_page(state.title)
+                let mut page = enz_status_page(crate::actions::translated_label(state.title))
                     .icon(state.icon)
-                    .description(state.description)
+                    .description(crate::actions::translated_label(state.description))
                     .variant(StatusPageVariant::Inline)
                     .compact(true);
                 // The "nothing open" description offers the open action in place.
                 if super::states::family(state) == super::states::StateFamily::NothingOpen {
                     page = page.primary_action(
-                        Action::new("reader.open", Msg::OpenDialog).with_label("Open File"),
+                        Action::new("reader.open", Msg::OpenDialog)
+                            .with_label(crate::actions::translated_label("Open File")),
                     );
                 }
                 page.into_element()
@@ -283,7 +284,9 @@ fn thumbnails_list<'a>(model: &'a Model, theme: &'a EnzTheme) -> Element<'a, Msg
         return container(
             enz_status_page("No PDF thumbnails")
                 .icon("grid-2x2")
-                .description("Page thumbnails are available for PDF documents.")
+                .description(enzui_iced_core::localization::text(
+                    "reader-thumbnails-pdf-only",
+                ))
                 .variant(StatusPageVariant::Inline)
                 .compact(true)
                 .into_element(),
@@ -392,15 +395,16 @@ fn bookmarks_list<'a>(model: &'a Model, theme: &'a EnzTheme) -> Element<'a, Msg>
 
     if let Some((title, description)) = super::states::bookmarks_state(model) {
         let nothing_open = description.as_str() == super::states::OPEN_FOR_BOOKMARKS;
-        let mut page = enz_status_page(title)
+        let mut page = enz_status_page(crate::actions::translated_label(title))
             .icon("bookmark")
-            .description(description)
+            .description(crate::actions::translated_label(&description))
             .variant(StatusPageVariant::Inline)
             .compact(true);
         // The "nothing open" description offers the open action in place.
         if nothing_open {
             page = page.primary_action(
-                Action::new("reader.open", Msg::OpenDialog).with_label("Open File"),
+                Action::new("reader.open", Msg::OpenDialog)
+                    .with_label(crate::actions::translated_label("Open File")),
             );
         }
         return container(page.into_element())
@@ -421,7 +425,7 @@ fn bookmarks_list<'a>(model: &'a Model, theme: &'a EnzTheme) -> Element<'a, Msg>
         // `Role::Button` node beside the ListItem.
         let remove = enz_toolbar_icon("x", Msg::RemoveBookmark(mark.page))
             .aria_label(super::states::REMOVE_BOOKMARK)
-            .tooltip(super::states::REMOVE_BOOKMARK)
+            .tooltip("")
             .into_element();
         col = col.push(
             enz_sidebar_row(
@@ -452,14 +456,15 @@ fn footnotes_list<'a>(model: &'a Model, theme: &'a EnzTheme) -> Element<'a, Msg>
     let spacing = &theme.spacing;
 
     if let Some(state) = super::states::footnotes_state(model) {
-        let mut page = enz_status_page(state.title)
+        let mut page = enz_status_page(crate::actions::translated_label(state.title))
             .icon(state.icon)
-            .description(state.description)
+            .description(crate::actions::translated_label(state.description))
             .variant(StatusPageVariant::Inline)
             .compact(true);
         if super::states::family(state) == super::states::StateFamily::NothingOpen {
             page = page.primary_action(
-                Action::new("reader.open", Msg::OpenDialog).with_label("Open File"),
+                Action::new("reader.open", Msg::OpenDialog)
+                    .with_label(crate::actions::translated_label("Open File")),
             );
         }
         return container(page.into_element())

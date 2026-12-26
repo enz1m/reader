@@ -449,6 +449,9 @@ pub(crate) fn toolbar_actions<'a>(
     let _ = spacing;
     // Right alignment makes the pinned `Open document` hug the trailing edge of the
     // Fill slot; folding is measured before alignment.
+    items.push(crate::about::INFO.action(Msg::AppAbout(
+        enzui_iced_widgets::about_dialog::AboutAction::Show,
+    )));
     items
 }
 

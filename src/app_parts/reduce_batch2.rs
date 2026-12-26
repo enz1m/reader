@@ -104,6 +104,9 @@ impl App {
             self.save_position();
             return Task::none();
         }
+        if self.model.format == Format::Epub {
+            return navigation::turn_screen(true);
+        }
         // In a spread the next page is the next pair's first.
         match self.adjacent_page_of(self.model.current_page, true) {
             Some(next) => self.update(Msg::GoToPage(next)),
@@ -120,6 +123,9 @@ impl App {
             self.after_page_turn();
             self.save_position();
             return Task::none();
+        }
+        if self.model.format == Format::Epub {
+            return navigation::turn_screen(false);
         }
         match self.adjacent_page_of(self.model.current_page, false) {
             Some(previous) => self.update(Msg::GoToPage(previous)),
@@ -160,6 +166,7 @@ impl App {
 
     pub(crate) fn batch2_set_reading_theme(&mut self, t: ReadingTheme) -> Task<Msg> {
         self.model.reading_theme = t;
+        self.model.reading_theme_chosen = true;
         // A theme does not change page metrics, but repaginating keeps one path producing
         // the page slice.
         self.repaginate();
@@ -334,7 +341,7 @@ impl App {
         self.window_width = size.width;
         self.window_height = size.height;
         self.model.pages_viewport_height =
-            (size.height - crate::view::widgets::TITLEBAR_HEIGHT).max(1.0);
+            (size.height - crate::view::widgets::titlebar_height()).max(1.0);
         // A new page box moves the boundaries; repaginating keeps the anchored passage.
         self.repaginate();
         if self.model.epub_is_paginated() {

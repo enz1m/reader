@@ -23,7 +23,6 @@ pub struct App {
     pub(crate) app_data_resolver: AppDataResolver,
     // Snapshot the configured annotation root so later environment changes cannot redirect writes.
     pub(crate) annotations_root: Option<PathBuf>,
-    pub(crate) annotation_probe_observer: Option<persistence::WritabilityProbeObserver>,
     pub(crate) library_store: persistence::AppStateStore,
     pub(crate) annotation_store: Option<AnnotationCustody>,
     // Keep blocking work on the bounded owner; async wrapping alone does not move it off-thread.
@@ -72,6 +71,8 @@ pub struct App {
     // vetoes close and writes.
     pub(crate) arrangement_uncertain_authority:
         Option<crate::plumbing::pdf_ops::ArrangementUncertainAuthority>,
+    // Pages being extracted or split, from the choice of their destination on.
+    pub(crate) page_export: Option<super::page_export::PageExport>,
     // Keep output custody until acknowledgement, without claiming that published files were
     // removed.
     pub(crate) extract_publication_debt: Option<crate::plumbing::pdf_ops::ExtractPublicationDebt>,
@@ -136,6 +137,8 @@ pub struct App {
     // Next picker request generation.
     pub(crate) next_pick_generation: u64,
     pub(crate) save_arrangement_pick_source: Option<PathBuf>,
+    pub(crate) reopen_missing_book_path: Option<String>,
+    pub(crate) pending_reopen_carryover: Option<(String, PathBuf)>,
     // Filesystem availability probes run off the reducer, including on slow mounts.
     pub(crate) metadata: std::sync::Arc<dyn MetadataBackend>,
     // One owned availability scan at a time, with one coalesced pending

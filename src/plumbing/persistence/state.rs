@@ -63,6 +63,9 @@ pub struct ProgressRecord {
     /// Accumulated reading time in seconds (all formats).
     #[serde(default)]
     pub reading_time_secs: Option<u64>,
+    /// Real host path outside the sandbox when known.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub host_path: String,
 }
 
 /// Persisted app state — a map keyed by canonicalised file path.
@@ -123,10 +126,8 @@ impl Persistable for AnnotationsFile {
     fn persist_default() -> Self {
         Self {
             version: default_version(),
-            source_path: String::new(),
-            annotations: Vec::new(),
             next_id: 1,
-            bookmarks: Vec::new(),
+            ..Self::default()
         }
     }
 }
@@ -213,10 +214,6 @@ impl<T: Persistable> JsonStore<T> {
         self.backend
             .as_ref()
             .and_then(RawJsonBackend::take_retained_read)
-    }
-
-    pub(crate) fn block_replacement(&self) {
-        self.replacement_blocked.store(true, Ordering::Release);
     }
 
     pub fn authorize_replacement(&self) {
@@ -489,10 +486,6 @@ fn existing_recovery_matches(path: &Path, metadata: &fs::Metadata, expected: &[u
 }
 
 fn sync_recovery_parents(state_dir: &Path, recovery_dir: &Path) -> bool {
-    #[cfg(test)]
-    if quarantine_fault::take_parent_sync_failure() {
-        return false;
-    }
     let recovery_synced = fs::File::open(recovery_dir)
         .and_then(|directory| directory.sync_all())
         .is_ok();
@@ -551,28 +544,4 @@ pub fn save_state_with_resolver(state: &AppState, resolver: &XdgResolver) -> Res
 /// Persist the library state using the current production environment.
 pub fn save_state(state: &AppState) -> Result<(), String> {
     save_state_with_resolver(state, &XdgResolver::from_env())
-}
-
-#[cfg(test)]
-pub(crate) mod quarantine_fault {
-    thread_local! {
-        static FAIL_PARENT_SYNC: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
-    }
-
-    pub struct ParentSyncFailure;
-
-    pub fn arm_parent_sync_failure() -> ParentSyncFailure {
-        FAIL_PARENT_SYNC.with(|slot| slot.set(true));
-        ParentSyncFailure
-    }
-
-    pub(super) fn take_parent_sync_failure() -> bool {
-        FAIL_PARENT_SYNC.with(|slot| slot.replace(false))
-    }
-
-    impl Drop for ParentSyncFailure {
-        fn drop(&mut self) {
-            FAIL_PARENT_SYNC.with(|slot| slot.set(false));
-        }
-    }
 }

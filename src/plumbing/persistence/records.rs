@@ -194,7 +194,7 @@ pub struct BookmarkRecord {
     pub created: String,
 }
 
-/// Annotation sidecar file.
+/// One book's annotation record.
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct AnnotationsFile {
     #[serde(default = "default_version")]
@@ -208,6 +208,15 @@ pub struct AnnotationsFile {
     /// Bookmarks, separate from annotations; sidecars without them deserialise empty.
     #[serde(default)]
     pub bookmarks: Vec<BookmarkRecord>,
+    /// Where the book was last opened, as seen outside the sandbox.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub host_path: String,
+    /// SHA-256 of the contents this book has had, newest last.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub content_hashes: Vec<String>,
+    /// SHA-256 of the older records whose notes are already in this one.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub merged_records: Vec<String>,
 }
 
 pub(crate) fn default_version() -> u32 {

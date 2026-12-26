@@ -44,6 +44,9 @@ pub struct Model {
     pub epub_font_size: i32,
     pub epub_line_spacing: f32,
     pub reading_theme: ReadingTheme,
+    /// The palette came from the reader or a saved record, so it no longer
+    /// follows the app theme.
+    pub reading_theme_chosen: bool,
     pub epub_view_mode: EpubViewMode,
 
     pub epub_hovered_link: Option<(usize, String)>,
@@ -401,6 +404,7 @@ pub struct Model {
     pub password_attempt: u64,
 
     pub note_editor: Option<enzui_iced_widgets::form_dialog::FormPresenter>,
+    pub(crate) note_draft: crate::note_draft::NoteDraft,
     /// The `Protect with Password…` / `Remove Password…` dialog, while open.
     pub pdf_password_form: Option<PdfPasswordForm>,
     /// The sign flow, from its dialog through placing and writing the copy.
@@ -420,6 +424,8 @@ pub struct Model {
     pub error: Option<String>,
     /// A retained file-chooser failure shown as a bottom-right notice.
     pub picker_failure: Option<String>,
+    /// An edit was refused because the open PDF is read-only; the notice offers a copy.
+    pub read_only_notice: bool,
     /// Bounded safe summary of a retained persistence failure, separate from
     /// [`Self::error`] so its notice never shares a dismiss control.
     ///
@@ -429,6 +435,9 @@ pub struct Model {
     /// The user closed the persistence notice; it stays hidden until the failure changes
     /// or a close is vetoed.
     pub persistence_alert_hidden: bool,
+    /// The window stayed open because of that failure, so its notice also offers
+    /// to close without saving.
+    pub persistence_kept_open: bool,
     /// Bounded safe-for-UI summary mirroring the App's live
     /// `crate::app::UncertainPublication` slot, published as its own
     /// banner with Retry / Dismiss / Keep Open controls. `None` when
@@ -443,6 +452,7 @@ pub struct Model {
     /// one toggle message and reads this back through `.overflow_open(..)`.
     ///
     /// Reset by [`Model::reset_document`] so a menu cannot survive into the next book.
+    pub about_open: bool,
     pub toolbar_overflow_open: bool,
 
     /// Whether the anchored reading-theme chooser popup is open.

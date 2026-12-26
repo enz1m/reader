@@ -33,7 +33,11 @@ impl App {
         // Accessibility operations keep their publishing window when drained by any message.
         let a11y_pending =
             enzui_iced_widgets::a11y_actions::apply_pending_accessibility_actions::<Msg>();
-        let task = self.reduce(message);
+        let task = match self.guard_note_draft(&message) {
+            Some(task) => task,
+            None => self.reduce(message),
+        };
+        let task = Task::batch([task, self.settle_note_save()]);
         if let Some((attempt, path, _, _)) = &self.native_drop {
             if *attempt != self.model.document_load_attempt
                 || self.model.file_path.as_ref() != Some(path)
@@ -180,6 +184,7 @@ impl App {
             #[cfg(feature = "center")]
             Msg::Center(event) => self.center_event(event),
             Msg::OpenDialog => self.batch1_open_dialog(),
+            Msg::ReopenMissingBook(path) => self.batch1_reopen_missing_book(path),
             Msg::MainWindowReady(id) => self.batch1_main_window_ready(id),
             Msg::MainWindowClosed => self.batch1_main_window_closed(),
             Msg::PickerParentResolved {
@@ -302,6 +307,8 @@ impl App {
             }
             Msg::NextPage => self.batch2_next_page(),
             Msg::PrevPage => self.batch2_prev_page(),
+            Msg::ScrollDocument { down } => self.scroll_document(down),
+            Msg::ScreenTurned { forward, at_edge } => self.screen_turned(forward, at_edge),
             Msg::FontSizeUp => self.batch2_font_size_up(),
             Msg::FontSizeDown => self.batch2_font_size_down(),
             Msg::LineSpacingUp => self.batch2_line_spacing_up(),
@@ -403,12 +410,21 @@ impl App {
             }
             Msg::DismissError => self.batch3_dismiss_error(),
             Msg::DismissPickerFailure => self.batch3_dismiss_picker_failure(),
+            Msg::DismissReadOnlyNotice => {
+                self.model.read_only_notice = false;
+                Task::none()
+            }
+            Msg::SaveEditableCopy => self.choose_editable_copy(),
+            Msg::EditableCopyWritten { source, result } => {
+                self.editable_copy_written(source, result)
+            }
             Msg::HidePersistenceAlert => {
                 self.model.persistence_alert_hidden = true;
                 Task::none()
             }
             Msg::CloseWindow(window) => self.batch3_close_window(window),
             Msg::RetryClose => self.batch3_retry_close(),
+            Msg::CloseWithoutSaving => self.close_without_saving(),
             Msg::CloseDrainTick => self.batch3_close_drain_tick(),
             Msg::RasterBandRefusedBusy {
                 generation,
@@ -554,10 +570,10 @@ impl App {
             }
             Msg::RequestDeletePages(ids) => self.request_delete_pages(ids),
             Msg::RequestExtractPages(ids) => {
-                if self.model.arrangement_publication.is_none() && !ids.is_empty() {
-                    self.ask(model::PendingPageAction::ExtractPages(ids));
+                if self.model.arrangement_publication.is_some() {
+                    return Task::none();
                 }
-                Task::none()
+                self.extract_pages(&ids)
             }
             Msg::ApplyPageArrangement => self.batch5_apply_page_arrangement(),
             Msg::SavePageArrangementAs => self.batch5_save_page_arrangement_as(),
@@ -606,6 +622,7 @@ impl App {
             Msg::TogglePageViewMode => self.toggle_page_view_mode(),
             Msg::RotatePageLeft(id) => self.batch6_rotate_page_left(id),
             Msg::RotatePageRight(id) => self.batch6_rotate_page_right(id),
+            Msg::PagesExported(result) => self.pages_exported(result),
             Msg::RequestSplitPdf => self.batch6_request_split_pdf(),
             Msg::ToggleEpubViewMode => self.batch6_toggle_epub_view_mode(),
 
@@ -655,6 +672,7 @@ impl App {
             Msg::OpenNoteEditor => self.batch7_open_note_editor(),
             Msg::OpenNoteEditorForEdit(id) => self.batch7_open_note_editor_for_edit(id),
             Msg::NoteEditorAction(action) => self.batch7_note_editor_action(action),
+            Msg::UnsavedNote(event) => self.answer_unsaved_note(event),
             Msg::CommitNoteEditor => self.batch7_commit_note_editor(),
             Msg::AddPdfComment => self.batch7_add_pdf_comment(),
             Msg::AddPdfHighlight => self.batch7_add_pdf_highlight(),
@@ -692,6 +710,10 @@ impl App {
             Msg::OpenShortcuts => self.batch7_open_shortcuts(),
             Msg::CloseShortcuts => self.batch7_close_shortcuts(),
 
+            Msg::AppAbout(event) => {
+                self.model.toolbar_overflow_open = false;
+                event.update(&mut self.model.about_open)
+            }
             Msg::ToggleToolbarOverflow => self.batch7_toggle_toolbar_overflow(),
             Msg::CloseToolbarOverflow => {
                 self.model.toolbar_overflow_open = false;

@@ -1,15 +1,15 @@
 //! Atomic reading-progress and document-bound annotation persistence.
 //!
-//! Library state uses XDG state storage. Sidecars use the source parent or a private
-//! fallback, preserving recovery custody until explicitly resolved. PDF positions
+//! Library state uses XDG state storage. Annotations use the private data folder,
+//! preserving recovery custody until explicitly resolved. PDF positions
 //! use unrotated page coordinates; EPUB positions use plain-text character offsets.
 
 use enzui_iced_core::app_data::{AppDataResolver, AppId};
 use enzui_iced_core::atomic_state::StateRefusal;
 use enzui_iced_core::blocking_task::{BlockingTaskDispatcher, BlockingTaskError};
 use enzui_iced_core::persist::{
-    BackendLoad, PersistBackend, PersistError, Persistable, PersistenceKind, RawByteLimit, Store,
-    XdgResolver,
+    BackendLoad, PersistBackend, PersistError, PersistErrorKind, Persistable, PersistenceKind,
+    RawByteLimit, Store, XdgResolver,
 };
 use iced::Task;
 use serde::{Deserialize, Serialize};
@@ -27,6 +27,9 @@ mod annotation_ops;
 mod annotations_fs;
 mod annotations_io;
 mod backend;
+mod book_records;
+pub(crate) use backend::save_failure_summary;
+pub(crate) use book_records::{host_path, is_same_book};
 mod citations;
 mod progress;
 mod queue;
@@ -65,11 +68,6 @@ pub(crate) fn serialization_count_on_current_thread() -> u64 {
 }
 
 #[cfg(test)]
-pub(crate) fn deserialization_count_on_current_thread() -> u64 {
-    DESERIALIZATION_COUNT.with(std::cell::Cell::get)
-}
-
-#[cfg(test)]
 mod tests;
 
 #[cfg(test)]
@@ -81,40 +79,36 @@ mod recovery_tests;
 #[cfg(test)]
 mod bounded_restore_tests;
 
-#[cfg(test)]
-mod writability_probe_tests;
-
 pub use annotation_ops::{
     is_bookmarked, remove_annotation, remove_bookmark, restore_annotation, toggle_bookmark,
     update_annotation_color, update_annotation_note, update_annotation_style,
     update_annotation_text,
 };
-pub(crate) use annotations_fs::WritabilityProbeObserver;
+#[cfg(test)]
+pub(crate) use annotations_fs::compatibility_data_resolver;
 pub use annotations_fs::{
-    ANNOTATIONS_DIR_ENV, AnnotationsAuthority, OpenedAnnotations, annotation_store_at,
-    annotation_store_with_roots, annotations_path, annotations_path_with_resolver,
-    annotations_path_with_roots, is_inside_git_worktree, resolve_annotations_authority,
+    ANNOTATIONS_DIR_ENV, OpenedAnnotations, annotation_store_at, annotation_store_with_roots,
+    annotations_path, annotations_path_with_resolver, annotations_path_with_roots,
     set_thread_annotations_root, thread_annotations_root,
 };
 pub use annotations_io::{
     add_annotation, add_annotation_full, add_annotation_with_position,
     annotation_bookmark_count_with_roots, load_annotations, load_annotations_authority_with_roots,
     load_annotations_with_resolver, load_annotations_with_roots, open_annotations_authority,
-    reload_recovery, save_annotations, save_annotations_with_resolver, save_annotations_with_roots,
-};
-pub(crate) use annotations_io::{
-    annotation_bookmark_count_with_data, recovery_worker_failure_with_data,
-    reload_recovery_with_data, reload_recovery_with_observer,
+    reload_recovery,
 };
 #[cfg(test)]
 pub(crate) use annotations_io::{
-    open_annotations_authority_with_observer, serialize_annotations_pretty,
+    open_annotations_authority_with_data, serialize_annotations_pretty,
     write_serialized_annotations_with_roots,
 };
+pub(crate) use annotations_io::{recovery_worker_failure_with_data, reload_recovery_with_data};
+pub(crate) use book_records::{BookRecords, with_current_content};
 pub use citations::{
     CitationFidelity, accumulate_reading_time, annotation_citation, annotations_to_json,
     annotations_to_markdown, current_timestamp, now_unix_secs, render_annotation,
 };
+pub(crate) use progress::reuse_progress_by_host_path;
 pub use progress::{
     RecentBook, canonical_key, get_progress, recent_books, remove_recent, set_progress,
 };

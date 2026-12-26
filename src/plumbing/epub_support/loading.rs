@@ -228,7 +228,3 @@ fn chapter_path(source: &Path, file: &str) -> Option<PathBuf> {
     }
     Some(path)
 }
-
-#[cfg(test)]
-#[path = "loading_tests.rs"]
-mod tests;

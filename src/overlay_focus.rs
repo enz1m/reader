@@ -20,6 +20,9 @@ pub(crate) fn open(model: &mut Model, overlay: Overlay) -> Task<Msg> {
         model.dialogs.close(&key);
     }
     model.overlay = Some(overlay);
+    if overlay == Overlay::NoteEditor {
+        model.note_draft = crate::note_draft::NoteDraft::opened(model);
+    }
     if overlay == Overlay::PageArranger {
         return Task::none();
     }
@@ -34,6 +37,7 @@ fn forget(model: &mut Model) {
     model.note_editor = None;
     model.note_editor_editing = None;
     model.note_editor_position = None;
+    model.note_draft = Default::default();
     if closing_password {
         model.clear_password();
     }

@@ -25,7 +25,7 @@ impl App {
             }
             PinchEvent::Change { scale, center } => {
                 if let Some((start, None)) = self.pinch_anchor {
-                    let y = (center.y - crate::view::widgets::TITLEBAR_HEIGHT).max(0.0);
+                    let y = (center.y - crate::view::widgets::titlebar_height()).max(0.0);
                     self.pinch_anchor = Some((start, Some((center.x, y))));
                 }
                 if let Some(base) = self.pinch_base {

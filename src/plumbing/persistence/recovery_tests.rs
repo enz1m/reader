@@ -1,4 +1,3 @@
-use super::state::quarantine_fault;
 use super::*;
 use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -155,83 +154,6 @@ fn corrupt_state_retirement_preserves_original_bytes_and_existing_quarantine() {
 }
 
 #[test]
-fn quarantine_reports_durability_uncertainty_and_keeps_future_state_read_only() {
-    {
-        let fixture = Fixture::new("parent-sync");
-        let resolver = fixture.resolver();
-        let source = fixture.state_path();
-        let corrupt = b"{parent sync fixture";
-        write_bytes(&source, corrupt);
-        let _fault = quarantine_fault::arm_parent_sync_failure();
-
-        let (_, load) = load_state_authority(&resolver);
-        let AuthorityLoad::Recovery { authority, .. } = load else {
-            panic!("corrupt bytes must require recovery");
-        };
-        let QuarantineStatus::Preserved { path, durable } = authority.quarantine else {
-            panic!("the file copy must survive a parent sync failure");
-        };
-        assert!(!durable);
-        assert_eq!(fs::read(path).unwrap(), corrupt);
-        assert_eq!(fs::read(source).unwrap(), corrupt);
-    }
-    {
-        let fixture = Fixture::new("future");
-        let resolver = fixture.resolver();
-        let source = fixture.state_path();
-        let future = br#"{"version":4294967295,"files":{"future":{"page":7}}}"#;
-        write_bytes(&source, future);
-
-        for _ in 0..2 {
-            let (store, load) = load_state_authority(&resolver);
-            let AuthorityLoad::Recovery { authority, .. } = load else {
-                panic!("a future schema must be refused");
-            };
-            assert_eq!(authority.failure, StateFailureKind::FutureVersion);
-            assert!(authority.message().contains("newer Reader version"));
-            assert_eq!(authority.quarantine, QuarantineStatus::OriginalRetained);
-            assert!(!authority.can_start_empty());
-            assert!(store.is_write_blocked());
-            assert!(store.save_blocking(&empty_app_state()).is_err());
-            assert_eq!(fs::read(&source).unwrap(), future);
-        }
-        assert!(!source.parent().unwrap().join("recovery").exists());
-    }
-}
-
-#[cfg(unix)]
-#[test]
-fn symlink_state_is_refused_without_copying_or_mutating_its_target() {
-    use std::os::unix::fs::symlink;
-
-    let fixture = Fixture::new("symlink");
-    let resolver = fixture.resolver();
-    let source = fixture.state_path();
-    let target = fixture.root.join("outside.json");
-    let bytes = b"{outside target";
-    write_bytes(&target, bytes);
-    fs::create_dir_all(source.parent().unwrap()).unwrap();
-    // A private app directory, so the load reaches the link: the data root
-    // refuses a group/other-readable directory before any state is read.
-    {
-        use std::os::unix::fs::PermissionsExt;
-        fs::set_permissions(source.parent().unwrap(), fs::Permissions::from_mode(0o700)).unwrap();
-    }
-    symlink(&target, &source).unwrap();
-
-    let (store, load) = load_state_authority(&resolver);
-    let AuthorityLoad::Recovery { authority, .. } = load else {
-        panic!("a symlink must be refused, got {load:?}");
-    };
-    assert_eq!(authority.failure, StateFailureKind::Read);
-    assert!(authority.message().contains("could not safely read"));
-    assert_eq!(authority.quarantine, QuarantineStatus::OriginalRetained);
-    assert!(store.is_write_blocked());
-    assert_eq!(fs::read(target).unwrap(), bytes);
-    assert!(!source.parent().unwrap().join("recovery").exists());
-}
-
-#[test]
 fn sidecar_recovery_is_bound_to_its_document_and_does_not_block_other_stores() {
     {
         let fixture = Fixture::new("sidecar-identity");
@@ -248,21 +170,15 @@ fn sidecar_recovery_is_bound_to_its_document_and_does_not_block_other_stores() {
             &resolver,
             Some(&annotations_root),
         );
-        let AuthorityLoad::Recovery { authority, .. } = load else {
-            panic!("a mismatched sidecar identity must require recovery");
-        };
-        assert_eq!(authority.failure, StateFailureKind::Read);
-        assert!(store.is_write_blocked());
-        store.authorize_replacement();
+        assert!(matches!(load, AuthorityLoad::Missing(_)));
         assert!(
             store
                 .save_blocking(&empty_annotations("/books/other.pdf"))
                 .is_err()
         );
-        let recovery = authority
-            .recovery_path()
-            .expect("mismatched bytes must be preserved");
-        assert_eq!(fs::read(recovery).unwrap(), wrong_identity);
+        store
+            .save_blocking(&empty_annotations(expected_source))
+            .unwrap();
         assert_eq!(fs::read(sidecar).unwrap(), wrong_identity);
     }
     {

@@ -1,13 +1,5 @@
 use super::*;
-use std::os::unix::fs::{MetadataExt, PermissionsExt};
-use std::sync::mpsc::{Receiver, Sender, channel};
-use std::time::Duration;
-
-const FOREIGN_NAME: &str = ".enzui-reader-probe";
-const FOREIGN_BYTES: &[u8] = b"an unrelated sentinel nobody asked the reader to touch\n";
-const SUBSTITUTE_BYTES: &[u8] = b"a foreign inode that took the staged name\n";
-
-const DEADLINE: Duration = Duration::from_secs(5);
+use crate::plumbing::persistence;
 
 fn scratch(label: &str) -> PathBuf {
     let base = std::env::temp_dir().join(format!(
@@ -71,33 +63,12 @@ fn entry_names(dir: &Path) -> Vec<String> {
     names
 }
 
-fn identity(path: &Path) -> (u64, u64) {
-    let meta = std::fs::symlink_metadata(path).unwrap();
-    (meta.dev(), meta.ino())
-}
-
-fn plant_foreign_file(dir: &Path) -> (PathBuf, (u64, u64)) {
-    let foreign = dir.join(FOREIGN_NAME);
-    std::fs::write(&foreign, FOREIGN_BYTES).unwrap();
-    let id = identity(&foreign);
-    (foreign, id)
-}
-
 fn flush(app: &mut App) {
     let _ = app.update(Msg::FlushPersistence);
     let _ = app.drain_persistence_debt_for_test();
 }
 
-fn data_fallback_sidecar(root: &Path) -> Option<PathBuf> {
-    let found = data_fallback_sidecars(root);
-    assert!(
-        found.len() <= 1,
-        "one document must not produce several fallback sidecars: {found:?}"
-    );
-    found.into_iter().next()
-}
-
-fn data_fallback_sidecars(root: &Path) -> Vec<PathBuf> {
+fn records(root: &Path) -> Vec<PathBuf> {
     let base = root.join("data").join("enzim-reader");
     std::fs::read_dir(&base)
         .map(|entries| {
@@ -113,292 +84,64 @@ fn data_fallback_sidecars(root: &Path) -> Vec<PathBuf> {
         .unwrap_or_default()
 }
 
-// The substituting thread runs while the open holds the staged descriptor, so
-// cleanup decides about a name it no longer owns.
 #[test]
-fn an_entry_substituted_during_the_open_probe_cleanup_survives_and_diverts_to_the_fallback() {
-    let docs = scratch("substitute-docs");
-    let state = scratch("substitute-state");
+fn notes_follow_a_moved_book_and_older_records_beside_it_are_merged_once() {
+    let docs = scratch("moved-docs");
+    let state = scratch("moved-state");
     let document = copied_fixture(&docs);
-
-    let (staged_tx, staged_rx): (Sender<PathBuf>, Receiver<PathBuf>) = channel();
-    let (replaced_tx, replaced_rx): (Sender<PathBuf>, Receiver<PathBuf>) = channel();
-    let substituter = std::thread::spawn(move || {
-        let mut replaced = Vec::new();
-        while let Ok(staged) = staged_rx.recv_timeout(DEADLINE) {
-            std::fs::remove_file(&staged).expect("the staged probe entry is removable");
-            std::fs::write(&staged, SUBSTITUTE_BYTES)
-                .expect("a foreign file takes the staged name");
-            let substituted = identity(&staged);
-            replaced.push((staged.clone(), substituted));
-            if replaced_tx.send(staged).is_err() {
-                break;
-            }
-        }
-        replaced
-    });
+    let mut beside = persistence::empty_annotations("/elsewhere/opened.pdf");
+    persistence::add_annotation(&mut beside, 1, "highlight", "beside the book", "aqua");
+    let mut stray = persistence::empty_annotations("/elsewhere/opened.pdf");
+    persistence::toggle_bookmark(&mut stray, 0, "Page 1");
+    persistence::toggle_bookmark(&mut stray, 1, "Page 2");
+    for (name, file) in [
+        ("opened.pdf.annotations.json", &beside),
+        (".xdp-opened.pdf.annotations.json.tmp-1-A1B2C3", &stray),
+    ] {
+        std::fs::write(
+            docs.join(name),
+            persistence::serialize_annotations_pretty(file).unwrap(),
+        )
+        .unwrap();
+    }
+    let names = entry_names(&docs);
 
     let mut app = booted(&state);
-    app.observe_annotation_probe(move |staged| {
-        staged_tx
-            .send(staged.to_path_buf())
-            .expect("the substituting thread is listening");
-        let echoed = replaced_rx
-            .recv_timeout(DEADLINE)
-            .expect("the substituting thread must replace the staged entry before the deadline");
-        assert_eq!(echoed, staged);
-    });
     open(&mut app, &document);
-    app.clear_annotation_probe_observer();
-
-    let replaced = substituter
-        .join()
-        .expect("the substituting thread panicked");
-    assert_eq!(app.model.screen, Screen::Reading, "the fixture must open");
-    assert_eq!(replaced.len(), 1, "one open, one probe, one substitution");
-    let (substitute, substituted_identity) = &replaced[0];
-    assert_eq!(
-        std::fs::read(substitute).unwrap(),
-        SUBSTITUTE_BYTES,
-        "cleanup removed {substitute:?} after it stopped naming the staged inode"
-    );
-    assert_eq!(identity(substitute), *substituted_identity);
-
-    let _ = app.seed_highlight_for_test(0, "substituted route", "yellow");
+    assert_eq!(app.model.annotations.annotations.len(), 1);
+    assert_eq!(app.model.annotations.bookmarks.len(), 2);
     flush(&mut app);
-    let fallback = data_fallback_sidecar(&state)
-        .expect("an uncertain probe must send the edit to the private data fallback");
-    assert_eq!(
-        app.annotation_authority_path(),
-        Some(fallback.as_path()),
-        "an uncertain probe must not claim sidecar authority"
-    );
-    assert!(
-        std::fs::read_to_string(&fallback)
-            .unwrap()
-            .contains("substituted route")
-    );
-    assert!(
-        !docs.join("opened.pdf.annotations.json").exists(),
-        "no sidecar may appear beside the document"
-    );
+    persistence::remove_bookmark(std::sync::Arc::make_mut(&mut app.model.annotations), 1);
+    let _ = app.seed_highlight_for_test(0, "added later", "yellow");
+    flush(&mut app);
+    assert_eq!(entry_names(&docs), names, "nothing changes beside the book");
 
-    let _ = std::fs::remove_dir_all(&docs);
-    let _ = std::fs::remove_dir_all(&state);
-}
-
-// The directory turns writable between the two Apps, so a reopen that re-probes
-// would choose a different destination than the first open did.
-#[test]
-fn a_document_annotated_in_a_read_only_directory_recovers_it_after_a_restart() {
-    let docs = scratch("readonly-docs");
-    let state = scratch("readonly-state");
-    let document = copied_fixture(&docs);
-    let (foreign, foreign_id) = plant_foreign_file(&docs);
-
-    std::fs::set_permissions(&docs, std::fs::Permissions::from_mode(0o500)).unwrap();
-    let control = std::fs::write(docs.join("control"), b"x");
-    assert!(
-        control.is_err(),
-        "the fixture cannot distinguish anything: {docs:?} still accepts a write"
-    );
-
-    let fallback = {
-        let mut app = booted(&state);
-        open(&mut app, &document);
-        assert_eq!(app.model.screen, Screen::Reading, "the fixture must open");
-        let chosen = app
-            .annotation_authority_path()
-            .expect("the open document must hold an annotation authority")
-            .to_path_buf();
-        let _ = app.seed_highlight_for_test(0, "read-only route", "yellow");
-        flush(&mut app);
-        let fallback =
-            data_fallback_sidecar(&state).expect("the private data fallback must hold the edit");
-        assert_eq!(
-            chosen, fallback,
-            "the edit must land on the authority the open reported"
-        );
-        assert!(
-            std::fs::read_to_string(&fallback)
-                .unwrap()
-                .contains("read-only route")
-        );
-        fallback
-    };
-
-    std::fs::set_permissions(&docs, std::fs::Permissions::from_mode(0o700)).unwrap();
-    let mut restarted = booted(&state);
-    open(&mut restarted, &document);
-    assert_eq!(
-        restarted.annotation_authority_path(),
-        Some(fallback.as_path()),
-        "a restarted Reader must adopt the durable record, not an empty sidecar"
-    );
-    let recovered: Vec<String> = restarted
-        .model
-        .annotations
-        .annotations
-        .iter()
-        .map(|annotation| annotation.text.clone())
-        .collect();
-    assert_eq!(
-        recovered,
-        vec!["read-only route".to_string()],
-        "the restarted Reader must recover the annotation from the durable record"
-    );
-
-    let _ = restarted.seed_highlight_for_test(1, "second read-only route", "green");
-    flush(&mut restarted);
-    let body = std::fs::read_to_string(&fallback).unwrap();
-    assert!(
-        body.contains("read-only route") && body.contains("second read-only route"),
-        "the restarted edit must join the same durable record at {fallback:?}"
-    );
-    assert_eq!(
-        entry_names(&docs),
-        vec![FOREIGN_NAME.to_string(), "opened.pdf".to_string()],
-        "a refused directory must gain neither a sidecar nor probe residue"
-    );
-    assert_eq!(std::fs::read(&foreign).unwrap(), FOREIGN_BYTES);
-    assert_eq!(identity(&foreign), foreign_id);
-
-    let _ = std::fs::remove_dir_all(&docs);
-    let _ = std::fs::remove_dir_all(&state);
-}
-
-#[test]
-fn opening_a_document_with_two_records_retains_custody_and_writes_neither() {
-    let docs = scratch("split-docs");
-    let state = scratch("split-state");
-    let document = copied_fixture(&docs);
-
-    std::fs::set_permissions(&docs, std::fs::Permissions::from_mode(0o500)).unwrap();
-    let fallback = {
-        let mut app = booted(&state);
-        open(&mut app, &document);
-        let _ = app.seed_highlight_for_test(0, "in the state directory", "yellow");
-        flush(&mut app);
-        data_fallback_sidecar(&state)
-            .expect("the refused parent must use the private data fallback")
-    };
-    std::fs::set_permissions(&docs, std::fs::Permissions::from_mode(0o700)).unwrap();
-
-    let sidecar = docs.join("opened.pdf.annotations.json");
-    let mut beside = crate::plumbing::persistence::empty_annotations(&document.to_string_lossy());
-    crate::plumbing::persistence::add_annotation(
-        &mut beside,
-        1,
-        "note",
-        "beside the document",
-        "aqua",
-    );
-    std::fs::write(
-        &sidecar,
-        crate::plumbing::persistence::serialize_annotations_pretty(&beside).unwrap(),
+    let moved = docs.join("renamed.pdf");
+    std::fs::rename(&document, &moved).unwrap();
+    std::fs::rename(
+        docs.join("opened.pdf.annotations.json"),
+        docs.join("renamed.pdf.annotations.json"),
     )
     .unwrap();
-    std::fs::set_permissions(&sidecar, std::fs::Permissions::from_mode(0o600)).unwrap();
-    let sidecar_before = std::fs::read(&sidecar).unwrap();
-    let fallback_before = std::fs::read(&fallback).unwrap();
-
-    let mut app = booted(&state);
-    open(&mut app, &document);
-    assert_eq!(
-        app.annotation_authority_path(),
-        Some(fallback.as_path()),
-        "the state record is read while the other is retained"
-    );
-    let custody: Vec<crate::plumbing::persistence::StateFailureKind> = app
+    let mut restarted = booted(&state);
+    open(&mut restarted, &moved);
+    let texts: Vec<&str> = restarted
         .model
-        .recovery_authorities
+        .annotations
+        .annotations
         .iter()
-        .filter(|authority| {
-            matches!(
-                &authority.origin,
-                crate::plumbing::persistence::StateOrigin::Annotations { source_path }
-                    if crate::plumbing::persistence::canonical_key(source_path)
-                        == crate::plumbing::persistence::canonical_key(&document.to_string_lossy())
-            )
-        })
-        .map(|authority| authority.failure)
+        .map(|annotation| annotation.text.as_str())
         .collect();
-    assert_eq!(
-        custody,
-        vec![crate::plumbing::persistence::StateFailureKind::SplitAuthority],
-        "two records must retain typed write custody for this document"
-    );
-
-    let _ = app.seed_highlight_for_test(2, "must not be written", "green");
-    flush(&mut app);
-    assert_eq!(
-        std::fs::read(&sidecar).unwrap(),
-        sidecar_before,
-        "custody must leave the record beside the document untouched"
-    );
-    assert_eq!(
-        std::fs::read(&fallback).unwrap(),
-        fallback_before,
-        "custody must leave the state record untouched"
-    );
-    assert_eq!(
-        entry_names(&docs),
-        vec![
-            "opened.pdf".to_string(),
-            "opened.pdf.annotations.json".to_string()
-        ],
-        "retaining custody must leave no probe residue in {docs:?}"
-    );
-
-    let _ = std::fs::remove_dir_all(&docs);
-    let _ = std::fs::remove_dir_all(&state);
-}
-
-#[test]
-fn opening_a_document_inside_a_checkout_writes_nothing_beside_it() {
-    let docs = scratch("checkout-docs");
-    let state = scratch("checkout-state");
-    let document = copied_fixture(&docs);
-    std::fs::create_dir(docs.join(".git")).unwrap();
-    let (foreign, foreign_id) = plant_foreign_file(&docs);
-
-    let mut app = booted(&state);
-    open(&mut app, &document);
-    assert_eq!(app.model.screen, Screen::Reading, "the fixture must open");
-    assert!(app.model.page_count > 0, "the real PDF must report pages");
-
-    let _ = app.seed_highlight_for_test(0, "checkout highlight", "yellow");
-    flush(&mut app);
-
-    assert_eq!(
-        entry_names(&docs),
-        vec![
-            FOREIGN_NAME.to_string(),
-            ".git".to_string(),
-            "opened.pdf".to_string()
-        ],
-        "a document inside a checkout must gain no sidecar and no probe residue"
-    );
-    assert_eq!(std::fs::read(&foreign).unwrap(), FOREIGN_BYTES);
-    assert_eq!(identity(&foreign), foreign_id);
-
-    let fallback = data_fallback_sidecars(&state);
-    assert_eq!(
-        fallback.len(),
-        1,
-        "the edit must persist to the private data fallback, found {fallback:?}"
-    );
-    assert_eq!(
-        app.annotation_authority_path(),
-        Some(fallback[0].as_path()),
-        "a checked-out document must hold the private-data-fallback authority"
-    );
-    assert!(
-        std::fs::read_to_string(&fallback[0])
-            .unwrap()
-            .contains("checkout highlight"),
-        "the private data fallback must hold the first edit"
-    );
+    assert_eq!(texts, ["beside the book", "added later"]);
+    let pages: Vec<usize> = restarted
+        .model
+        .annotations
+        .bookmarks
+        .iter()
+        .map(|bookmark| bookmark.page)
+        .collect();
+    assert_eq!(pages, [0], "a deleted bookmark stays deleted");
+    assert_eq!(records(&state).len(), 1);
 
     let _ = std::fs::remove_dir_all(&docs);
     let _ = std::fs::remove_dir_all(&state);

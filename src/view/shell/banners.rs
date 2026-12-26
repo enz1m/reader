@@ -17,16 +17,18 @@ pub(crate) fn notices(model: &Model) -> Vec<EnzNotice<Msg>> {
     if let Some(message) = model.persistence_alert.as_deref()
         && !model.persistence_alert_hidden
     {
-        notices.push(
-            EnzNotice::new(
-                "reader-persistence",
-                "Couldn’t save your changes",
-                ToastTone::Error,
-            )
-            .description(message)
-            .action("Retry", Msg::RetryPersistence)
-            .on_dismiss(Msg::HidePersistenceAlert),
-        );
+        let mut notice = EnzNotice::new(
+            "reader-persistence",
+            "Couldn’t save your changes",
+            ToastTone::Error,
+        )
+        .description(message)
+        .action("Retry", Msg::RetryPersistence)
+        .on_dismiss(Msg::HidePersistenceAlert);
+        if model.persistence_kept_open {
+            notice = notice.secondary_action("Close anyway", Msg::CloseWithoutSaving);
+        }
+        notices.push(notice);
     }
     // Acknowledgement releases retained Save As custody and its close veto without
     // claiming destination cleanup.
@@ -42,7 +44,7 @@ pub(crate) fn notices(model: &Model) -> Vec<EnzNotice<Msg>> {
     if let Some(debt) = model.extract_uncertain_publication.as_ref() {
         notices.push(
             EnzNotice::new("reader-extract-uncertain", debt.message.clone(), ToastTone::Error)
-                .description("Retained extract/split output custody. Verify the outputs, then Dismiss to abandon the retained handles; Dismiss does not clean up the on-disk files. Leave the warning to keep the window open.")
+                .description("Check the folder and its free space, then try again. The saved pages stay where they are. Reader stays open until you dismiss this message.")
                 .on_dismiss(Msg::DismissExtractUncertainPublication),
         );
     }
@@ -68,6 +70,18 @@ pub(crate) fn notices(model: &Model) -> Vec<EnzNotice<Msg>> {
         notices.push(
             EnzNotice::new("reader-picker-failure", failure, ToastTone::Error)
                 .on_dismiss(Msg::DismissPickerFailure),
+        );
+    }
+    if model.read_only_notice {
+        notices.push(
+            EnzNotice::new(
+                "reader-read-only",
+                "This PDF is read-only",
+                ToastTone::Warning,
+            )
+            .description("Save a copy to make changes.")
+            .action("Save a copy…", Msg::SaveEditableCopy)
+            .on_dismiss(Msg::DismissReadOnlyNotice),
         );
     }
     notices

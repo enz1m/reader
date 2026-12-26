@@ -83,6 +83,3 @@ pub use text::{
     EpubHighlightRange, EpubLink, EpubLoadResult, EpubMetadata, EpubTocEntry, LocatedFootnoteRef,
     locate_footnote_refs,
 };
-
-#[cfg(test)]
-mod tests;

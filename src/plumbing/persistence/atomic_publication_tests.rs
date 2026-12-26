@@ -83,7 +83,9 @@ fn annotation_sidecar_publication_survives_an_interrupted_staged_write() {
     let path = annotations_path_with_roots(&source_key, &resolver, Some(&root));
 
     let old = annotations_with(&source_key, "seeded highlight");
-    save_annotations_with_roots(&source_key, &old, &resolver, Some(&root))
+    let (store, _) = load_annotations_authority_with_roots(&source_key, &resolver, Some(&root));
+    store
+        .save_blocking(&old)
         .expect("seed the previous sidecar");
     let old_bytes = fs::read(&path).expect("seeded bytes");
     let seeded_inode = inode(&path);
@@ -128,7 +130,9 @@ fn annotation_sidecar_publication_survives_an_interrupted_staged_write() {
         "the interrupted write left staging residue"
     );
 
-    save_annotations_with_roots(&source_key, &replacement, &resolver, Some(&root))
+    let (store, _) = load_annotations_authority_with_roots(&source_key, &resolver, Some(&root));
+    store
+        .save_blocking(&replacement)
         .expect("the retry publishes");
     let published = fs::read(&path).expect("published bytes");
     assert_eq!(published, replacement_bytes);

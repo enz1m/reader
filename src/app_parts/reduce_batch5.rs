@@ -174,14 +174,18 @@ impl App {
         if self.model.arrangement_publication.is_some() {
             return Task::none();
         }
-        self.ask(model::PendingPageAction::ExtractPage(id));
-        Task::none()
+        self.extract_pages(&[id])
     }
 
     pub(crate) fn batch5_apply_page_arrangement(&mut self) -> Task<Msg> {
         let Some(destination) = self.model.file_path.clone() else {
             return Task::none();
         };
+        if read_only::is_read_only(&destination) {
+            self.model
+                .refuse("This PDF is read-only. Use Save As… to keep these pages in a new file.");
+            return Task::none();
+        }
         self.begin_arrangement_publication(destination)
     }
 

@@ -11,7 +11,13 @@ pub struct PdfWriteError {
     already_exists: bool,
 }
 
+const SIGNED_METADATA: &str = "Editing metadata would invalidate the PDF signature.";
+
 impl PdfWriteError {
+    pub(crate) fn requires_metadata_copy(&self) -> bool {
+        self.detail == SIGNED_METADATA
+    }
+
     /// Whether this operation reached publication for at least one output.
     pub fn was_published(&self) -> bool {
         self.published || self.completed_outputs != 0
@@ -152,6 +158,15 @@ pub fn write_metadata_with_date_removal(
     meta: &PdfMetadata,
     confirmed_removal: MetadataDateRemoval,
 ) -> Result<PdfMetadata, PdfWriteError> {
+    save_metadata(path, meta, confirmed_removal, None)
+}
+
+pub(crate) fn save_metadata(
+    path: &Path,
+    meta: &PdfMetadata,
+    confirmed_removal: MetadataDateRemoval,
+    copy: Option<&Path>,
+) -> Result<PdfMetadata, PdfWriteError> {
     validate_date_write(
         &meta.creation_date,
         MetadataField::CreationDate,
@@ -173,6 +188,7 @@ pub fn write_metadata_with_date_removal(
             path.display()
         )));
     }
+    require_copy_if_signed(&doc, copy)?;
     let source_metadata = read_metadata_from(&doc);
     let id = match info_id(&doc) {
         Some(id) => id,
@@ -205,7 +221,11 @@ pub fn write_metadata_with_date_removal(
     );
     let serialized = serialize_document_bounded(&mut doc, "metadata write")?;
     drop(doc);
-    conditional_replace_authority(&mut authority, path, &serialized)?;
+    if let Some(destination) = copy {
+        authority = create_new_bytes(destination, &serialized, None)?;
+    } else {
+        conditional_replace_authority(&mut authority, path, &serialized)?;
+    }
     let reopened_bytes = read_retained_bytes(&authority, "metadata reopen")?;
     let reopened = Document::load_mem(&reopened_bytes).map_err(|error| PdfWriteError {
         published: true,
@@ -508,6 +528,26 @@ fn verify_metadata_write(
 /// Unlike writing blank fields, this leaves no metadata key at all. The reopen check reads
 /// the retained rotated bytes and refuses if `/Info` reappears.
 pub fn clear_metadata(path: &Path) -> Result<(), PdfWriteError> {
+    clear_metadata_to(path, None)
+}
+
+fn require_copy_if_signed(doc: &Document, copy: Option<&Path>) -> Result<(), PdfWriteError> {
+    fn signed(object: &Object) -> bool {
+        match object {
+            Object::Dictionary(dict) => {
+                dict.has(b"ByteRange") || dict.iter().any(|(_, value)| signed(value))
+            }
+            Object::Array(items) => items.iter().any(signed),
+            _ => false,
+        }
+    }
+    if copy.is_none() && doc.objects.values().any(signed) {
+        return Err(PdfWriteError::from(SIGNED_METADATA.to_owned()));
+    }
+    Ok(())
+}
+
+pub(crate) fn clear_metadata_to(path: &Path, copy: Option<&Path>) -> Result<(), PdfWriteError> {
     let SourceAuthority {
         mut authority,
         bytes: _admission_bytes,
@@ -519,13 +559,18 @@ pub fn clear_metadata(path: &Path) -> Result<(), PdfWriteError> {
             path.display()
         )));
     }
+    require_copy_if_signed(&doc, copy)?;
     if let Some(id) = info_id(&doc) {
         doc.objects.remove(&id);
     }
     doc.trailer.remove(b"Info");
     let serialized = serialize_document_bounded(&mut doc, "clear metadata")?;
     drop(doc);
-    conditional_replace_authority(&mut authority, path, &serialized)?;
+    if let Some(destination) = copy {
+        authority = create_new_bytes(destination, &serialized, None)?;
+    } else {
+        conditional_replace_authority(&mut authority, path, &serialized)?;
+    }
     let reopened_bytes = read_retained_bytes(&authority, "clear metadata reopen")?;
     let reopened = Document::load_mem(&reopened_bytes).map_err(|error| PdfWriteError {
         published: true,

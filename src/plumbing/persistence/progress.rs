@@ -115,3 +115,94 @@ where
 pub fn remove_recent(state: &mut AppState, path: &str) -> bool {
     state.files.remove(&canonical_key(path)).is_some()
 }
+
+pub(crate) fn reuse_progress_by_host_path(
+    state: &mut AppState,
+    new_key: &str,
+    target_host_path: &str,
+) -> bool {
+    if target_host_path.is_empty() || state.files.contains_key(new_key) {
+        return false;
+    }
+    let matched_key = state
+        .files
+        .iter()
+        .filter(|(_, record)| !record.host_path.is_empty() && record.host_path == target_host_path)
+        .chain(state.files.iter().filter(|(key, record)| {
+            record.host_path.is_empty() && book_records::host_path(key) == target_host_path
+        }))
+        .max_by(|(ka, ra), (kb, rb)| ra.last_opened.cmp(&rb.last_opened).then_with(|| ka.cmp(kb)))
+        .map(|(key, _)| key.clone());
+    let Some(old_key) = matched_key else {
+        return false;
+    };
+    if let Some(mut record) = state.files.remove(&old_key) {
+        record.host_path = target_host_path.to_owned();
+        state.files.insert(new_key.to_owned(), record);
+        return true;
+    }
+    false
+}
+
+#[cfg(test)]
+mod host_path_tests {
+    use super::*;
+
+    #[test]
+    fn reuses_existing_entry_only_for_matching_host_path() {
+        let mut state = AppState::default();
+        state.files.insert(
+            "/run/flatpak/doc/grant-1/book.pdf".into(),
+            ProgressRecord {
+                page: 7,
+                total: 20,
+                last_opened: "2026-01-02T00:00:00Z".into(),
+                title: "Book".into(),
+                format: "pdf".into(),
+                reading_time_secs: Some(90),
+                host_path: "/books/book.pdf".into(),
+                ..Default::default()
+            },
+        );
+        state.files.insert(
+            "/run/flatpak/doc/grant-other/copy.pdf".into(),
+            ProgressRecord {
+                page: 2,
+                total: 20,
+                last_opened: "2026-01-01T00:00:00Z".into(),
+                title: "Book".into(),
+                format: "pdf".into(),
+                host_path: "/books/copy.pdf".into(),
+                ..Default::default()
+            },
+        );
+
+        assert!(reuse_progress_by_host_path(
+            &mut state,
+            "/run/flatpak/doc/grant-2/book.pdf",
+            "/books/book.pdf",
+        ));
+        assert_eq!(state.files.len(), 2);
+        assert!(
+            !state
+                .files
+                .contains_key("/run/flatpak/doc/grant-1/book.pdf")
+        );
+        let reused = &state.files["/run/flatpak/doc/grant-2/book.pdf"];
+        assert_eq!(reused.page, 7);
+        assert_eq!(reused.reading_time_secs, Some(90));
+        assert_eq!(reused.host_path, "/books/book.pdf");
+
+        assert!(!reuse_progress_by_host_path(
+            &mut state,
+            "/run/flatpak/doc/grant-3/copy2.pdf",
+            "/books/copy2.pdf",
+        ));
+        assert!(!reuse_progress_by_host_path(
+            &mut state,
+            "/run/flatpak/doc/grant-4/book.pdf",
+            "/run/flatpak/doc/grant-4/book.pdf",
+        ));
+        assert_eq!(state.files.len(), 2);
+    }
+}

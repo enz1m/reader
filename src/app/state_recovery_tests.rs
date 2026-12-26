@@ -1,5 +1,4 @@
 use super::*;
-use crate::plumbing::pdf_ops::{PdfAnnotationSnapshot, StoredAnnotation};
 use crate::plumbing::persistence::{
     self, AuthorityLoad, QuarantineStatus, StateFailureKind, StateOrigin,
 };
@@ -223,83 +222,4 @@ fn state_recovery_requires_explicit_action_and_respects_newer_versions() {
         assert_eq!(app.model.app_state.files["/fixed.pdf"].title, "Fixed");
         assert_eq!(std::fs::read(state_path).unwrap(), repaired);
     }
-}
-
-#[test]
-fn corrupt_sidecar_recovery_keeps_native_pdf_annotation_identity_independent() {
-    let fixture = tempfile::tempdir().unwrap();
-    let resolver = resolver(fixture.path());
-    let annotations_root = fixture.path().join("annotations");
-    let document = fixture.path().join("annotated.pdf");
-    std::fs::write(&document, b"%PDF-1.4\n").unwrap();
-    let source_path = document.to_string_lossy().into_owned();
-    let sidecar =
-        persistence::annotations_path_with_roots(&source_path, &resolver, Some(&annotations_root));
-    let corrupt = b"{truncated sidecar";
-    std::fs::create_dir_all(sidecar.parent().unwrap()).unwrap();
-    std::fs::write(&sidecar, corrupt).unwrap();
-    make_private(&sidecar);
-
-    let (mut app, _) = App::test_new();
-    app.enable_persist(resolver);
-    app.annotations_root = Some(annotations_root);
-    app.model.file_path = Some(document);
-    app.model.format = Format::Pdf;
-    app.load_annotations_for_document(Path::new(&source_path));
-    assert!(matches!(
-        &app.model.recovery_authorities[0].origin,
-        StateOrigin::Annotations { .. }
-    ));
-    let recovery_copy = app.model.recovery_authorities[0]
-        .recovery_path()
-        .expect("corrupt sidecar bytes are copied")
-        .to_path_buf();
-
-    app.reconcile_native_pdf_annotations(PdfAnnotationSnapshot {
-        document_fingerprint: "document-fingerprint".into(),
-        pages: Vec::new(),
-        annotations: vec![StoredAnnotation {
-            page: 0,
-            native_id: "native-note-7".into(),
-            subtype: "Text".into(),
-            contents: "Native note survives".into(),
-            color: String::new(),
-            rect: None,
-            has_quad_points: false,
-            fingerprint: "native-fingerprint".into(),
-        }],
-    });
-    assert_eq!(app.model.annotations.annotations.len(), 1);
-    assert_eq!(
-        app.model.annotations.annotations[0]
-            .pdf_binding
-            .as_ref()
-            .unwrap()
-            .native_id,
-        "native-note-7"
-    );
-    drop(app.update(Msg::FlushPersistence));
-    let _ = app.drain_persistence_debt_for_test();
-    assert_eq!(std::fs::read(&sidecar).unwrap(), corrupt);
-
-    drop(app.update(Msg::StartEmptyState(StateOrigin::Annotations {
-        source_path: source_path.clone(),
-    })));
-    let _ = app.drain_persistence_debt_for_test();
-    let reloaded = persistence::load_annotations_with_roots(
-        &source_path,
-        &app.xdg_resolver,
-        app.annotations_root.as_deref(),
-    );
-    assert_eq!(reloaded.annotations.len(), 1);
-    assert_eq!(
-        reloaded.annotations[0]
-            .pdf_binding
-            .as_ref()
-            .unwrap()
-            .native_id,
-        "native-note-7"
-    );
-    assert_eq!(std::fs::read(recovery_copy).unwrap(), corrupt);
-    assert_eq!(std::fs::read(&source_path).unwrap(), b"%PDF-1.4\n");
 }

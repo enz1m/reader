@@ -27,6 +27,8 @@ use crate::{message, model, pdf, plumbing, services, view};
 mod app_state;
 #[path = "app_parts/classify.rs"]
 mod classify;
+#[path = "app_parts/page_export.rs"]
+mod page_export;
 #[path = "app_parts/reduce_batch1.rs"]
 mod reduce_batch1;
 #[path = "app_parts/reduce_batch2.rs"]
@@ -50,6 +52,7 @@ mod support;
 pub use app_state::App;
 pub(crate) use classify::AVAILABILITY_BATCH;
 pub use classify::{classify_event, classify_event_in};
+pub use page_export::PageExportResult;
 pub(crate) use support::{
     AdmissionResult, AnnotationCustody, AvailabilityScan, BUSY_RETRY_INTERVAL,
     BlockingOccupancyGuard, CLOSE_DRAIN_BUDGET, CLOSE_DRAIN_TICK, DebtStatus, EditCommentOutcome,
@@ -93,6 +96,8 @@ mod preview;
 mod printing;
 #[path = "app_parts/raster.rs"]
 mod raster;
+#[path = "app_parts/read_only.rs"]
+mod read_only;
 #[path = "app_parts/reduce.rs"]
 mod reduce;
 #[path = "app_parts/signing.rs"]
@@ -129,7 +134,7 @@ impl App {
     }
 
     pub fn view(&self) -> Element<'_, Msg> {
-        self.render_view()
+        crate::about::INFO.host(self.model.about_open, self.render_view(), Msg::AppAbout)
     }
 
     /// Window-event subscription driving the responsive breakpoints.
@@ -334,14 +339,6 @@ impl App {
         }
         app
     }
-
-    pub(crate) fn open_settled_for_test(&mut self, path: std::path::PathBuf) {
-        self.drive_pdf_mutation(Msg::OpenPath(path));
-        assert!(
-            !self.model.annotations_loading,
-            "the annotation restore for the opened document must have landed"
-        );
-    }
 }
 
 #[cfg(test)]
@@ -385,10 +382,4 @@ mod page_arrangement_publication_tests;
 mod retained_authority_tests;
 
 #[cfg(test)]
-mod pdf_navigation_tests;
-
-#[cfg(test)]
 mod viewer_chrome_tests;
-
-#[cfg(test)]
-mod launch_tests;

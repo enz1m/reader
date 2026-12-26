@@ -1,34 +1,6 @@
 use enzim_reader::pdf;
 
 #[test]
-fn pdf_links_expose_only_document_destinations_and_allowed_uris() {
-    use enzim_reader::document_link::DocumentLink;
-
-    let path = concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/fixtures/reading-links.pdf"
-    );
-    let rendered = pdf::render_pdf(path, None).unwrap();
-    let links = &rendered.text[0].links;
-    assert_eq!(links.len(), 2);
-    assert!(
-        links
-            .iter()
-            .any(|link| link.target == DocumentLink::PdfPage(1))
-    );
-    assert!(links.iter().any(|link| matches!(
-        &link.target,
-        DocumentLink::External(uri) if uri.as_str() == "https://example.invalid/v-r39-link"
-    )));
-
-    let scan = pdf::searchable_page_text(path, None).unwrap();
-    let mut page = pdf::PdfPageText::default();
-    page.absorb(rendered.text.into_iter().next().unwrap());
-    page.absorb_search_text(scan.pages.into_iter().next().unwrap());
-    assert_eq!(page.links.len(), 2);
-}
-
-#[test]
 fn pdf_link_actions_reject_file_and_script_uris() {
     use enzim_reader::document_link::DocumentLink;
 

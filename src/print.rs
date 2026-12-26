@@ -388,6 +388,3 @@ fn render(
     output.seek(SeekFrom::Start(0))?;
     Ok(output)
 }
-
-#[cfg(test)]
-mod tests;

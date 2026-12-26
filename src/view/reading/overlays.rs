@@ -27,7 +27,7 @@ fn selection_strip<'a>(theme: &'a EnzTheme, actions: Vec<SelectionAction>) -> El
             ))
             .size(32.0, 18.0)
             .aria_label(label)
-            .tooltip(label)
+            .tooltip(crate::view::widgets::hint(icon, label))
             .into_element()
     });
     enz_glass(

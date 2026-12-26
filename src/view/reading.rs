@@ -101,7 +101,12 @@ const MAX_PAGE_WIDTH: f32 = 820.0;
 fn epub_view<'a>(model: &'a Model, theme: &'a EnzTheme, window_width: f32) -> Element<'a, Msg> {
     let spacing = &theme.spacing;
     let Some(epub) = model.epub.as_ref() else {
-        return container(enz_status_page("No document").icon("book"))
+        let title = if model.loading {
+            crate::actions::translated_label(super::states::LOADING_DOCUMENT)
+        } else {
+            "No document".to_owned()
+        };
+        return container(enz_status_page(title).icon("book"))
             .center_x(Length::Fill)
             .center_y(Length::Fill)
             .into();
@@ -367,36 +372,40 @@ fn page_placeholder<'a>(
     page_h: f32,
     failed: bool,
 ) -> Element<'a, Msg> {
-    use enzui_iced_core::async_image::{FailureReason, Generation, ImageState};
+    use enzui_iced_core::async_image::{Generation, ImageState};
     use enzui_iced_widgets::async_image::{EnzAsyncImageFit, enz_async_image_view};
 
-    // One in-flight request per page, so the generation stays at the first. A page poppler
-    // produced nothing for is `Failed`, since the reducer stops asking for it.
-    let state: ImageState<iced::widget::image::Handle> = if failed {
-        ImageState::Failed(FailureReason::Service(PAGE_UNAVAILABLE.to_string()))
-    } else {
-        ImageState::Loading(Generation::FIRST)
-    };
-    // The failure sentence goes in the accessible name: the widget renders a failure only
-    // as its stable tag (`service-error`).
-    let alt = if failed {
-        format!("Document page {page_number}: {PAGE_UNAVAILABLE}")
-    } else {
-        format!("Document page {page_number}")
-    };
+    // A page that produced no raster is not asked for again.
+    if failed {
+        return SemanticsContainer::new(
+            enz_surface(
+                container(enz_text(PAGE_UNAVAILABLE).align(enzui_iced_widgets::TextAlign::Center))
+                    .center(Length::Fill)
+                    .clip(true),
+            )
+            .padding(16)
+            .width(Length::Fixed(page_w))
+            .height(Length::Fixed(page_h))
+            .into_element(),
+            Semantics::new(Role::Group)
+                .label(format!("Document page {page_number}: {PAGE_UNAVAILABLE}")),
+        )
+        .into();
+    }
+    // One in-flight request per page, so the generation stays at the first.
+    let state: ImageState<iced::widget::image::Handle> = ImageState::Loading(Generation::FIRST);
     enz_async_image_view(&state)
         .fit(EnzAsyncImageFit::Contain)
-        .alt_text(alt)
+        .alt_text(format!("Document page {page_number}"))
         .width(Length::Fixed(page_w))
         .height(Length::Fixed(page_h))
         .into_element()
 }
 
-/// What a page whose rasterisation came back empty is stamped with.
+/// What a page that could not be rendered shows in its place.
 ///
-/// Pre-redacted per the `FailureReason::Service` contract and free of poppler text,
-/// which can echo a password on some builds.
-pub const PAGE_UNAVAILABLE: &str = "this page could not be rendered";
+/// Fixed text, free of poppler's, which can echo a password on some builds.
+pub const PAGE_UNAVAILABLE: &str = "This page is damaged or too large to show.";
 
 fn pages_view<'a>(
     model: &'a Model,
@@ -708,25 +717,25 @@ fn floating_pager<'a>(model: &'a Model, theme: &'a EnzTheme) -> Element<'a, Msg>
     let first = enz_toolbar_icon("chevrons-left", Msg::GoToPage(0))
         .id(iced::widget::Id::new("reader.page.first"))
         .aria_label("First page")
-        .tooltip("First page")
+        .tooltip("")
         .enabled(current > 1)
         .into_element();
     let last = enz_toolbar_icon("chevrons-right", Msg::GoToPage(count.saturating_sub(1)))
         .id(iced::widget::Id::new("reader.page.last"))
         .aria_label("Last page")
-        .tooltip("Last page")
+        .tooltip("")
         .enabled(current < count)
         .into_element();
     let previous = enz_toolbar_icon("chevron-left", Msg::PrevPage)
         .id(iced::widget::Id::new("reader.page.previous"))
         .aria_label("Previous page")
-        .tooltip("Previous page")
+        .tooltip("")
         .enabled(current > 1)
         .into_element();
     let next = enz_toolbar_icon("chevron-right", Msg::NextPage)
         .id(iced::widget::Id::new("reader.page.next"))
         .aria_label("Next page")
-        .tooltip("Next page")
+        .tooltip("")
         .enabled(current < count)
         .into_element();
     let field = container(

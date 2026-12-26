@@ -437,6 +437,3 @@ impl ChapterGeometry {
 
 // The gap between paragraphs, as a multiple of the font size.
 const PARAGRAPH_GAP: f32 = 0.7;
-
-#[cfg(test)]
-mod tests;

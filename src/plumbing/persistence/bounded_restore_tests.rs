@@ -1,8 +1,7 @@
 use super::annotations_io::load_annotations_authority_with_data;
 use super::backend::RawJsonBackend;
 use super::reading::{
-    RawJsonRead, arm_after_json_read_hook, arm_after_read_metadata_hook,
-    arm_after_retained_read_hook, read_raw_json,
+    RawJsonRead, arm_after_json_read_hook, arm_after_read_metadata_hook, read_raw_json,
 };
 use super::state::authority_outcome;
 use super::*;
@@ -10,14 +9,6 @@ use enzui_iced_core::persist::Persistable;
 
 fn path(root: &Path, name: &str) -> PathBuf {
     root.join(name)
-}
-
-fn make_private(path: &Path) {
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        fs::set_permissions(path, fs::Permissions::from_mode(0o600)).unwrap();
-    }
 }
 
 #[test]
@@ -205,92 +196,6 @@ fn state_admission_bounds_bytes_and_refuses_special_files() {
 }
 
 #[test]
-fn typed_restore_bounds_collections_and_retains_the_admitted_read() {
-    {
-        let fixture = tempfile::tempdir().unwrap();
-        let resolver = XdgResolver::new(
-            None::<PathBuf>,
-            Some(fixture.path().to_path_buf()),
-            None::<PathBuf>,
-            None::<PathBuf>,
-        );
-        let state_path = state_path_with_resolver(&resolver);
-        drop(app_state_store_with_resolver(&resolver));
-        let valid =
-            r#"{"version":1,"files":{"/book.pdf":{"page":1,"title":"Book","format":"pdf"}}}"#;
-        fs::write(&state_path, valid).unwrap();
-        make_private(&state_path);
-        let before = deserialization_count_on_current_thread();
-        let (_, loaded) = load_state_authority(&resolver);
-        assert!(matches!(loaded, AuthorityLoad::Loaded(state) if state.files.len() == 1));
-        assert_eq!(deserialization_count_on_current_thread() - before, 1);
-
-        let mut library = String::from("{\"version\":1,\"files\":{");
-        for index in 0..=bounded_json::MAX_LIBRARY_RECORDS {
-            if index != 0 {
-                library.push(',');
-            }
-            library.push_str(&format!("\"/{index}\":{{\"page\":0}}"));
-        }
-        library.push_str("}}");
-        assert!(AppState::persist_deserialize(&library).is_err());
-        fs::write(&state_path, library.as_bytes()).unwrap();
-        let (store, outcome) = load_state_authority(&resolver);
-        assert!(matches!(outcome, AuthorityLoad::Recovery { .. }));
-        assert!(store.is_write_blocked());
-        assert_eq!(fs::read(&state_path).unwrap(), library.as_bytes());
-
-        let annotation = r#"{"id":1,"page":0,"kind":"note","text":"x"}"#;
-        let annotations = format!(
-            "{{\"version\":1,\"annotations\":[{}],\"bookmarks\":[]}}",
-            std::iter::repeat_n(annotation, bounded_json::MAX_ANNOTATIONS + 1)
-                .collect::<Vec<_>>()
-                .join(",")
-        );
-        assert!(AnnotationsFile::persist_deserialize(&annotations).is_err());
-
-        let bookmark = r#"{"page":0}"#;
-        let bookmarks = format!(
-            "{{\"version\":1,\"annotations\":[],\"bookmarks\":[{}]}}",
-            std::iter::repeat_n(bookmark, bounded_json::MAX_BOOKMARKS + 1)
-                .collect::<Vec<_>>()
-                .join(",")
-        );
-        assert!(AnnotationsFile::persist_deserialize(&bookmarks).is_err());
-    }
-    {
-        let fixture = tempfile::tempdir().unwrap();
-        let resolver = XdgResolver::new(
-            None::<PathBuf>,
-            Some(fixture.path().to_path_buf()),
-            None::<PathBuf>,
-            None::<PathBuf>,
-        );
-        let state_path = state_path_with_resolver(&resolver);
-        drop(app_state_store_with_resolver(&resolver));
-        let corrupt = b"{retained corrupt bytes";
-        fs::write(&state_path, corrupt).unwrap();
-        make_private(&state_path);
-        let replaced = state_path.clone();
-        arm_after_retained_read_hook(move || {
-            fs::remove_file(&replaced).unwrap();
-            fs::write(replaced, b"foreign replacement").unwrap();
-        });
-
-        let (store, outcome) = load_state_authority(&resolver);
-        let AuthorityLoad::Recovery { authority, .. } = outcome else {
-            panic!("the retained corrupt body must require recovery");
-        };
-        let QuarantineStatus::Preserved { path, .. } = authority.quarantine else {
-            panic!("the retained read must be preserved without reopening its path");
-        };
-        assert_eq!(fs::read(path).unwrap(), corrupt);
-        assert_eq!(fs::read(&state_path).unwrap(), b"foreign replacement");
-        assert!(store.is_write_blocked());
-    }
-}
-
-#[test]
 fn retained_and_serialized_state_limits_preserve_last_good_bytes() {
     {
         let long_path = "p".repeat(bounded_json::MAX_PATH_BYTES + 1);
@@ -385,11 +290,11 @@ fn retained_and_serialized_state_limits_preserve_last_good_bytes() {
         let source = source.to_string_lossy().into_owned();
         let annotations_root = fixture.path().join("annotations");
         let valid = empty_annotations(&source);
-        save_annotations_with_roots(&source, &valid, &resolver, Some(&annotations_root)).unwrap();
-        let sidecar = annotations_path_with_roots(&source, &resolver, Some(&annotations_root));
-        let sidecar_bytes = fs::read(&sidecar).unwrap();
         let (sidecar_store, _) =
             load_annotations_authority_with_roots(&source, &resolver, Some(&annotations_root));
+        sidecar_store.save_blocking(&valid).unwrap();
+        let sidecar = annotations_path_with_roots(&source, &resolver, Some(&annotations_root));
+        let sidecar_bytes = fs::read(&sidecar).unwrap();
         let mut oversized = valid;
         oversized.annotations.push(Annotation {
             id: 1,
@@ -600,5 +505,31 @@ fn private_stores_reject_planted_roots_and_rotate_authority() {
         assert!(sidecar_store.save_blocking(&first).is_err());
         assert!(sidecar_store.save_blocking(&second).is_err());
         assert_eq!(fs::read(sidecar).unwrap(), b"foreign annotations");
+    }
+}
+
+#[test]
+fn annotations_changed_in_place_are_not_overwritten() {
+    let fixture = tempfile::tempdir().unwrap();
+    let source = fixture.path().join("book.pdf");
+    fs::write(&source, b"book").unwrap();
+    let source = source.to_string_lossy().into_owned();
+    let root = fixture.path().join("annotations");
+    let resolver = XdgResolver::default();
+    let open = || load_annotations_authority_with_roots(&source, &resolver, Some(&root)).0;
+    let notes = empty_annotations(&source);
+    let sidecar = annotations_path_with_roots(&source, &resolver, Some(&root));
+
+    let store = open();
+    store.save_blocking(&notes).unwrap();
+    store.save_blocking(&notes).unwrap();
+    // One store that wrote the file and one that only read it.
+    for store in [store, open()] {
+        let ours = fs::read(&sidecar).unwrap();
+        fs::write(&sidecar, b"foreign annotations").unwrap();
+        let error = store.save_blocking(&notes).unwrap_err();
+        assert!(save_failure_summary(&error).starts_with("Another program changed"));
+        assert_eq!(fs::read(&sidecar).unwrap(), b"foreign annotations");
+        fs::write(&sidecar, ours).unwrap();
     }
 }

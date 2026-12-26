@@ -19,6 +19,7 @@ impl Model {
             epub_font_size: 18,
             epub_line_spacing: 1.5,
             reading_theme: ReadingTheme::Light,
+            reading_theme_chosen: false,
             epub_view_mode: EpubViewMode::Scrolled,
             epub_hovered_link: None,
             epub_scroll_fraction: 0.0,
@@ -154,6 +155,7 @@ impl Model {
             password_unlocking: false,
             password_attempt: 0,
             note_editor: None,
+            note_draft: Default::default(),
             pdf_password_form: None,
             note_editor_editing: None,
             note_editor_page: 0,
@@ -161,11 +163,14 @@ impl Model {
             loading: false,
             error: None,
             picker_failure: None,
+            read_only_notice: false,
             persistence_alert: None,
             persistence_alert_hidden: false,
+            persistence_kept_open: false,
             pdf_mutation_uncertain_summary: None,
             recovery_authorities: Vec::new(),
             revealed_recovery_location: None,
+            about_open: false,
             toolbar_overflow_open: false,
             reading_theme_menu_open: false,
         }
@@ -191,8 +196,10 @@ impl Model {
                 "Reading progress won't be saved",
                 ToastTone::Warning,
                 |spec| {
-                    spec.description("Reader could not open its private state folder.")
-                        .duration(std::time::Duration::from_secs(10))
+                    spec.description(enzui_iced_core::localization::text(
+                        "reader-state-folder-error",
+                    ))
+                    .duration(std::time::Duration::from_secs(10))
                 },
             );
         }
@@ -338,6 +345,7 @@ impl Model {
         // Cleared with the rest of the document, or the previous
         // book's title would head the next one until its metadata arrived.
         self.display_title.clear();
+        self.read_only_notice = false;
         self.epub = None;
         self.epub_current_chapter = 0;
         self.active_footnote = None;
@@ -443,6 +451,7 @@ impl Model {
         self.pdf_selection = None;
         self.clear_password();
         self.note_editor = None;
+        self.note_draft = Default::default();
         self.note_editor_editing = None;
         self.note_editor_page = 0;
         self.note_editor_position = None;

@@ -26,6 +26,8 @@ pub enum Command {
     RotateClockwise,
     NextPage,
     PreviousPage,
+    ScrollDown,
+    ScrollUp,
     /// Focus the Find-in-document field.
     FindInDocument,
     /// Step to the next find-in-document match; the find panel has no Prev/Next buttons,
@@ -56,6 +58,8 @@ impl Command {
             Command::RotateClockwise => "Rotate clockwise",
             Command::NextPage => "Next page",
             Command::PreviousPage => "Previous page",
+            Command::ScrollDown => "Scroll down",
+            Command::ScrollUp => "Scroll up",
             Command::FindInDocument => "Find in document",
             Command::FindNext => "Find next",
             Command::FindPrevious => "Find previous",
@@ -230,6 +234,24 @@ pub fn dispatch(event: &keyboard::Event) -> Option<Command> {
     dispatch_shortcut_command(bindings(), event, &())
 }
 
+/// The scrolling command of a plain vertical arrow. Unlike the catalog's commands it
+/// repeats while the key is held.
+#[must_use]
+pub fn scroll_command(event: &keyboard::Event) -> Option<Command> {
+    match event {
+        keyboard::Event::KeyPressed {
+            key: keyboard::Key::Named(named),
+            modifiers,
+            ..
+        } if modifiers.is_empty() => match named {
+            Named::ArrowDown => Some(Command::ScrollDown),
+            Named::ArrowUp => Some(Command::ScrollUp),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
 /// The primary chord bound to `command`, rendered as e.g. `Ctrl+D`, or empty when the
 /// command is unbound.
 #[must_use]
@@ -272,7 +294,11 @@ pub fn shortcut_dialog_entries() -> Vec<ShortcutEntry> {
 /// surface; see `crate::app::classify_event` for where this gates dispatch.
 pub const fn is_document_command(command: Command) -> bool {
     match command {
-        Command::NextPage | Command::PreviousPage | Command::CopySelection => true,
+        Command::NextPage
+        | Command::PreviousPage
+        | Command::ScrollDown
+        | Command::ScrollUp
+        | Command::CopySelection => true,
         // Stepping matches moves the document, so F3 in a modal must not move it; the
         // Find field is not an overlay, so the gate stays open there.
         Command::FindNext | Command::FindPrevious => true,
@@ -308,6 +334,8 @@ pub fn command_message(command: Command) -> Msg {
         Command::RotateClockwise => Msg::RotateClockwise,
         Command::NextPage => Msg::NextPage,
         Command::PreviousPage => Msg::PrevPage,
+        Command::ScrollDown => Msg::ScrollDocument { down: true },
+        Command::ScrollUp => Msg::ScrollDocument { down: false },
         Command::FindInDocument => Msg::OpenSearch,
         Command::FindNext => Msg::NextMatch,
         Command::FindPrevious => Msg::PrevMatch,

@@ -4,6 +4,7 @@ use super::cards::count_label;
 use super::list::book_list;
 use super::metrics::{LIBRARY_MAX_WIDTH, library_track_count};
 use super::*;
+use enzui_iced_core::action::Action;
 use iced::widget::{column, row};
 
 pub fn view<'a>(
@@ -16,9 +17,11 @@ pub fn view<'a>(
 
     if model.library_loading {
         return container(
-            enz_status_page("Loading library…")
+            enz_status_page(crate::actions::translated_label("Loading library…"))
                 .icon("loader")
-                .description("Checking saved reading progress."),
+                .description(enzui_iced_core::localization::text(
+                    "reader-checking-progress",
+                )),
         )
         .center_x(Length::Fill)
         .center_y(Length::Fill)
@@ -29,18 +32,14 @@ pub fn view<'a>(
 
     if model.library.is_empty() {
         return container(
-            enz_status_page("Your library is empty")
+            enz_status_page(crate::actions::translated_label("Your library is empty"))
                 .icon("book-open")
-                .description(if enzui_iced_widgets::phone::is_phone() {
-                    "Open a PDF, EPUB or CBZ to add it here."
-                } else {
-                    "Open a PDF, EPUB or CBZ from the titlebar to add it here."
-                })
-                // a phone's empty library offers the file chooser itself (otherwise the titlebar's
-                // small folder icon is the only way in)
+                .description(enzui_iced_core::localization::text(
+                    "reader-empty-library-hint",
+                ))
                 .primary_action(
-                    enzui_iced_core::action::Action::new("reader.open-empty", Msg::OpenDialog)
-                        .with_label("Open File"),
+                    Action::new("reader.library.open", Msg::OpenDialog)
+                        .with_label(crate::actions::translated_label("Open File")),
                 ),
         )
         .center_x(Length::Fill)
@@ -60,7 +59,7 @@ pub fn view<'a>(
     let bounded_width = LIBRARY_MAX_WIDTH.min(content_width).max(240.0);
     let tracks = library_track_count(bounded_width);
 
-    let title = enz_text(LIBRARY_TITLE)
+    let title = enz_text(crate::actions::translated_label(LIBRARY_TITLE))
         .size(TextSize::Title3)
         .tone(TextTone::Default)
         .heading(HeadingLevel::Page);
@@ -74,14 +73,14 @@ pub fn view<'a>(
         .size(TextSize::Caption)
         .tone(TextTone::Muted);
     let sort_menu: Element<'a, Msg> = enz_menu_button(
-        model.library_sort.label(),
+        crate::actions::translated_label(model.library_sort.label()),
         &model.library_sort_menu_model,
         &model.library_sort_menu,
         Msg::LibrarySortMenu,
     )
     .kind(MenuButtonKind::Quiet(ButtonSize::Sm))
     .alignment(enzui_iced_core::placement::Alignment::End)
-    .aria_label("Sort by")
+    .aria_label(crate::actions::translated_label("Sort by"))
     .menu_id(iced::widget::Id::new("reader.library.sort"))
     .into();
     let header = row![
@@ -93,7 +92,7 @@ pub fn view<'a>(
     .width(Length::Fill);
 
     let filter = enz_search_field(&model.library_query, Msg::LibraryQueryChanged)
-        .placeholder(LIBRARY_FILTER_LABEL)
+        .placeholder(crate::actions::translated_label(LIBRARY_FILTER_LABEL))
         // a phone: a field focused on arrival would raise the on-screen keyboard over the library
         .focus_on_mount(!enzui_iced_widgets::phone::is_phone())
         .id("reader-library-filter");
@@ -120,9 +119,9 @@ pub fn view<'a>(
     } else {
         if !filtering {
             let section = if model.library_sort == crate::model::LibrarySort::Recent {
-                CONTINUE_READING_TITLE
+                crate::actions::translated_label(CONTINUE_READING_TITLE)
             } else {
-                ALL_BOOKS_TITLE
+                crate::actions::translated_label(ALL_BOOKS_TITLE)
             };
             content = content.push(section_heading(section, theme));
         }
@@ -157,7 +156,10 @@ pub fn view<'a>(
 // A section heading within the library (`Continue reading`, `All books`).
 // A `Section` rung under the screen's `Page` title, so the outline reads
 // Page → Section and a screen-reader user can jump between the two groups.
-pub(crate) fn section_heading<'a>(text: &'a str, theme: &'a EnzTheme) -> Element<'a, Msg> {
+pub(crate) fn section_heading<'a>(
+    text: impl Into<String>,
+    theme: &'a EnzTheme,
+) -> Element<'a, Msg> {
     let _ = theme;
     enz_text(text)
         .size(TextSize::Title3)

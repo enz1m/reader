@@ -1,10 +1,10 @@
 //! Annotation open, load, and save.
 
 use super::annotations_fs::{
-    WritabilityProbe, annotations_authority, annotations_record_authority,
     compatibility_data_resolver, try_annotation_store_at, unavailable_annotation_store,
 };
-use super::state::{authority_outcome, quarantine_retained_read};
+use super::book_records::{BookIdentity, BookRecords};
+use super::state::authority_outcome;
 use super::*;
 #[cfg(test)]
 use super::{annotations_fs::annotations_path_with_authorities, state_support::publish_raw};
@@ -30,131 +30,49 @@ pub(crate) fn open_annotations_authority_with_data(
     data_resolver: &AppDataResolver,
     annotations_root: Option<&Path>,
 ) -> OpenedAnnotations {
-    open_annotations_authority_with_observer(
-        source_path,
-        resolver,
-        data_resolver,
-        annotations_root,
-        None,
-    )
-}
-
-pub(crate) fn open_annotations_authority_with_observer(
-    source_path: &str,
-    resolver: &XdgResolver,
-    data_resolver: &AppDataResolver,
-    annotations_root: Option<&Path>,
-    observer: Option<&WritabilityProbeObserver>,
-) -> OpenedAnnotations {
-    let authority = match annotations_authority(
-        source_path,
-        data_resolver,
-        annotations_root,
-        WritabilityProbe::Allowed,
-        observer,
-    ) {
-        Ok(authority) => authority,
-        Err(_) => {
-            return OpenedAnnotations {
-                authority: None,
-                store: unavailable_annotation_store(),
-                load: AuthorityLoad::Unavailable(empty_annotations(source_path)),
-            };
-        }
-    };
-    let publication_path = match retained_publication_path(&authority.destination) {
-        Ok(path) => path,
-        Err(_) => {
-            return OpenedAnnotations {
-                authority: None,
-                store: unavailable_annotation_store(),
-                load: AuthorityLoad::Unavailable(empty_annotations(source_path)),
-            };
-        }
-    };
-    let store = match try_annotation_store_at(publication_path.clone(), source_path) {
-        Ok(store) => store,
-        Err(_) => {
-            return OpenedAnnotations {
-                authority: None,
-                store: unavailable_annotation_store(),
-                load: AuthorityLoad::Unavailable(empty_annotations(source_path)),
-            };
-        }
+    let book = BookIdentity::read(source_path);
+    let opened = BookRecords::read(data_resolver, annotations_root).and_then(|records| {
+        let destination = records.destination(&book);
+        let publication_path = retained_publication_path(&destination)?;
+        let store = try_annotation_store_at(publication_path.clone(), source_path)?;
+        Ok((records, destination, publication_path, store))
+    });
+    let Ok((records, destination, publication_path, store)) = opened else {
+        return OpenedAnnotations {
+            destination: None,
+            store: unavailable_annotation_store(),
+            load: AuthorityLoad::Unavailable(empty_annotations(source_path)),
+            unsaved: false,
+        };
     };
     let origin = StateOrigin::Annotations {
         source_path: source_path.to_string(),
     };
     let loaded = store.load();
     let retained_read = store.take_retained_read();
-    let outcome = authority_outcome(
+    let mut load = authority_outcome(
         loaded,
-        origin.clone(),
-        publication_path.clone(),
+        origin,
+        publication_path,
         resolver,
         retained_read.as_deref(),
     );
-    let outcome = match outcome {
-        AuthorityLoad::Loaded(file)
-            if !file.source_path.is_empty()
-                && canonical_key(&file.source_path) != canonical_key(source_path) =>
-        {
-            store.block_replacement();
-            AuthorityLoad::Recovery {
-                fallback: empty_annotations(source_path),
-                authority: RecoveryAuthority {
-                    origin,
-                    source_path: publication_path.clone(),
-                    failure: StateFailureKind::Read,
-                    quarantine: quarantine_retained_read(
-                        retained_read.as_deref(),
-                        resolver,
-                        &StateOrigin::Annotations {
-                            source_path: source_path.to_string(),
-                        },
-                    ),
-                },
-            }
+    let mut unsaved = false;
+    match &mut load {
+        AuthorityLoad::Missing(file) => {
+            initialise_annotation_fallback(file, source_path);
+            unsaved = records.complete(source_path, &book, file);
         }
-        AuthorityLoad::Missing(mut file) => {
-            initialise_annotation_fallback(&mut file, source_path);
-            AuthorityLoad::Missing(file)
+        AuthorityLoad::Loaded(file) => unsaved = records.complete(source_path, &book, file),
+        AuthorityLoad::Unavailable(file) | AuthorityLoad::Recovery { fallback: file, .. } => {
+            initialise_annotation_fallback(file, source_path);
         }
-        AuthorityLoad::Loaded(mut file) => {
-            if file.source_path.is_empty() {
-                file.source_path = source_path.to_string();
-            }
-            AuthorityLoad::Loaded(file)
-        }
-        AuthorityLoad::Unavailable(mut file) => {
-            initialise_annotation_fallback(&mut file, source_path);
-            AuthorityLoad::Unavailable(file)
-        }
-        AuthorityLoad::Recovery {
-            mut fallback,
-            authority,
-        } => {
-            initialise_annotation_fallback(&mut fallback, source_path);
-            AuthorityLoad::Recovery {
-                fallback,
-                authority,
-            }
-        }
-    };
-    let load = match (&authority.conflicting_record, outcome) {
-        (Some(retained), AuthorityLoad::Missing(file) | AuthorityLoad::Loaded(file)) => {
-            store.block_replacement();
-            AuthorityLoad::Recovery {
-                fallback: file,
-                authority: split_authority_custody(source_path, retained.clone()),
-            }
-        }
-        (_, outcome) => outcome,
-    };
+    }
     OpenedAnnotations {
-        authority: Some(authority),
+        destination: Some(destination),
         store,
         load,
+        unsaved,
     }
 }
 
@@ -170,19 +88,6 @@ pub fn open_annotations_authority(
         &compatibility_data_resolver(resolver),
         annotations_root,
     )
-}
-
-// The conflicting record is retained in place; this authority only disables
-// replacement until the user resolves the split.
-fn split_authority_custody(source_path: &str, retained: PathBuf) -> RecoveryAuthority {
-    RecoveryAuthority {
-        origin: StateOrigin::Annotations {
-            source_path: source_path.to_string(),
-        },
-        source_path: retained,
-        failure: StateFailureKind::SplitAuthority,
-        quarantine: QuarantineStatus::OriginalRetained,
-    }
 }
 
 pub(crate) fn load_annotations_authority_with_data(
@@ -230,6 +135,7 @@ pub(crate) fn recovery_worker_failure_with_data(
             source_path: source_path.clone(),
             store: unavailable_annotation_store(),
             outcome: AuthorityLoad::Unavailable(empty_annotations(&source_path)),
+            unsaved: false,
         },
     }
 }
@@ -240,38 +146,25 @@ pub(crate) fn reload_recovery_with_data(
     data_resolver: &AppDataResolver,
     annotations_root: Option<&Path>,
 ) -> RecoveryReload {
-    reload_recovery_with_observer(origin, resolver, data_resolver, annotations_root, None)
-}
-
-pub(crate) fn reload_recovery_with_observer(
-    origin: StateOrigin,
-    resolver: &XdgResolver,
-    data_resolver: &AppDataResolver,
-    annotations_root: Option<&Path>,
-    observer: Option<&WritabilityProbeObserver>,
-) -> RecoveryReload {
     match origin {
         StateOrigin::Library => {
             let (store, outcome) = load_state_authority(resolver);
             RecoveryReload::Library { store, outcome }
         }
         StateOrigin::Annotations { source_path } => {
-            let opened = open_annotations_authority_with_observer(
+            let opened = open_annotations_authority_with_data(
                 &source_path,
                 resolver,
                 data_resolver,
                 annotations_root,
-                observer,
             );
             RecoveryReload::Annotations {
                 source_key: canonical_key(&source_path),
-                destination: opened
-                    .authority
-                    .as_ref()
-                    .map(|authority| authority.destination.clone()),
+                destination: opened.destination,
                 source_path,
                 store: opened.store,
                 outcome: opened.load,
+                unsaved: opened.unsaved,
             }
         }
     }
@@ -290,35 +183,14 @@ pub fn reload_recovery(
     )
 }
 
-pub(crate) fn annotation_bookmark_count_with_data(
-    source_path: &str,
-    _resolver: &XdgResolver,
-    data_resolver: &AppDataResolver,
-    annotations_root: Option<&Path>,
-) -> Option<usize> {
-    let authority =
-        annotations_record_authority(source_path, data_resolver, annotations_root).ok()?;
-    let store = annotation_store_at(authority.destination, source_path);
-    match store.load() {
-        enzui_iced_core::persist::LoadOutcome::Loaded(file) => Some(file.bookmarks.len()),
-        enzui_iced_core::persist::LoadOutcome::Absent { .. } => Some(0),
-        enzui_iced_core::persist::LoadOutcome::Refused { .. }
-        | enzui_iced_core::persist::LoadOutcome::DeserializeFailed { .. } => None,
-        _ => None,
-    }
-}
-
 pub fn annotation_bookmark_count_with_roots(
     source_path: &str,
     resolver: &XdgResolver,
     annotations_root: Option<&Path>,
 ) -> Option<usize> {
-    annotation_bookmark_count_with_data(
-        source_path,
-        resolver,
-        &compatibility_data_resolver(resolver),
-        annotations_root,
-    )
+    BookRecords::read(&compatibility_data_resolver(resolver), annotations_root)
+        .ok()?
+        .bookmark_count(source_path)
 }
 
 pub(crate) fn initialise_annotation_fallback(file: &mut AnnotationsFile, source_path: &str) {
@@ -389,45 +261,6 @@ pub(crate) fn write_serialized_annotations_with_roots(
         fs::create_dir_all(parent).map_err(|e| format!("Cannot create annotations dir: {e}"))?;
     }
     publish_raw(&path, serialized.as_bytes()).map_err(|e| format!("Cannot write annotations: {e}"))
-}
-
-/// Persist a document's annotations using an explicit resolver.
-pub fn save_annotations_with_roots(
-    source_path: &str,
-    file: &AnnotationsFile,
-    resolver: &XdgResolver,
-    annotations_root: Option<&Path>,
-) -> Result<(), String> {
-    let (store, outcome) =
-        load_annotations_authority_with_roots(source_path, resolver, annotations_root);
-    if !matches!(
-        outcome,
-        AuthorityLoad::Missing(_) | AuthorityLoad::Loaded(_)
-    ) {
-        return Err("Reader annotation replacement is not authorized".into());
-    }
-    store
-        .save_blocking(file)
-        .map_err(|error| format!("Cannot write annotations: {error}"))
-}
-
-pub fn save_annotations_with_resolver(
-    source_path: &str,
-    file: &AnnotationsFile,
-    resolver: &XdgResolver,
-) -> Result<(), String> {
-    save_annotations_with_roots(source_path, file, resolver, None)
-}
-
-/// Persist a document's annotations using the current production environment.
-pub fn save_annotations(source_path: &str, file: &AnnotationsFile) -> Result<(), String> {
-    let annotations_root = std::env::var_os(ANNOTATIONS_DIR_ENV).map(PathBuf::from);
-    save_annotations_with_roots(
-        source_path,
-        file,
-        &XdgResolver::from_env(),
-        annotations_root.as_deref(),
-    )
 }
 
 pub fn add_annotation(

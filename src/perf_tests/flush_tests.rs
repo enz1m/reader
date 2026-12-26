@@ -1,6 +1,7 @@
 //! Persistence flush writes.
 
 use super::*;
+use enzui_iced_core::persist::PersistError;
 
 #[test]
 fn deferred_persistence_flushes_atomically_and_keeps_the_latest_snapshot() {
@@ -72,6 +73,7 @@ fn deferred_persistence_flushes_atomically_and_keeps_the_latest_snapshot() {
             std::thread::spawn(move || {
                 let outcome = queue.execute(&new, || {
                     persistence::save_state_with_resolver(&state(2), &resolver)
+                        .map_err(PersistError::new)
                 });
                 assert!(
                     matches!(outcome, persistence::PersistenceOutcome::Saved),
@@ -87,6 +89,7 @@ fn deferred_persistence_flushes_atomically_and_keeps_the_latest_snapshot() {
                 new_done_rx.recv().unwrap();
                 let outcome = queue.execute(&old, || {
                     persistence::save_state_with_resolver(&state(1), &resolver)
+                        .map_err(PersistError::new)
                 });
                 assert!(
                     matches!(outcome, persistence::PersistenceOutcome::Superseded),
@@ -112,6 +115,7 @@ fn deferred_persistence_flushes_atomically_and_keeps_the_latest_snapshot() {
                     old_started_tx.send(()).unwrap();
                     release_old_rx.recv().unwrap();
                     persistence::save_state_with_resolver(&state(3), &resolver)
+                        .map_err(PersistError::new)
                 });
                 assert!(
                     matches!(outcome, persistence::PersistenceOutcome::Saved),
@@ -127,6 +131,7 @@ fn deferred_persistence_flushes_atomically_and_keeps_the_latest_snapshot() {
             std::thread::spawn(move || {
                 let outcome = queue.execute(&new, || {
                     persistence::save_state_with_resolver(&state(4), &resolver)
+                        .map_err(PersistError::new)
                 });
                 assert!(
                     matches!(outcome, persistence::PersistenceOutcome::Saved),

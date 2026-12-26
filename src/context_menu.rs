@@ -42,6 +42,8 @@ pub enum ContextTarget {
 pub enum ContextAction {
     /// Open the right-clicked book.
     OpenBook,
+    /// Choose the file again when Reader no longer has access to its saved path.
+    ChooseFileAgain,
     /// Drop the right-clicked book from the shelf.
     RemoveFromLibrary,
     /// Begin the inline edit on the right-clicked annotation.
@@ -83,6 +85,7 @@ impl ContextAction {
         use crate::view::annotations_panel as panel;
         match self {
             Self::OpenBook => "Open".to_string(),
+            Self::ChooseFileAgain => "Choose file again\u{2026}".to_string(),
             Self::RemoveFromLibrary => "Remove from library".to_string(),
             Self::EditNote => panel::EDIT_NOTE_LABEL.to_string(),
             Self::ChangeHighlightColor => panel::CHANGE_COLOR_LABEL.to_string(),
@@ -106,6 +109,7 @@ impl ContextAction {
     pub fn icon(self) -> &'static str {
         match self {
             Self::OpenBook => "book-open",
+            Self::ChooseFileAgain => "folder-open",
             Self::RemoveFromLibrary | Self::DeleteAnnotation => "trash-2",
             Self::EditNote => "edit",
             Self::ChangeHighlightColor => "palette",
@@ -129,6 +133,7 @@ impl ContextAction {
     pub fn group(self) -> u8 {
         match self {
             Self::OpenBook
+            | Self::ChooseFileAgain
             | Self::EditNote
             | Self::ChangeHighlightColor
             | Self::CopyCitation
@@ -163,7 +168,9 @@ pub fn items_for(target: &ContextTarget, model: &Model) -> Vec<ContextAction> {
                 return Vec::new();
             };
             let mut rows = Vec::new();
-            if !book.file_missing {
+            if book.file_missing {
+                rows.push(ContextAction::ChooseFileAgain);
+            } else {
                 rows.push(ContextAction::OpenBook);
             }
             rows.push(ContextAction::RemoveFromLibrary);
@@ -356,6 +363,13 @@ pub fn message_for(target: &ContextTarget, action: ContextAction, model: &Model)
                 return None;
             }
             Some(Msg::OpenPath(std::path::PathBuf::from(path)))
+        }
+        (ContextTarget::LibraryBook(path), ContextAction::ChooseFileAgain) => {
+            let book = book_for(path, model)?;
+            if !book.file_missing {
+                return None;
+            }
+            Some(Msg::ReopenMissingBook(path.clone()))
         }
         (ContextTarget::LibraryBook(path), ContextAction::RemoveFromLibrary) => {
             book_for(path, model)?;

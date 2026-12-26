@@ -118,12 +118,13 @@ pub fn view<'a>(model: &'a Model, theme: &'a EnzTheme) -> Element<'a, Msg> {
     body = body.push(bookmark_list(model, theme));
 
     let tools: Element<'a, Msg> = column![
-        enz_text_field(
-            FILTER_LABEL,
-            FILTER_PLACEHOLDER,
+        enz_text(FILTER_LABEL).into_element(),
+        enzui_iced_widgets::search_field::enz_search_field(
             &model.annotation_filter,
-            Msg::AnnotationFilterChanged,
+            Msg::AnnotationFilterChanged
         )
+        .placeholder(FILTER_PLACEHOLDER)
+        .responsive(false)
         .into_element(),
         undo_redo_row(model, theme),
         copy_row(theme),
@@ -281,7 +282,7 @@ fn bookmark_list<'a>(model: &'a Model, theme: &'a EnzTheme) -> Element<'a, Msg> 
                     "reader.bookmark.{page}.remove"
                 )))
                 .aria_label(super::states::REMOVE_BOOKMARK)
-                .tooltip(super::states::REMOVE_BOOKMARK)
+                .tooltip("")
                 .into_element(),
         ]
         .spacing(spacing.xs())
@@ -300,13 +301,13 @@ fn undo_redo_row<'a>(model: &'a Model, theme: &'a EnzTheme) -> Element<'a, Msg> 
         enz_toolbar_icon("undo-2", Msg::Undo)
             .id(iced::widget::Id::new("reader.annotations.undo"))
             .aria_label(UNDO_LABEL)
-            .tooltip(UNDO_LABEL)
+            .tooltip("")
             .enabled(!model.undo_stack.undo_empty())
             .into_element(),
         enz_toolbar_icon("redo-2", Msg::Redo)
             .id(iced::widget::Id::new("reader.annotations.redo"))
             .aria_label(REDO_LABEL)
-            .tooltip(REDO_LABEL)
+            .tooltip("")
             .enabled(!model.undo_stack.redo_empty())
             .into_element(),
     ]

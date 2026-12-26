@@ -33,12 +33,11 @@ pub(crate) fn book_stats_text(book: &RecentBook) -> String {
 
 // The missing-file caption `book_item` paints when `file_missing`.
 pub(crate) const LIBRARY_MISSING_FILE_TEXT: &str =
-    "File not found \u{2014} it may have been moved or deleted";
+    "Access expired or file moved \u{2014} choose it again to open";
 
-// Missing rows announce their unavailable state instead of an Open action.
 pub(crate) fn book_row_label(title: &str, file_missing: bool) -> String {
     if file_missing {
-        format!("{title} (file not found)")
+        format!("Choose {title} again")
     } else {
         format!("Open {title}")
     }

@@ -52,7 +52,7 @@ Temporary exported documents are retained before a drop completes. Recent rows
 with missing source files cannot offer a file drag. Selected document text is
 exported as text rather than a file.
 
-Saved library/progress and sidecars use atomic publication. Failed persistence
+Saved library/progress and annotations use atomic publication. Failed persistence
 can delay close until it is reconciled or acknowledged. Corrupt and newer state
 is preserved rather than silently replaced. Save As and extracted files cannot
 overwrite existing destinations without explicit authority.

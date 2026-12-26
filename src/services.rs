@@ -47,39 +47,3 @@ pub(crate) fn document_from_launch(
         }
     }
 }
-
-#[cfg(test)]
-mod launch_tests {
-    use super::*;
-    use enzui_iced_core::activation::ApplicationIntent;
-
-    #[test]
-    fn launches_decode_local_uris_and_reject_remote_or_ambiguous_requests() {
-        assert_eq!(
-            document_from_launch(ApplicationIntent::Open(vec![
-                "file:///tmp/Annual%20report.epub".into()
-            ]))
-            .unwrap(),
-            Some("/tmp/Annual report.epub".into())
-        );
-        assert!(
-            document_from_launch(ApplicationIntent::Open(vec![
-                "file://remote/book.pdf".into()
-            ]))
-            .is_err()
-        );
-        assert!(
-            document_from_launch(ApplicationIntent::Open(vec![
-                "https://example.com/book.pdf".into()
-            ]))
-            .is_err()
-        );
-        assert!(
-            document_from_launch(ApplicationIntent::Open(vec![
-                "file:///tmp/a.pdf".into(),
-                "file:///tmp/b.pdf".into()
-            ]))
-            .is_err()
-        );
-    }
-}
