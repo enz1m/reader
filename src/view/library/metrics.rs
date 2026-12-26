@@ -39,13 +39,19 @@ pub(crate) fn library_shelf_chrome_width(theme: &EnzTheme) -> f32 {
 // because desktop divides the remaining allocation into two bounded tracks.
 pub(crate) fn library_item_chrome_width(theme: &EnzTheme) -> f32 {
     let spacing = &theme.spacing;
+    // (no remove button in a phone's rows: `book_item`)
     let remove = ButtonSize::Sm.tokens();
+    let remove_width = if enzui_iced_widgets::phone::is_phone() {
+        0.0
+    } else {
+        2.0 * remove.padding_x + remove.icon_size
+    };
     let row_surface = ListRowSurfaceTokens::from_palette(&theme.palette);
     2.0 * row_surface.outer_gutter
         + 2.0 * spacing.md()
         + LIBRARY_COVER_WIDTH
         + 2.0 * spacing.lg()
-        + (2.0 * remove.padding_x + remove.icon_size)
+        + remove_width
 }
 
 pub(crate) fn library_track_count(bounded_width: f32) -> usize {

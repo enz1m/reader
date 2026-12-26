@@ -110,9 +110,15 @@ pub(crate) fn book_item<'a>(
     // reports the cursor for the point-anchored menu host.
     let path_for_ctx = book.path.clone();
     let ctx_title = book.title.clone();
-    let content = enz_list_row_surface(body, on_activate)
-        .trailing(remove)
-        .trailing_visibility(TrailingVisibility::OnHoverOrFocus)
+    let mut content = enz_list_row_surface(body, on_activate);
+    // A touch screen never shows a hover control: its room goes to the text, and the row's
+    // long-press menu removes the book.
+    if !enzui_iced_widgets::phone::is_phone() {
+        content = content
+            .trailing(remove)
+            .trailing_visibility(TrailingVisibility::OnHoverOrFocus);
+    }
+    let content = content
         .content_padding(spacing.md())
         .content_height(true)
         .width(Length::Fill)
