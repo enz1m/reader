@@ -16,6 +16,12 @@ use crate::plumbing::pdf_ops::{DocProperties, MetadataField, PdfMetadata};
 use crate::plumbing::persistence::{AnnotationsFile, AppState, RecentBook};
 use crate::undo::UndoStack;
 
+pub(crate) struct MergeScan {
+    pub owner: Arc<()>,
+    pub path: PathBuf,
+    pub progress: f32,
+}
+
 /// The whole live open-document + view state.
 pub struct Model {
     pub screen: Screen,
@@ -333,13 +339,13 @@ pub struct Model {
     /// The metadata as it was when the dialog opened, so `Cancel` can restore
     /// it without a reload and so `Save` can be a no-op when nothing changed.
     pub metadata_baseline: PdfMetadata,
+    pub(crate) metadata_saving: bool,
     /// Retry state retained after metadata publication or reopen failure.
     pub metadata_save_failure: Option<MetadataSaveFailure>,
     /// Read-only document properties for the `Document Properties` overlay.
     pub properties: DocProperties,
-    /// The merge source typed into the `Merge another PDF` field. Publication uses the
-    /// framework save portal, so this never grants a write destination.
-    pub merge_path: String,
+    pub(crate) merge_pick: Option<u64>,
+    pub(crate) merge_scan: Option<MergeScan>,
 
     /// Undo/redo history for annotation and bookmark mutations, in memory only and
     /// cleared on document open and close (see [`crate::undo`]).

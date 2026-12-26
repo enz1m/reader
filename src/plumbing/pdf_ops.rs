@@ -187,7 +187,7 @@ use annotations::{
     update_annotation_in_document,
 };
 pub(crate) use annotations::{
-    annotation_fingerprint, highlight_rgb, snapshot_from_document, text_fingerprint,
+    annotation_fingerprint, highlight_rgb, scan_merge, snapshot_from_document, text_fingerprint,
 };
 pub use arrange::{
     ArrangementPublication, extract_destination, extract_pages, publish_arrangement,

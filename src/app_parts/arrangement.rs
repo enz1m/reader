@@ -5,14 +5,23 @@ use super::*;
 use iced::Task;
 
 impl App {
-    pub(crate) fn save_metadata(&mut self, confirmed: plumbing::pdf_ops::MetadataDateRemoval) {
+    pub(crate) fn save_metadata(
+        &mut self,
+        confirmed: plumbing::pdf_ops::MetadataDateRemoval,
+    ) -> Task<Msg> {
+        if self.model.metadata_saving
+            || self.model.arrangement_publication.is_some()
+            || matches!(self.close_state, CloseState::Draining { .. })
+        {
+            return Task::none();
+        }
         if self.model.metadata.has_invalid_date_edit() {
             self.model
                 .refuse("Correct the invalid PDF date before saving metadata.");
-            return;
+            return Task::none();
         }
         if self.refuse_read_only_pdf() {
-            return;
+            return Task::none();
         }
         let requested = self.model.metadata.date_removals_requested();
         if !requested.is_empty()
@@ -20,19 +29,39 @@ impl App {
                 || (requested.modification && !confirmed.modification))
         {
             self.ask(model::PendingPageAction::RemoveMetadataDates(requested));
-            return;
+            return Task::none();
         }
         let Some(path) = self.model.file_path.clone() else {
-            return;
+            return Task::none();
         };
-        match plumbing::pdf_ops::write_metadata_with_date_removal(
-            &path,
-            &self.model.metadata,
+        let draft = self.model.metadata.clone();
+        self.model.metadata_saving = true;
+        let source = path.clone();
+        self.dispatch_blocking(move || {
+            plumbing::pdf_ops::write_metadata_with_date_removal(&source, &draft, confirmed)
+        })
+        .map(move |outcome| Msg::MetadataSaved {
+            path: path.clone(),
             confirmed,
-        ) {
+            result: outcome
+                .unwrap_or_else(|e| Err(e.to_string().into()))
+                .map(Box::new),
+        })
+    }
+
+    pub(crate) fn finish_metadata_save(
+        &mut self,
+        path: PathBuf,
+        confirmed: plumbing::pdf_ops::MetadataDateRemoval,
+        result: Result<Box<plumbing::pdf_ops::PdfMetadata>, plumbing::pdf_ops::PdfWriteError>,
+    ) {
+        self.model.metadata_saving = false;
+        match result {
             Ok(reopened) => {
-                self.model.metadata_baseline = reopened.clone();
-                self.model.metadata = reopened;
+                self.model.metadata_baseline = *reopened;
+                self.model
+                    .metadata
+                    .clone_from(&self.model.metadata_baseline);
                 self.model.metadata_save_failure = None;
                 self.model.error = None;
                 self.model.announce("Metadata saved");
@@ -150,10 +179,7 @@ impl App {
                 self.clear_metadata();
                 Task::none()
             }
-            model::PendingPageAction::RemoveMetadataDates(removal) => {
-                self.save_metadata(removal);
-                Task::none()
-            }
+            model::PendingPageAction::RemoveMetadataDates(removal) => self.save_metadata(removal),
         }
     }
 
@@ -239,21 +265,59 @@ impl App {
         }
     }
 
-    pub(crate) fn merge_pdf(&mut self) {
-        let raw = self.model.merge_path.trim().to_string();
-        if raw.is_empty() {
+    pub(crate) fn merge_pdf(&mut self, path: PathBuf) -> Task<Msg> {
+        if self.model.merge_scan.is_some()
+            || self.model.arrangement_publication.is_some()
+            || self.model.overlay != Some(model::Overlay::PageArranger)
+        {
+            return Task::none();
+        }
+        if path.as_os_str().is_empty() {
             self.model.refuse("Choose a PDF to append.");
-            return;
+            return Task::none();
         }
-        let path = PathBuf::from(&raw);
+        // Only the open arranger owns the scan. Cancelling or switching books
+        // retires both queued messages and the worker at its next page.
+        let owner = std::sync::Arc::new(());
+        let job = std::sync::Arc::downgrade(&owner);
+        self.model.merge_scan = Some(model::MergeScan {
+            owner,
+            path: path.clone(),
+            progress: 0.0,
+        });
+        let (sender, updates) = iced::futures::channel::mpsc::unbounded();
+        let worker = job.clone();
+        let scan = self
+            .dispatch_blocking(move || {
+                if worker.strong_count() == 0 {
+                    return Err("Cancelled".into());
+                }
+                let mut last = 0;
+                plumbing::pdf_ops::scan_merge(&path, |page, total| {
+                    let percent = page * 100 / total;
+                    if percent > last {
+                        last = percent;
+                        let _ = sender.unbounded_send(Msg::MergeProgress(
+                            worker.clone(),
+                            percent as f32 / 100.0,
+                        ));
+                    }
+                    worker.strong_count() != 0
+                })
+            })
+            .map(move |result| {
+                Msg::MergeScanned(
+                    job.clone(),
+                    result.unwrap_or_else(|error| Err(error.to_string())),
+                )
+            });
+        Task::batch([Task::stream(updates), scan])
+    }
+
+    pub(crate) fn finish_merge(&mut self, path: PathBuf, result: Result<(usize, String), String>) {
         let name = crate::user_copy::path_name(&path);
-        if !path.is_file() {
-            self.model.refuse(format!("File missing: {name}"));
-            return;
-        }
-        // Read count and identity together so a replacement cannot mix two documents.
-        let snapshot = match plumbing::pdf_ops::read_document_annotations(&path) {
-            Ok(snapshot) => snapshot,
+        let (count, identity) = match result {
+            Ok(pair) => pair,
             Err(diagnostic) => {
                 eprintln!(
                     "enzim-reader merged PDF identity failure: path={path:?} diagnostic={diagnostic:?}"
@@ -263,15 +327,11 @@ impl App {
                 return;
             }
         };
-        let count = snapshot.pages.len();
         if count == 0 {
             self.model.refuse(format!("{name} has no pages."));
             return;
         }
-        let identity = snapshot.document_fingerprint;
         let source = path.to_string_lossy().into_owned();
-        // Refuse a duplicate merge source before retention: `publish_arrangement` would
-        // collapse ordered duplicates and the intent is ambiguous.
         let already_merged = self.model.arrangement.entries().iter().any(|entry| {
             matches!(
                 &entry.source,
@@ -295,11 +355,10 @@ impl App {
         });
         self.model
             .announce(format!("Merged {count} pages from {name}"));
-        self.model.merge_path.clear();
     }
 
     pub(crate) fn begin_arrangement_publication(&mut self, destination: PathBuf) -> Task<Msg> {
-        if self.model.arrangement_publication.is_some() {
+        if self.model.arrangement_publication.is_some() || self.model.metadata_saving {
             return Task::none();
         }
         let Some(source) = self.model.file_path.clone() else {

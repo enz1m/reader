@@ -196,6 +196,12 @@ impl App {
         >,
     ) -> Task<Msg> {
         use enzui_iced_widgets::file_chooser::PortalOutcome;
+        if let PickerTarget::MergePdf(generation) = target {
+            if self.model.merge_pick != Some(generation) {
+                return Task::none();
+            }
+            self.model.merge_pick = None;
+        }
         let reopen_missing = if target == crate::picker::PickerTarget::OpenBook {
             self.reopen_missing_book_path.take()
         } else {
@@ -224,8 +230,6 @@ impl App {
                                 reopen_missing.map(|old_path| (old_path, path.clone()));
                             self.open(path)
                         }
-                        // The chosen file goes through the same two steps a
-                        // typed path does.
                         crate::picker::PickerTarget::SigningCertificate => {
                             if let Some(draft) = self.model.signing.as_mut() {
                                 draft.certificate = Some(path);
@@ -238,10 +242,7 @@ impl App {
                         PickerTarget::ExtractPages | PickerTarget::SplitFolder => {
                             self.write_chosen_pages(path)
                         }
-                        crate::picker::PickerTarget::MergePdf => {
-                            Task::done(Msg::MergePathChanged(path.to_string_lossy().into_owned()))
-                                .chain(Task::done(Msg::MergePdf))
-                        }
+                        PickerTarget::MergePdf(_) => self.merge_pdf(path),
                         crate::picker::PickerTarget::SaveArrangement => {
                             self.begin_arrangement_publication(path)
                         }
@@ -256,7 +257,7 @@ impl App {
                     crate::picker::PickerTarget::SaveArrangement => {
                         "That destination is not a local file, so the arranged PDF was not saved."
                     }
-                    crate::picker::PickerTarget::MergePdf => {
+                    PickerTarget::MergePdf(_) => {
                         "That PDF is not a local file, so its pages were not added."
                     }
                     crate::picker::PickerTarget::SigningCertificate => {

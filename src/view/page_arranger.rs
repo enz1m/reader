@@ -249,7 +249,23 @@ pub fn view<'a>(model: &'a Model, theme: &'a EnzTheme, content_width: f32) -> El
     ]
     .spacing(spacing.xs())
     .align_y(Alignment::Center);
-    let publication_actions: Element<'a, Msg> = if compact {
+    let publication_actions: Element<'a, Msg> = if let Some(scan) = &model.merge_scan {
+        row![
+            enz_text(crate::view::states::LOADING_DOCUMENT).size(TextSize::Caption),
+            container(
+                enzui_iced_widgets::progress_bar::enz_progress_bar(scan.progress)
+                    .bar_height(6.0)
+                    .into_element()
+            )
+            .width(Length::Fill),
+            enz_button("Cancel", Msg::CancelMerge)
+                .kind(ButtonKind::Secondary)
+                .into_element(),
+        ]
+        .align_y(Alignment::Center)
+        .spacing(spacing.sm())
+        .into()
+    } else if compact {
         column![merge, save_actions].spacing(spacing.sm()).into()
     } else {
         row![merge, save_actions]

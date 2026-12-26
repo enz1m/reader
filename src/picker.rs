@@ -16,7 +16,7 @@ pub enum PickerTarget {
     /// Choose a portal-authorised destination for an arranged PDF.
     SaveArrangement,
     /// Choose a PDF whose pages are appended in the page arranger.
-    MergePdf,
+    MergePdf(u64),
     /// Choose a PKCS #12 certificate to sign with.
     SigningCertificate,
     /// Choose where the signed copy is written.
@@ -33,7 +33,9 @@ impl PickerTarget {
     /// The portal operation this target asks for: a single existing file.
     pub fn operation(self) -> PortalOperation {
         match self {
-            Self::OpenBook | Self::MergePdf | Self::SigningCertificate => PortalOperation::OpenFile,
+            Self::OpenBook | Self::MergePdf(_) | Self::SigningCertificate => {
+                PortalOperation::OpenFile
+            }
             Self::SaveArrangement | Self::SaveSigned | Self::SaveCopy | Self::ExtractPages => {
                 PortalOperation::SaveFile
             }
@@ -46,7 +48,7 @@ impl PickerTarget {
         crate::actions::translated_label(match self {
             Self::OpenBook => "Open a document",
             Self::SaveArrangement => "Save arranged PDF",
-            Self::MergePdf => "Add pages from a PDF",
+            Self::MergePdf(_) => "Add pages from a PDF",
             Self::SigningCertificate => "Choose a certificate",
             Self::SaveSigned => "Save signed PDF",
             Self::SaveCopy => "Save a copy",
@@ -70,7 +72,7 @@ impl PickerTarget {
                 (documents.clone(), vec![documents, pdf, epub])
             }
             Self::SaveArrangement
-            | Self::MergePdf
+            | Self::MergePdf(_)
             | Self::SaveSigned
             | Self::SaveCopy
             | Self::ExtractPages => {
@@ -89,7 +91,9 @@ impl PickerTarget {
 
     fn suggested_name(self) -> Option<&'static str> {
         match self {
-            Self::OpenBook | Self::MergePdf | Self::SigningCertificate | Self::SplitFolder => None,
+            Self::OpenBook | Self::MergePdf(_) | Self::SigningCertificate | Self::SplitFolder => {
+                None
+            }
             Self::SaveArrangement => Some("arranged-document.pdf"),
             Self::SaveSigned => Some("signed.pdf"),
             Self::SaveCopy => Some("copy.pdf"),
