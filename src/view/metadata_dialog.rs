@@ -169,19 +169,14 @@ pub fn metadata_view<'a>(model: &'a Model, theme: &'a EnzTheme) -> Element<'a, M
         .into_element(),
         Space::new().width(Length::Fill),
         if saving {
-            enzui_iced_widgets::spinner::enz_spinner()
-                .size(16.0)
-                .label(translated_label(SAVE_LABEL))
-                .into_element()
+            save_progress(model)
         } else {
-            Space::new().into()
+            enz_button(translated_label(CLOSE_LABEL), Msg::CloseOverlay)
+                .id(iced::widget::Id::new("reader.metadata.close"))
+                .kind(ButtonKind::Secondary)
+                .size(ButtonSize::Sm)
+                .into_element()
         },
-        enz_button(translated_label(CLOSE_LABEL), Msg::CloseOverlay)
-            .enabled(!saving)
-            .id(iced::widget::Id::new("reader.metadata.close"))
-            .kind(ButtonKind::Secondary)
-            .size(ButtonSize::Sm)
-            .into_element(),
         enz_button(translated_label(SAVE_LABEL), Msg::SaveMetadata)
             .id(iced::widget::Id::new("reader.metadata.save"))
             .kind(ButtonKind::Accent)
@@ -275,4 +270,32 @@ pub fn properties_view<'a>(model: &'a Model, theme: &'a EnzTheme) -> Element<'a,
     .width(Length::Fixed(dialog_width()))
     .padding(spacing.lg())
     .into_element()
+}
+
+pub(super) fn save_progress(model: &Model) -> Element<'_, Msg> {
+    let save = &model.pdf_save;
+    let indicator: Element<'_, Msg> = if save.can_cancel() {
+        iced::widget::container(
+            enzui_iced_widgets::progress_bar::enz_progress_bar(f32::from(save.percent()) / 100.0)
+                .bar_height(6.0)
+                .into_element(),
+        )
+        .width(100)
+        .into()
+    } else {
+        enzui_iced_widgets::spinner::enz_spinner()
+            .size(16.0)
+            .into_element()
+    };
+    row![
+        indicator,
+        enz_button(translated_label("Cancel"), Msg::CancelPdfSave)
+            .enabled(save.can_cancel())
+            .kind(ButtonKind::Secondary)
+            .size(ButtonSize::Sm)
+            .into_element()
+    ]
+    .spacing(8)
+    .align_y(Alignment::Center)
+    .into()
 }

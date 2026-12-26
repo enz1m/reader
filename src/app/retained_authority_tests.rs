@@ -309,3 +309,37 @@ fn metadata_save_blocks_conflicting_edits_publication_and_close() {
     assert_eq!(app.model.metadata.title, "First");
     assert!(!app.model.metadata_saving);
 }
+
+#[test]
+fn cancelled_pdf_save_preserves_the_original_and_allows_retry() {
+    let dir = tmpdir("cancel-publication");
+    let (mut app, path) = app_in_arranger(&dir);
+    let original = std::fs::read(&path).unwrap();
+    app.model.overlay = Some(Overlay::Metadata);
+    app.model.metadata.title = "Revised".into();
+    app.model.metadata_saving = true;
+    let worker = app.model.pdf_save.clone();
+    let _ = app.update(Msg::CancelPdfSave);
+    let result = pdf_ops::save_metadata(
+        &path,
+        &app.model.metadata,
+        Default::default(),
+        None,
+        &worker,
+    );
+    assert!(result.is_err());
+    let _ = app.update(Msg::MetadataSaved {
+        path: path.clone(),
+        confirmed: Default::default(),
+        result: result.map(Box::new),
+    });
+    assert_eq!(std::fs::read(&path).unwrap(), original);
+    assert_eq!(app.model.metadata.title, "Revised");
+    assert!(!app.model.metadata_saving);
+    for completion in drain_task(app.update(Msg::SaveMetadata)) {
+        let _ = app.update(completion);
+    }
+    app.model.pdf_save.cancel();
+    assert!(!app.model.pdf_save.cancelled());
+    assert_eq!(pdf_ops::read_metadata(&path).unwrap().title, "Revised");
+}
