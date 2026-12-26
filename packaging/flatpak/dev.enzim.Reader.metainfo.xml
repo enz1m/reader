@@ -34,6 +34,9 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.1.27" date="2026-12-26">
+      <description><p>In full screen, the app reaches every edge of the screen.</p></description>
+    </release>
     <release version="0.1.26" date="2026-12-26">
       <description><p>You can cancel a PDF save or merge and keep working while it runs. Cancelling a retry keeps the warning about the earlier failed save.</p></description>
     </release>

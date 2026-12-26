@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.27 — 2026-12-26
+
+- In full screen, the app reaches every edge of the screen.
+
 ## 0.1.26 — 2026-12-26
 
 - You can cancel a PDF save or merge and keep working while it runs.
