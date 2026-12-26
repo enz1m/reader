@@ -140,12 +140,14 @@ pub(crate) fn toolbar_actions<'a>(
 
     if model.page_view_controls_supported() {
         use crate::actions::ViewAction;
+        let phone = enzui_iced_widgets::phone::is_phone();
         let zoom_out = ViewAction::ZoomOut;
         let can_zoom_out = model.zoom.can_zoom_out();
         let zoom_out_tip = zoom_out.tooltip();
         let zoom_out_icon = zoom_out.icon();
+        let zoom_out_desc = Descriptor::new("reader.pdf.zoom-out").with_priority(VisibilityPriority(100));
         items.push(metadata_action(
-            Descriptor::new("reader.pdf.zoom-out").with_priority(VisibilityPriority(100)),
+            if phone { zoom_out_desc.always_overflow() } else { zoom_out_desc },
             "reader.pdf.zoom-out",
             zoom_out_tip,
             zoom_out_icon,
@@ -165,8 +167,9 @@ pub(crate) fn toolbar_actions<'a>(
         // would read as stuck.
         let fit_tip = fit.tooltip();
         let fit_icon = fit.icon();
+        let fit_desc = Descriptor::new("reader.pdf.fit-width").with_priority(VisibilityPriority(90));
         items.push(metadata_action(
-            Descriptor::new("reader.pdf.fit-width").with_priority(VisibilityPriority(90)),
+            if phone { fit_desc.always_overflow() } else { fit_desc },
             "reader.pdf.fit-width",
             fit_tip,
             fit_icon,
@@ -179,8 +182,9 @@ pub(crate) fn toolbar_actions<'a>(
         let can_zoom_in = model.zoom.can_zoom_in();
         let zoom_in_tip = zoom_in.tooltip();
         let zoom_in_icon = zoom_in.icon();
+        let zoom_in_desc = Descriptor::new("reader.pdf.zoom-in").with_priority(VisibilityPriority(100));
         items.push(metadata_action(
-            Descriptor::new("reader.pdf.zoom-in").with_priority(VisibilityPriority(100)),
+            if phone { zoom_in_desc.always_overflow() } else { zoom_in_desc },
             "reader.pdf.zoom-in",
             zoom_in_tip,
             zoom_in_icon,
@@ -297,8 +301,13 @@ pub(crate) fn toolbar_actions<'a>(
     if model.page_editing_supported() {
         use crate::actions::ViewAction;
         let arranger_open = model.overlay == Some(crate::model::Overlay::PageArranger);
+        let arranger_desc = Descriptor::new("reader.pdf.arranger").with_priority(VisibilityPriority(20));
         items.push(metadata_action(
-            Descriptor::new("reader.pdf.arranger").with_priority(VisibilityPriority(20)),
+            if enzui_iced_widgets::phone::is_phone() {
+                arranger_desc.always_overflow()
+            } else {
+                arranger_desc
+            },
             "reader.pdf.arranger",
             super::super::page_arranger::TITLE,
             "layout-grid",
@@ -430,19 +439,41 @@ pub(crate) fn toolbar_actions<'a>(
         ));
     }
 
-    // Open is pinned last, at the trailing edge.
-    items.push(ActionItem::new(
-        Descriptor::new("reader.file.open").pinned(),
-        move || {
-            super::super::widgets::icon_button_with_id(
-                "folder-open",
-                Msg::OpenDialog,
-                "Open document",
-                None,
-                Some(iced::widget::Id::new("reader.open")),
-            )
-        },
-    ));
+    // Open is pinned last on desktop and on phone Library; while reading on a phone,
+    // tuck it into the overflow menu so the document title has room.
+    if enzui_iced_widgets::phone::is_phone() && model.screen == Screen::Reading {
+        items.push(metadata_action(
+            Descriptor::new("reader.file.open").always_overflow(),
+            "reader.file.open",
+            "Open document",
+            "folder-open",
+            "document",
+            Msg::OpenDialog,
+            true,
+            move || {
+                super::super::widgets::icon_button_with_id(
+                    "folder-open",
+                    Msg::OpenDialog,
+                    "Open document",
+                    None,
+                    Some(iced::widget::Id::new("reader.open")),
+                )
+            },
+        ));
+    } else {
+        items.push(ActionItem::new(
+            Descriptor::new("reader.file.open").pinned(),
+            move || {
+                super::super::widgets::icon_button_with_id(
+                    "folder-open",
+                    Msg::OpenDialog,
+                    "Open document",
+                    None,
+                    Some(iced::widget::Id::new("reader.open")),
+                )
+            },
+        ));
+    }
 
     // `SpaceToken::Xs` (4 px) keeps the cluster one group; `spacing` stays in the
     // signature so a caller's scale is not silently ignored later.

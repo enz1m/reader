@@ -83,8 +83,15 @@ pub fn view<'a>(
     .aria_label(crate::actions::translated_label("Sort by"))
     .menu_id(iced::widget::Id::new("reader.library.sort"))
     .into();
+    // On phone, the shell titlebar already shows the large "Library" heading, so omit the
+    // duplicate in-pane title while keeping the book count and sort menu.
+    let lead: Element<'a, Msg> = if enzui_iced_widgets::phone::is_phone() {
+        subtitle.into()
+    } else {
+        column![title, subtitle].spacing(spacing.xs()).into()
+    };
     let header = row![
-        column![title, subtitle].spacing(spacing.xs()),
+        lead,
         iced::widget::Space::new().width(Length::Fill),
         sort_menu,
     ]

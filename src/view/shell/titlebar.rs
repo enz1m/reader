@@ -39,7 +39,22 @@ pub(crate) fn titlebar<'a>(
     }
 
     if is_reading {
-        bar = bar.title(super::super::states::document_name(model));
+        let name = super::super::states::document_name(model);
+        if enzui_iced_widgets::phone::is_phone() {
+            // Give the document name the full fluid slot beside the two trailing icons
+            // instead of the narrow default title share.
+            bar = bar
+                .push(
+                    enz_text(name)
+                        .size(TextSize::Headline)
+                        .weight(iced::font::Weight::Semibold)
+                        .single_line_elided()
+                        .full_width(),
+                )
+                .fluid_content(120.0);
+        } else {
+            bar = bar.title(name);
+        }
         if window_width >= 520.0 {
             bar = bar.center(
                 enz_text(indicator_text(model))
