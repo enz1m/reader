@@ -148,6 +148,7 @@ impl enzui_iced_core::crash_report::MessageKind for Msg {
             Self::MetadataTime(..) => "MetadataTime",
             Self::ClearMetadataDate(..) => "ClearMetadataDate",
             Self::SaveMetadata => "SaveMetadata",
+            Self::MetadataSaved { .. } => "MetadataSaved",
             Self::RetryMetadataSave => "RetryMetadataSave",
             Self::RequestClearMetadata => "RequestClearMetadata",
             Self::ZoomIn => "ZoomIn",

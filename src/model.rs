@@ -339,6 +339,7 @@ pub struct Model {
     /// The metadata as it was when the dialog opened, so `Cancel` can restore
     /// it without a reload and so `Save` can be a no-op when nothing changed.
     pub metadata_baseline: PdfMetadata,
+    pub(crate) metadata_saving: bool,
     /// Retry state retained after metadata publication or reopen failure.
     pub metadata_save_failure: Option<MetadataSaveFailure>,
     /// Read-only document properties for the `Document Properties` overlay.

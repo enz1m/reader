@@ -479,6 +479,7 @@ impl App {
                 .as_ref()
                 .is_some_and(|export| export.writing)
             && self.model.extract_uncertain_publication.is_none()
+            && !self.model.metadata_saving
             && self.model.metadata_save_failure.is_none()
             && !writer_still_running
             && !retry_still_running;

@@ -30,6 +30,26 @@ impl App {
         {
             return Task::none();
         }
+        if self.model.metadata_saving
+            && matches!(
+                message,
+                Msg::CloseOverlay
+                    | Msg::ShellDialogEvent(_)
+                    | Msg::GoLibrary
+                    | Msg::OpenMetadata
+                    | Msg::CloseWindow(_)
+                    | Msg::RetryClose
+                    | Msg::CloseWithoutSaving
+                    | Msg::OpenPageArranger
+                    | Msg::MetadataFieldChanged(..)
+                    | Msg::MetadataDatePicker(..)
+                    | Msg::MetadataTime(..)
+                    | Msg::ClearMetadataDate(_)
+                    | Msg::RequestClearMetadata
+            )
+        {
+            return Task::none();
+        }
         // Accessibility operations keep their publishing window when drained by any message.
         let a11y_pending =
             enzui_iced_widgets::a11y_actions::apply_pending_accessibility_actions::<Msg>();
@@ -629,7 +649,15 @@ impl App {
                 self.model.reset_metadata_date_ui();
                 Task::none()
             }
-            Msg::SaveMetadata => self.batch5_save_metadata(),
+            Msg::SaveMetadata => self.save_metadata(Default::default()),
+            Msg::MetadataSaved {
+                path,
+                confirmed,
+                result,
+            } => {
+                self.finish_metadata_save(path, confirmed, result);
+                self.check_close_drain_completion()
+            }
             Msg::RetryMetadataSave => self.batch5_retry_metadata_save(),
             Msg::RequestClearMetadata => self.batch6_request_clear_metadata(),
 

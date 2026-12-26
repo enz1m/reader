@@ -6,6 +6,11 @@ use iced::Task;
 
 impl App {
     pub(crate) fn open(&mut self, path: PathBuf) -> Task<Msg> {
+        if self.model.metadata_saving {
+            self.model
+                .refuse("Wait for the metadata save to finish before opening another document.");
+            return Task::none();
+        }
         self.model.picker_failure = None;
         if self
             .pending_reopen_carryover

@@ -284,3 +284,28 @@ fn split_second_output_failure_retains_first_plus_uncertain_second_and_gates_clo
     );
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn metadata_save_blocks_conflicting_edits_publication_and_close() {
+    let dir = tmpdir("metadata-draft");
+    let (mut app, path) = app_in_arranger(&dir);
+    app.model.overlay = Some(Overlay::Metadata);
+    app.model.metadata.title = "First".into();
+    let save = app.update(Msg::SaveMetadata);
+    let _ = app.update(Msg::MetadataFieldChanged(
+        pdf_ops::MetadataField::Title,
+        "Second".into(),
+    ));
+    let _ = app.update(Msg::CloseWindow(None));
+    let _ = app.begin_arrangement_publication(dir.join("copy.pdf"));
+    assert!(matches!(app.close_state, CloseState::Idle));
+    assert!(app.model.arrangement_publication.is_none());
+    assert!(drain_task(app.update(Msg::SaveMetadata)).is_empty());
+    for completion in drain_task(save) {
+        let _ = app.update(completion);
+    }
+    assert_eq!(pdf_ops::read_metadata(&path).unwrap().title, "First");
+    assert_eq!(app.model.metadata_baseline.title, "First");
+    assert_eq!(app.model.metadata.title, "First");
+    assert!(!app.model.metadata_saving);
+}

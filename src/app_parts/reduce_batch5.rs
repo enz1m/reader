@@ -243,6 +243,11 @@ impl App {
     }
 
     pub(crate) fn batch5_open_metadata(&mut self) -> Task<Msg> {
+        if self.model.arrangement_publication.is_some() {
+            self.model
+                .refuse("Wait for the arranged PDF to finish saving.");
+            return Task::none();
+        }
         if self.model.metadata_supported()
             && let Some(path) = self.model.file_path.clone()
         {
@@ -379,16 +384,11 @@ impl App {
         Task::none()
     }
 
-    pub(crate) fn batch5_save_metadata(&mut self) -> Task<Msg> {
-        self.save_metadata(plumbing::pdf_ops::MetadataDateRemoval::default());
-        Task::none()
-    }
-
     pub(crate) fn batch5_retry_metadata_save(&mut self) -> Task<Msg> {
         if let Some(retry) = self.model.metadata_save_failure.clone()
             && self.model.file_path.as_ref() == Some(&retry.path)
         {
-            self.save_metadata(retry.confirmed_removal);
+            return self.save_metadata(retry.confirmed_removal);
         }
         Task::none()
     }

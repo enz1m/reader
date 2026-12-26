@@ -588,6 +588,14 @@ pub enum Msg {
     ClearMetadataDate(MetadataField),
     /// `Save` in the metadata editor — write `/Info` back to the file.
     SaveMetadata,
+    MetadataSaved {
+        path: PathBuf,
+        confirmed: crate::plumbing::pdf_ops::MetadataDateRemoval,
+        result: Result<
+            Box<crate::plumbing::pdf_ops::PdfMetadata>,
+            crate::plumbing::pdf_ops::PdfWriteError,
+        >,
+    },
     /// Retry the exact metadata destination after a write or reopen failure.
     RetryMetadataSave,
     /// `Clear all metadata`: asks before wiping `/Info`.

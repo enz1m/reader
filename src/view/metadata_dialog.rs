@@ -52,6 +52,7 @@ fn date_control<'a>(model: &'a Model, field: MetadataField, slot: usize) -> Elem
         &ui.picker,
         move |event| Msg::MetadataDatePicker(field, event),
     )
+    .enabled(!model.metadata_saving)
     .label(translated_label(field.label()))
     .label_visible(false)
     .placeholder(translated_label("No date"));
@@ -63,6 +64,7 @@ fn date_control<'a>(model: &'a Model, field: MetadataField, slot: usize) -> Elem
         ),
         move |event| Msg::MetadataTime(field, event),
     )
+    .enabled(!model.metadata_saving)
     .format(crate::model::metadata_time_format())
     .id(enzui_iced_core::identity::derive_id(
         "enz-text-field",
@@ -78,6 +80,7 @@ fn date_control<'a>(model: &'a Model, field: MetadataField, slot: usize) -> Elem
     if parts.is_some() {
         controls = controls.push(
             enz_toolbar_icon("x", Msg::ClearMetadataDate(field))
+                .enabled(!model.metadata_saving)
                 .id(enzui_iced_core::identity::derive_id(
                     "reader.metadata.remove-date",
                     field.label(),
@@ -130,10 +133,12 @@ pub fn metadata_view<'a>(model: &'a Model, theme: &'a EnzTheme) -> Element<'a, M
                     ..enzui_iced_widgets::preferences_row::PreferencesRowTokens::default()
                 }),
         };
-        row = row.id(enzui_iced_core::identity::derive_id(
-            enzui_iced_widgets::preferences_row::DEFAULT_FIELD_ID_PREFIX,
-            field.label(),
-        ));
+        row = row
+            .enabled(!model.metadata_saving)
+            .id(enzui_iced_core::identity::derive_id(
+                enzui_iced_widgets::preferences_row::DEFAULT_FIELD_ID_PREFIX,
+                field.label(),
+            ));
         if let Some(date) = date {
             if date.requests_removal() {
                 row = row.subtitle(PDF_DATE_REMOVAL_NOTICE).subtitle_wrap(true);
@@ -150,6 +155,7 @@ pub fn metadata_view<'a>(model: &'a Model, theme: &'a EnzTheme) -> Element<'a, M
         .description(&translated_label(EDIT_METADATA_DESCRIPTION))
         .into_element();
 
+    let saving = model.metadata_saving;
     let actions = row![
         enz_button(
             translated_label(CLEAR_METADATA_BUTTON),
@@ -159,10 +165,19 @@ pub fn metadata_view<'a>(model: &'a Model, theme: &'a EnzTheme) -> Element<'a, M
         .kind(ButtonKind::Destructive)
         .size(ButtonSize::Sm)
         // Nothing to clear is a disabled state, not a no-op button.
-        .enabled(!model.metadata.is_empty())
+        .enabled(!saving && !model.metadata.is_empty())
         .into_element(),
         Space::new().width(Length::Fill),
+        if saving {
+            enzui_iced_widgets::spinner::enz_spinner()
+                .size(16.0)
+                .label(translated_label(SAVE_LABEL))
+                .into_element()
+        } else {
+            Space::new().into()
+        },
         enz_button(translated_label(CLOSE_LABEL), Msg::CloseOverlay)
+            .enabled(!saving)
             .id(iced::widget::Id::new("reader.metadata.close"))
             .kind(ButtonKind::Secondary)
             .size(ButtonSize::Sm)
@@ -171,7 +186,7 @@ pub fn metadata_view<'a>(model: &'a Model, theme: &'a EnzTheme) -> Element<'a, M
             .id(iced::widget::Id::new("reader.metadata.save"))
             .kind(ButtonKind::Accent)
             .size(ButtonSize::Sm)
-            .enabled(model.metadata_can_save())
+            .enabled(!saving && model.metadata_can_save())
             .into_element(),
     ]
     .spacing(spacing.xs())

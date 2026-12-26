@@ -5,14 +5,23 @@ use super::*;
 use iced::Task;
 
 impl App {
-    pub(crate) fn save_metadata(&mut self, confirmed: plumbing::pdf_ops::MetadataDateRemoval) {
+    pub(crate) fn save_metadata(
+        &mut self,
+        confirmed: plumbing::pdf_ops::MetadataDateRemoval,
+    ) -> Task<Msg> {
+        if self.model.metadata_saving
+            || self.model.arrangement_publication.is_some()
+            || matches!(self.close_state, CloseState::Draining { .. })
+        {
+            return Task::none();
+        }
         if self.model.metadata.has_invalid_date_edit() {
             self.model
                 .refuse("Correct the invalid PDF date before saving metadata.");
-            return;
+            return Task::none();
         }
         if self.refuse_read_only_pdf() {
-            return;
+            return Task::none();
         }
         let requested = self.model.metadata.date_removals_requested();
         if !requested.is_empty()
@@ -20,19 +29,39 @@ impl App {
                 || (requested.modification && !confirmed.modification))
         {
             self.ask(model::PendingPageAction::RemoveMetadataDates(requested));
-            return;
+            return Task::none();
         }
         let Some(path) = self.model.file_path.clone() else {
-            return;
+            return Task::none();
         };
-        match plumbing::pdf_ops::write_metadata_with_date_removal(
-            &path,
-            &self.model.metadata,
+        let draft = self.model.metadata.clone();
+        self.model.metadata_saving = true;
+        let source = path.clone();
+        self.dispatch_blocking(move || {
+            plumbing::pdf_ops::write_metadata_with_date_removal(&source, &draft, confirmed)
+        })
+        .map(move |outcome| Msg::MetadataSaved {
+            path: path.clone(),
             confirmed,
-        ) {
+            result: outcome
+                .unwrap_or_else(|e| Err(e.to_string().into()))
+                .map(Box::new),
+        })
+    }
+
+    pub(crate) fn finish_metadata_save(
+        &mut self,
+        path: PathBuf,
+        confirmed: plumbing::pdf_ops::MetadataDateRemoval,
+        result: Result<Box<plumbing::pdf_ops::PdfMetadata>, plumbing::pdf_ops::PdfWriteError>,
+    ) {
+        self.model.metadata_saving = false;
+        match result {
             Ok(reopened) => {
-                self.model.metadata_baseline = reopened.clone();
-                self.model.metadata = reopened;
+                self.model.metadata_baseline = *reopened;
+                self.model
+                    .metadata
+                    .clone_from(&self.model.metadata_baseline);
                 self.model.metadata_save_failure = None;
                 self.model.error = None;
                 self.model.announce("Metadata saved");
@@ -150,10 +179,7 @@ impl App {
                 self.clear_metadata();
                 Task::none()
             }
-            model::PendingPageAction::RemoveMetadataDates(removal) => {
-                self.save_metadata(removal);
-                Task::none()
-            }
+            model::PendingPageAction::RemoveMetadataDates(removal) => self.save_metadata(removal),
         }
     }
 
@@ -332,7 +358,7 @@ impl App {
     }
 
     pub(crate) fn begin_arrangement_publication(&mut self, destination: PathBuf) -> Task<Msg> {
-        if self.model.arrangement_publication.is_some() {
+        if self.model.arrangement_publication.is_some() || self.model.metadata_saving {
             return Task::none();
         }
         let Some(source) = self.model.file_path.clone() else {

@@ -121,6 +121,7 @@ impl Model {
             page_confirm_state: ConfirmState::new(None),
             metadata: PdfMetadata::default(),
             metadata_baseline: PdfMetadata::default(),
+            metadata_saving: false,
             metadata_save_failure: None,
             properties: DocProperties::default(),
             merge_pick: None,
