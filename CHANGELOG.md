@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.26 — 2026-12-26
+
+- You can cancel a PDF save or merge and keep working while it runs.
+- Cancelling a retry keeps the warning about the earlier failed save.
+
 ## 0.1.25 — 2026-12-26
 
 - Choose where extracted and split PDF pages are saved.

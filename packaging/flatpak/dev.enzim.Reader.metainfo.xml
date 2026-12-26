@@ -34,6 +34,9 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.1.26" date="2026-12-26">
+      <description><p>You can cancel a PDF save or merge and keep working while it runs. Cancelling a retry keeps the warning about the earlier failed save.</p></description>
+    </release>
     <release version="0.1.25" date="2026-12-26">
       <description><p>Choose where extracted and split PDF pages are saved. Changing the details of a signed PDF offers a copy first, so the signature of the original stays valid. Reader says when pages could not be saved. EPUB books show that they are loading.</p></description>
     </release>
