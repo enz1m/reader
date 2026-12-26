@@ -223,10 +223,11 @@ impl Picker {
     fn options(&mut self, target: PickerTarget) -> ChooserOptions {
         let mut options = ChooserOptions::new().title(target.title());
         if let Some((current, filters)) = target.filters() {
-            options = options.current_filter(current);
             for filter in filters {
                 options = options.filter(filter);
             }
+            // Preselection adds a missing filter, so populate the list first.
+            options = options.current_filter(current);
         }
         self.save_as_options(target, options)
     }
@@ -328,6 +329,13 @@ pub mod tests {
         BackendError, BackendReply, CancelReason, ChooserOptions, ParentHandle, PortalBackend,
         PortalOperation, PortalResponse, RequestId,
     };
+
+    #[test]
+    fn documents_filter_is_selected_once() {
+        let options = super::Picker::new().options(super::PickerTarget::OpenBook);
+        assert_eq!(options.filters().len(), 3);
+        assert_eq!(options.selected_filter(), options.filters().first());
+    }
 
     /// What the backend was asked to do, for assertions.
     #[derive(Debug, Default)]
