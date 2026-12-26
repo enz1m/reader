@@ -37,6 +37,12 @@ impl App {
             Some(task) => task,
             None => self.reduce(message),
         };
+        if self.model.overlay != Some(model::Overlay::PageArranger)
+            || self.model.arrangement_publication.is_some()
+        {
+            self.model.merge_pick = None;
+            self.model.merge_scan = None;
+        }
         let task = Task::batch([task, self.settle_note_save()]);
         if let Some((attempt, path, _, _)) = &self.native_drop {
             if *attempt != self.model.document_load_attempt
@@ -587,8 +593,28 @@ impl App {
                 result,
             ),
             Msg::RequestMergePdf => self.batch5_request_merge_pdf(),
-            Msg::MergePathChanged(text) => self.batch5_merge_path_changed(text),
-            Msg::MergePdf => self.batch5_merge_pdf(),
+            Msg::CancelMerge => {
+                self.model.merge_scan = None;
+                Task::none()
+            }
+            Msg::MergeProgress(job, progress) => {
+                if let Some(scan) = &mut self.model.merge_scan
+                    && job.ptr_eq(&std::sync::Arc::downgrade(&scan.owner))
+                {
+                    scan.progress = progress;
+                }
+                Task::none()
+            }
+            Msg::MergeScanned(job, result) => {
+                if let Some(scan) = self
+                    .model
+                    .merge_scan
+                    .take_if(|scan| job.ptr_eq(&std::sync::Arc::downgrade(&scan.owner)))
+                {
+                    self.finish_merge(scan.path, result);
+                }
+                Task::none()
+            }
             Msg::PageConfirmEvent(event) => self.batch5_page_confirm_event(event),
 
             Msg::OpenMetadata => self.batch5_open_metadata(),

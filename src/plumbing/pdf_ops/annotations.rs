@@ -530,10 +530,34 @@ pub fn snapshot_from_bytes(bytes: &[u8]) -> Option<PdfAnnotationSnapshot> {
 // Compute a snapshot from an already-loaded document, so identity, mutation and
 // verification read the same in-memory bytes.
 pub(crate) fn snapshot_from_document(doc: &Document) -> Result<PdfAnnotationSnapshot, String> {
+    scan_pages(doc, |_, _| true)
+}
+
+pub(crate) fn scan_merge(
+    path: &Path,
+    progress: impl FnMut(usize, usize) -> bool,
+) -> Result<(usize, String), String> {
+    if !path.is_file() {
+        return Err(format!(
+            "File missing: {}",
+            crate::user_copy::path_name(path)
+        ));
+    }
+    let snapshot = scan_pages(&load(path)?, progress)?;
+    Ok((snapshot.pages.len(), snapshot.document_fingerprint))
+}
+
+fn scan_pages(
+    doc: &Document,
+    mut progress: impl FnMut(usize, usize) -> bool,
+) -> Result<PdfAnnotationSnapshot, String> {
     let pages: BTreeMap<u32, ObjectId> = doc.get_pages();
     let mut identities = Vec::with_capacity(pages.len());
     let mut annotations = Vec::new();
     for (page, page_id) in pages.values().copied().enumerate() {
+        if !progress(page, pages.len()) {
+            return Err("Cancelled".into());
+        }
         let page_box = page_box(doc, page_id).unwrap_or(PdfRect::new(0.0, 0.0, 0.0, 0.0));
         let box_key = format!(
             "{:08x},{:08x},{:08x},{:08x}",

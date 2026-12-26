@@ -560,10 +560,9 @@ pub enum Msg {
     },
     /// Request another PDF through the parented merge chooser.
     RequestMergePdf,
-    /// `Merge PDF` — commit the merge of the typed path.
-    MergePdf,
-    /// The merge-path field text changed.
-    MergePathChanged(String),
+    MergeProgress(std::sync::Weak<()>, f32),
+    MergeScanned(std::sync::Weak<()>, Result<(usize, String), String>),
+    CancelMerge,
     /// Any exit reported by the framework confirm dialog presenting a
     /// [`crate::model::PendingPageAction`].
     PageConfirmEvent(enzui_iced_widgets::confirm_dialog::ConfirmDialogEvent),

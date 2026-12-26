@@ -123,7 +123,8 @@ impl Model {
             metadata_baseline: PdfMetadata::default(),
             metadata_save_failure: None,
             properties: DocProperties::default(),
-            merge_path: String::new(),
+            merge_pick: None,
+            merge_scan: None,
             undo_stack: UndoStack::new(),
             zoom: crate::viewport::Zoom::default(),
             page_view_mode: crate::viewport::PageViewMode::default(),
@@ -232,6 +233,8 @@ impl Model {
     /// current. Past [`DOCUMENT_LOAD_ATTEMPT_EXHAUSTED`], which
     /// [`Self::admits_document_load`] never admits, loads stop landing.
     pub fn renew_document_load_attempt(&mut self) {
+        self.merge_pick = None;
+        self.merge_scan = None;
         self.document_load_attempt = self.document_load_attempt.saturating_add(1);
     }
 
@@ -439,7 +442,6 @@ impl Model {
         self.metadata_baseline = PdfMetadata::default();
         self.metadata_save_failure = None;
         self.properties = DocProperties::default();
-        self.merge_path.clear();
         // Zoom and rotation are per-document view state: carrying a 300% zoom
         // and a 90° turn into the next book would open it sideways.
         self.zoom = crate::viewport::Zoom::default();

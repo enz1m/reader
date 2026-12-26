@@ -75,13 +75,37 @@ fn write_single_page_pdf(path: &std::path::Path) {
 #[test]
 fn publication_rejects_substituted_sources_and_existing_destinations() {
     {
+        use enzui_iced_core::portal::op::{FileResult, FileUri};
+        use enzui_iced_widgets::file_chooser::PortalOutcome;
+        let dir = tmpdir("merge-picker");
+        let (mut app, source) = app_in_arranger(&dir);
+        app.main_window = Some(iced::window::Id::unique());
+        let _ = app.update(Msg::RequestMergePdf);
+        let target = crate::picker::PickerTarget::MergePdf(app.model.merge_pick.unwrap());
+        let _ = app.update(Msg::OpenPath(fixture()));
+        app.model.overlay = Some(Overlay::PageArranger);
+        let result = FileResult {
+            uris: vec![FileUri::new(format!("file://{}", source.display()))],
+        };
+        let task = app.finish_pick(target, PortalOutcome::Completed(result));
+        assert!(drain_task(task).is_empty());
+        assert!(app.model.merge_scan.is_none());
+    }
+    {
         let dir = tmpdir("merge-substituted");
         let (mut app, source) = app_in_arranger(&dir);
         let appendix = dir.join("appendix.pdf");
         std::fs::copy(fixture(), &appendix).unwrap();
 
-        let _ = app.update(Msg::MergePathChanged(appendix.display().to_string()));
-        let _ = app.update(Msg::MergePdf);
+        let scan = app.merge_pdf(appendix.clone());
+        let _ = app.update(Msg::CancelMerge);
+        for completion in drain_task(scan) {
+            let _ = app.update(completion);
+        }
+        assert_eq!(app.model.arrangement.len(), 5);
+        for completion in drain_task(app.merge_pdf(appendix.clone())) {
+            let _ = app.update(completion);
+        }
         assert_eq!(app.model.arrangement.len(), 10, "5 original + 5 merged");
         let recorded_identity = match &app.model.arrangement.entries()[5].source {
             PageSource::Merged {

@@ -239,21 +239,59 @@ impl App {
         }
     }
 
-    pub(crate) fn merge_pdf(&mut self) {
-        let raw = self.model.merge_path.trim().to_string();
-        if raw.is_empty() {
+    pub(crate) fn merge_pdf(&mut self, path: PathBuf) -> Task<Msg> {
+        if self.model.merge_scan.is_some()
+            || self.model.arrangement_publication.is_some()
+            || self.model.overlay != Some(model::Overlay::PageArranger)
+        {
+            return Task::none();
+        }
+        if path.as_os_str().is_empty() {
             self.model.refuse("Choose a PDF to append.");
-            return;
+            return Task::none();
         }
-        let path = PathBuf::from(&raw);
+        // Only the open arranger owns the scan. Cancelling or switching books
+        // retires both queued messages and the worker at its next page.
+        let owner = std::sync::Arc::new(());
+        let job = std::sync::Arc::downgrade(&owner);
+        self.model.merge_scan = Some(model::MergeScan {
+            owner,
+            path: path.clone(),
+            progress: 0.0,
+        });
+        let (sender, updates) = iced::futures::channel::mpsc::unbounded();
+        let worker = job.clone();
+        let scan = self
+            .dispatch_blocking(move || {
+                if worker.strong_count() == 0 {
+                    return Err("Cancelled".into());
+                }
+                let mut last = 0;
+                plumbing::pdf_ops::scan_merge(&path, |page, total| {
+                    let percent = page * 100 / total;
+                    if percent > last {
+                        last = percent;
+                        let _ = sender.unbounded_send(Msg::MergeProgress(
+                            worker.clone(),
+                            percent as f32 / 100.0,
+                        ));
+                    }
+                    worker.strong_count() != 0
+                })
+            })
+            .map(move |result| {
+                Msg::MergeScanned(
+                    job.clone(),
+                    result.unwrap_or_else(|error| Err(error.to_string())),
+                )
+            });
+        Task::batch([Task::stream(updates), scan])
+    }
+
+    pub(crate) fn finish_merge(&mut self, path: PathBuf, result: Result<(usize, String), String>) {
         let name = crate::user_copy::path_name(&path);
-        if !path.is_file() {
-            self.model.refuse(format!("File missing: {name}"));
-            return;
-        }
-        // Read count and identity together so a replacement cannot mix two documents.
-        let snapshot = match plumbing::pdf_ops::read_document_annotations(&path) {
-            Ok(snapshot) => snapshot,
+        let (count, identity) = match result {
+            Ok(pair) => pair,
             Err(diagnostic) => {
                 eprintln!(
                     "enzim-reader merged PDF identity failure: path={path:?} diagnostic={diagnostic:?}"
@@ -263,15 +301,11 @@ impl App {
                 return;
             }
         };
-        let count = snapshot.pages.len();
         if count == 0 {
             self.model.refuse(format!("{name} has no pages."));
             return;
         }
-        let identity = snapshot.document_fingerprint;
         let source = path.to_string_lossy().into_owned();
-        // Refuse a duplicate merge source before retention: `publish_arrangement` would
-        // collapse ordered duplicates and the intent is ambiguous.
         let already_merged = self.model.arrangement.entries().iter().any(|entry| {
             matches!(
                 &entry.source,
@@ -295,7 +329,6 @@ impl App {
         });
         self.model
             .announce(format!("Merged {count} pages from {name}"));
-        self.model.merge_path.clear();
     }
 
     pub(crate) fn begin_arrangement_publication(&mut self, destination: PathBuf) -> Task<Msg> {

@@ -225,25 +225,14 @@ impl App {
         if self.model.arrangement_publication.is_some() {
             return Task::none();
         }
-        // Choose the PDF in the file chooser; its path then merges the same
-        // way a typed one did.
+        let generation = self.next_pick_generation;
+        self.next_pick_generation = generation.wrapping_add(1);
+        self.model.merge_pick = Some(generation);
+        let target = crate::picker::PickerTarget::MergePdf(generation);
         if let Some(window) = self.main_window {
-            return self.begin_parented_pick(crate::picker::PickerTarget::MergePdf, window);
+            return self.begin_parented_pick(target, window);
         }
-        self.open_pick_unparented(crate::picker::PickerTarget::MergePdf)
-    }
-
-    pub(crate) fn batch5_merge_path_changed(&mut self, text: String) -> Task<Msg> {
-        self.model.merge_path = text;
-        Task::none()
-    }
-
-    pub(crate) fn batch5_merge_pdf(&mut self) -> Task<Msg> {
-        if self.model.arrangement_publication.is_some() {
-            return Task::none();
-        }
-        self.merge_pdf();
-        Task::none()
+        self.open_pick_unparented(target)
     }
 
     pub(crate) fn batch5_page_confirm_event(
