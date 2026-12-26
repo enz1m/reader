@@ -410,6 +410,11 @@ impl App {
             }
             Msg::DismissError => self.batch3_dismiss_error(),
             Msg::DismissPickerFailure => self.batch3_dismiss_picker_failure(),
+            Msg::ShowDocumentName => {
+                let name = crate::view::states::document_name(&self.model);
+                self.model.announce(name);
+                Task::none()
+            }
             Msg::DismissReadOnlyNotice => {
                 self.model.read_only_notice = false;
                 Task::none()

@@ -283,6 +283,8 @@ pub enum Msg {
     DismissError,
     DismissPickerFailure,
     DismissReadOnlyNotice,
+    /// Show the open document's whole name (a phone's bar may have shortened it)
+    ShowDocumentName,
     /// Choose where a copy of the read-only PDF goes; the copy is then opened.
     SaveEditableCopy,
     EditableCopyWritten {

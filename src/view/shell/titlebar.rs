@@ -33,28 +33,15 @@ pub(crate) fn titlebar<'a>(
         bar = bar.title(crate::actions::translated_label("Library"));
     }
 
-    // a phone's library is the app's main screen: its large title, as the other apps'
-    if model.screen == Screen::Library && enzui_iced_widgets::phone::is_phone() {
-        bar = bar.title("Library").phone_large_title(true);
-    }
-
     if is_reading {
         let name = super::super::states::document_name(model);
         if enzui_iced_widgets::phone::is_phone() {
-            // Give the document name the full fluid slot beside the two trailing icons
-            // instead of the narrow default title share.
+            // a name too long for the bar: a tap on it shows all of it
             bar = bar
-                .push(
-                    enz_text(name)
-                        .size(TextSize::Headline)
-                        .weight(iced::font::Weight::Semibold)
-                        .single_line_elided()
-                        .full_width(),
-                )
-                .fluid_content(120.0);
-        } else {
-            bar = bar.title(name);
+                .file_name_title(true)
+                .on_title_press(Msg::ShowDocumentName);
         }
+        bar = bar.title(name);
         if window_width >= 520.0 {
             bar = bar.center(
                 enz_text(indicator_text(model))

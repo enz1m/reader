@@ -67,6 +67,7 @@ impl enzui_iced_core::crash_report::MessageKind for Msg {
             Self::DismissError => "DismissError",
             Self::DismissPickerFailure => "DismissPickerFailure",
             Self::DismissReadOnlyNotice => "DismissReadOnlyNotice",
+            Self::ShowDocumentName => "ShowDocumentName",
             Self::SaveEditableCopy => "SaveEditableCopy",
             Self::EditableCopyWritten { .. } => "EditableCopyWritten",
             Self::HidePersistenceAlert => "HidePersistenceAlert",
