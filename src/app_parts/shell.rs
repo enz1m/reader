@@ -268,6 +268,11 @@ impl App {
         // `DbusBackend` is not `Send`, so `update` pumps portal replies on this wake; the
         // framework gates it on a live request, so an idle reader holds no wake source.
         let mut recipes = vec![events];
+        if self.model.metadata_saving || self.model.arrangement_publication.is_some() {
+            recipes.push(
+                iced::time::every(std::time::Duration::from_millis(150)).map(|_| Msg::PdfSaveTick),
+            );
+        }
         if let Some(instance) = &self.instance {
             recipes.push(instance.subscription(|_| Msg::InstanceWake));
         }

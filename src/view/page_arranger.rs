@@ -249,7 +249,9 @@ pub fn view<'a>(model: &'a Model, theme: &'a EnzTheme, content_width: f32) -> El
     ]
     .spacing(spacing.xs())
     .align_y(Alignment::Center);
-    let publication_actions: Element<'a, Msg> = if let Some(scan) = &model.merge_scan {
+    let publication_actions: Element<'a, Msg> = if publishing {
+        super::metadata_dialog::save_progress(model)
+    } else if let Some(scan) = &model.merge_scan {
         row![
             enz_text(crate::view::states::LOADING_DOCUMENT).size(TextSize::Caption),
             container(

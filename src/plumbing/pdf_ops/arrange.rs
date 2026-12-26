@@ -113,6 +113,25 @@ pub fn publish_arrangement_with_custody(
     destination: &Path,
     custody_slot: Option<ArrangementUncertainSlot>,
 ) -> Result<ArrangementPublication, PdfWriteError> {
+    publish_with_progress(
+        original,
+        expected_original_fingerprint,
+        entries,
+        destination,
+        custody_slot,
+        &SaveProgress::default(),
+    )
+}
+
+pub(crate) fn publish_with_progress(
+    original: &Path,
+    expected_original_fingerprint: &str,
+    entries: &[crate::pages::PageEntry],
+    destination: &Path,
+    custody_slot: Option<ArrangementUncertainSlot>,
+    progress: &SaveProgress,
+) -> Result<ArrangementPublication, PdfWriteError> {
+    progress.advance(5)?;
     if entries.is_empty() {
         return Err(arrangement_error("a PDF must contain at least one page"));
     }
@@ -150,7 +169,9 @@ pub fn publish_arrangement_with_custody(
     let mut original_info = None;
     let mut original_catalog = None;
     let mut original_authority: Option<DocumentAuthority> = None;
-    for (path, expected_fingerprint) in specifications {
+    let source_count = specifications.len();
+    for (number, (path, expected_fingerprint)) in specifications.into_iter().enumerate() {
+        progress.advance(5 + (45 * number / source_count) as u8)?;
         let SourceAuthority {
             authority,
             bytes: _admission_bytes,
@@ -170,6 +191,7 @@ pub fn publish_arrangement_with_custody(
                 path.display()
             )));
         }
+        progress.advance(10 + (45 * number / source_count) as u8)?;
         let pages_before = document.get_pages();
         for entry in entries {
             let (entry_path, index) = source_for_entry(entry, original);
@@ -209,6 +231,7 @@ pub fn publish_arrangement_with_custody(
         sources.push(ArrangementSource { path, pages });
     }
 
+    progress.advance(55)?;
     let mut ordered_page_ids = Vec::with_capacity(entries.len());
     for entry in entries {
         let (path, index) = source_for_entry(entry, original);
@@ -269,6 +292,7 @@ pub fn publish_arrangement_with_custody(
     output.prune_objects();
     output.renumber_objects();
 
+    progress.advance(70)?;
     let serialized = serialize_document_bounded(&mut output, "arrangement publication")?;
     drop(output);
 
@@ -276,6 +300,7 @@ pub fn publish_arrangement_with_custody(
     // [`DocumentAuthority::create_new`]: atomic, strictly no-clobber, and returning the
     // retained inode, so an existing file is a typed refusal. Overwriting an existing
     // destination goes through [`DocumentAuthority::open_existing`] instead.
+    progress.advance(SaveProgress::COMMIT)?;
     let reopened_bytes = if destination == original {
         let Some(mut authority) = original_authority else {
             return Err(arrangement_error(

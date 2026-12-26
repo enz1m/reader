@@ -164,7 +164,14 @@ fn signed_metadata_changes_only_reach_a_new_copy() {
             .unwrap_err()
             .requires_metadata_copy()
     );
-    let saved = pdf_ops::save_metadata(&source, &meta, Default::default(), Some(&copy)).unwrap();
+    let saved = pdf_ops::save_metadata(
+        &source,
+        &meta,
+        Default::default(),
+        Some(&copy),
+        &Default::default(),
+    )
+    .unwrap();
     assert_eq!(saved.title, meta.title);
     assert_eq!(std::fs::read(source).unwrap(), signed);
 }

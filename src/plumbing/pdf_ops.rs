@@ -189,6 +189,7 @@ use annotations::{
 pub(crate) use annotations::{
     annotation_fingerprint, highlight_rgb, scan_merge, snapshot_from_document, text_fingerprint,
 };
+pub(crate) use arrange::publish_with_progress;
 pub use arrange::{
     ArrangementPublication, extract_destination, extract_pages, publish_arrangement,
     publish_arrangement_with_custody, split_pdf_with_custody,
@@ -213,6 +214,49 @@ pub use write::{
     write_metadata_with_date_removal,
 };
 pub(crate) use write::{clear_metadata_to, save_metadata};
+
+#[derive(Clone, Debug, Default)]
+pub(crate) struct SaveProgress(Arc<std::sync::atomic::AtomicU8>);
+
+impl SaveProgress {
+    const COMMIT: u8 = 85;
+    const CANCELLED: u8 = u8::MAX;
+
+    // Cancel and publication must never both win. Once publication starts,
+    // the worker must finish the retained-file verification and report it.
+    fn advance(&self, percent: u8) -> Result<(), PdfWriteError> {
+        use std::sync::atomic::Ordering::Relaxed;
+        if self.0.fetch_max(percent, Relaxed) == Self::CANCELLED {
+            return Err(PdfWriteError::from("Cancelled".to_owned()));
+        }
+        Ok(())
+    }
+
+    pub(crate) fn cancel(&self) {
+        use std::sync::atomic::Ordering::Relaxed;
+        let mut current = self.percent();
+        while current < Self::COMMIT {
+            match self
+                .0
+                .compare_exchange(current, Self::CANCELLED, Relaxed, Relaxed)
+            {
+                Ok(_) => return,
+                Err(updated) => current = updated,
+            }
+        }
+    }
+
+    pub(crate) fn percent(&self) -> u8 {
+        self.0.load(std::sync::atomic::Ordering::Relaxed)
+    }
+
+    pub(crate) fn cancelled(&self) -> bool {
+        self.percent() == Self::CANCELLED
+    }
+    pub(crate) fn can_cancel(&self) -> bool {
+        self.percent() < Self::COMMIT
+    }
+}
 use write::{
     conditional_replace_authority, create_new_bytes, read_retained_bytes, save_document,
     serialize_document_bounded,

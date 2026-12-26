@@ -122,6 +122,7 @@ impl Model {
             metadata: PdfMetadata::default(),
             metadata_baseline: PdfMetadata::default(),
             metadata_saving: false,
+            pdf_save: Default::default(),
             metadata_save_failure: None,
             properties: DocProperties::default(),
             merge_pick: None,

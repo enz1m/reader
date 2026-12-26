@@ -649,6 +649,16 @@ impl App {
                 self.model.reset_metadata_date_ui();
                 Task::none()
             }
+            Msg::CancelPdfSave => {
+                self.model.pdf_save.cancel();
+                Task::none()
+            }
+            Msg::PdfSaveTick => Task::none(),
+            Msg::MetadataCopySaved(result) => self.finish_metadata_copy(result),
+            Msg::MetadataCleared(result) => {
+                self.finish_clear_metadata(result);
+                self.check_close_drain_completion()
+            }
             Msg::SaveMetadata => self.save_metadata(Default::default()),
             Msg::MetadataSaved {
                 path,

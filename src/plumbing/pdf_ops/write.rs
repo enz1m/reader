@@ -158,7 +158,13 @@ pub fn write_metadata_with_date_removal(
     meta: &PdfMetadata,
     confirmed_removal: MetadataDateRemoval,
 ) -> Result<PdfMetadata, PdfWriteError> {
-    save_metadata(path, meta, confirmed_removal, None)
+    save_metadata(
+        path,
+        meta,
+        confirmed_removal,
+        None,
+        &SaveProgress::default(),
+    )
 }
 
 pub(crate) fn save_metadata(
@@ -166,7 +172,9 @@ pub(crate) fn save_metadata(
     meta: &PdfMetadata,
     confirmed_removal: MetadataDateRemoval,
     copy: Option<&Path>,
+    progress: &SaveProgress,
 ) -> Result<PdfMetadata, PdfWriteError> {
+    progress.advance(5)?;
     validate_date_write(
         &meta.creation_date,
         MetadataField::CreationDate,
@@ -219,8 +227,10 @@ pub(crate) fn save_metadata(
         &meta.modification_date,
         confirmed_removal,
     );
+    progress.advance(50)?;
     let serialized = serialize_document_bounded(&mut doc, "metadata write")?;
     drop(doc);
+    progress.advance(SaveProgress::COMMIT)?;
     if let Some(destination) = copy {
         authority = create_new_bytes(destination, &serialized, None)?;
     } else {
@@ -528,7 +538,7 @@ fn verify_metadata_write(
 /// Unlike writing blank fields, this leaves no metadata key at all. The reopen check reads
 /// the retained rotated bytes and refuses if `/Info` reappears.
 pub fn clear_metadata(path: &Path) -> Result<(), PdfWriteError> {
-    clear_metadata_to(path, None)
+    clear_metadata_to(path, None, &SaveProgress::default())
 }
 
 fn require_copy_if_signed(doc: &Document, copy: Option<&Path>) -> Result<(), PdfWriteError> {
@@ -547,7 +557,12 @@ fn require_copy_if_signed(doc: &Document, copy: Option<&Path>) -> Result<(), Pdf
     Ok(())
 }
 
-pub(crate) fn clear_metadata_to(path: &Path, copy: Option<&Path>) -> Result<(), PdfWriteError> {
+pub(crate) fn clear_metadata_to(
+    path: &Path,
+    copy: Option<&Path>,
+    progress: &SaveProgress,
+) -> Result<(), PdfWriteError> {
+    progress.advance(5)?;
     let SourceAuthority {
         mut authority,
         bytes: _admission_bytes,
@@ -564,8 +579,10 @@ pub(crate) fn clear_metadata_to(path: &Path, copy: Option<&Path>) -> Result<(), 
         doc.objects.remove(&id);
     }
     doc.trailer.remove(b"Info");
+    progress.advance(50)?;
     let serialized = serialize_document_bounded(&mut doc, "clear metadata")?;
     drop(doc);
+    progress.advance(SaveProgress::COMMIT)?;
     if let Some(destination) = copy {
         authority = create_new_bytes(destination, &serialized, None)?;
     } else {

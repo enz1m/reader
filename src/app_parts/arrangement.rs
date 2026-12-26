@@ -35,10 +35,10 @@ impl App {
             return Task::none();
         };
         let draft = self.model.metadata.clone();
-        self.model.metadata_saving = true;
+        let progress = self.start_metadata_write();
         let source = path.clone();
         self.dispatch_blocking(move || {
-            plumbing::pdf_ops::write_metadata_with_date_removal(&source, &draft, confirmed)
+            plumbing::pdf_ops::save_metadata(&source, &draft, confirmed, None, &progress)
         })
         .map(move |outcome| Msg::MetadataSaved {
             path: path.clone(),
@@ -55,7 +55,9 @@ impl App {
         confirmed: plumbing::pdf_ops::MetadataDateRemoval,
         result: Result<Box<plumbing::pdf_ops::PdfMetadata>, plumbing::pdf_ops::PdfWriteError>,
     ) {
-        self.model.metadata_saving = false;
+        if self.metadata_write_cancelled() {
+            return;
+        }
         match result {
             Ok(reopened) => {
                 self.model.metadata_baseline = *reopened;
@@ -116,6 +118,12 @@ impl App {
             // Checkbox / focus events do not end the presentation.
             return Task::none();
         };
+        if self.model.metadata_saving
+            || self.model.arrangement_publication.is_some()
+            || matches!(self.close_state, CloseState::Draining { .. })
+        {
+            return Task::none();
+        }
         let Some(action) = self.model.pending_page_action.take() else {
             return Task::none();
         };
@@ -139,46 +147,8 @@ impl App {
                 }
                 Task::none()
             }
-            model::PendingPageAction::SaveMetadataCopy(edit) => {
-                let Some(source) = self.model.file_path.as_deref() else {
-                    return Task::none();
-                };
-                for number in 1..=100 {
-                    let suffix = if number == 1 {
-                        "_copy".to_owned()
-                    } else {
-                        format!("_copy_{number}")
-                    };
-                    let copy = crate::picker::beside_with_suffix(source, &suffix);
-                    let result = match edit {
-                        Some(removal) => plumbing::pdf_ops::save_metadata(
-                            source,
-                            &self.model.metadata,
-                            removal,
-                            Some(&copy),
-                        )
-                        .map(|_| ()),
-                        None => plumbing::pdf_ops::clear_metadata_to(source, Some(&copy)),
-                    };
-                    match result {
-                        Ok(()) => return self.open(copy),
-                        Err(error) if error.is_already_exists() => continue,
-                        Err(error) => {
-                            self.report_pdf_write_failure(
-                                crate::user_copy::PdfWriteOperation::SaveMetadata,
-                                error,
-                            );
-                            return Task::none();
-                        }
-                    }
-                }
-                self.model.refuse("A copy with that name already exists.");
-                Task::none()
-            }
-            model::PendingPageAction::ClearMetadata => {
-                self.clear_metadata();
-                Task::none()
-            }
+            model::PendingPageAction::SaveMetadataCopy(edit) => self.save_metadata_copy(edit),
+            model::PendingPageAction::ClearMetadata => self.clear_metadata(),
             model::PendingPageAction::RemoveMetadataDates(removal) => self.save_metadata(removal),
         }
     }
@@ -236,16 +206,108 @@ impl App {
         self.extract_publication_debt = Some(debt);
     }
 
-    pub(crate) fn clear_metadata(&mut self) {
-        let Some(path) = self.model.file_path.clone() else {
-            return;
+    fn start_metadata_write(&mut self) -> plumbing::pdf_ops::SaveProgress {
+        self.model.metadata_saving = true;
+        self.model.pdf_save = Default::default();
+        self.model.pdf_save.clone()
+    }
+
+    fn metadata_write_cancelled(&mut self) -> bool {
+        self.model.metadata_saving = false;
+        if self.model.pdf_save.cancelled() {
+            self.model.announce("Cancelled");
+            return true;
+        }
+        false
+    }
+
+    fn save_metadata_copy(
+        &mut self,
+        edit: Option<plumbing::pdf_ops::MetadataDateRemoval>,
+    ) -> Task<Msg> {
+        let Some(source) = self.model.file_path.clone() else {
+            return Task::none();
         };
-        self.model.metadata_save_failure = None;
-        match plumbing::pdf_ops::clear_metadata(&path) {
+        let progress = self.start_metadata_write();
+        let draft = self.model.metadata.clone();
+        self.dispatch_blocking(move || {
+            for number in 1..=100 {
+                let suffix = if number == 1 {
+                    "_copy".to_owned()
+                } else {
+                    format!("_copy_{number}")
+                };
+                let copy = crate::picker::beside_with_suffix(&source, &suffix);
+                if copy.try_exists().unwrap_or(false) {
+                    continue;
+                }
+                let result = match edit {
+                    Some(removal) => plumbing::pdf_ops::save_metadata(
+                        &source,
+                        &draft,
+                        removal,
+                        Some(&copy),
+                        &progress,
+                    )
+                    .map(|_| ()),
+                    None => plumbing::pdf_ops::clear_metadata_to(&source, Some(&copy), &progress),
+                };
+                match result {
+                    Ok(()) => return Ok(copy),
+                    Err(error) if error.is_already_exists() => continue,
+                    Err(error) => return Err(error),
+                }
+            }
+            Err("A copy with that name already exists.".to_owned().into())
+        })
+        .map(|outcome| {
+            Msg::MetadataCopySaved(outcome.unwrap_or_else(|e| Err(e.to_string().into())))
+        })
+    }
+
+    pub(crate) fn finish_metadata_copy(
+        &mut self,
+        result: Result<PathBuf, plumbing::pdf_ops::PdfWriteError>,
+    ) -> Task<Msg> {
+        if self.metadata_write_cancelled() {
+            return Task::none();
+        }
+        match result {
+            Ok(copy) => self.open(copy),
+            Err(error) => {
+                self.report_pdf_write_failure(
+                    crate::user_copy::PdfWriteOperation::SaveMetadata,
+                    error,
+                );
+                Task::none()
+            }
+        }
+    }
+
+    pub(crate) fn clear_metadata(&mut self) -> Task<Msg> {
+        let Some(path) = self.model.file_path.clone() else {
+            return Task::none();
+        };
+        let progress = self.start_metadata_write();
+        self.dispatch_blocking(move || plumbing::pdf_ops::clear_metadata_to(&path, None, &progress))
+            .map(|outcome| {
+                Msg::MetadataCleared(outcome.unwrap_or_else(|e| Err(e.to_string().into())))
+            })
+    }
+
+    pub(crate) fn finish_clear_metadata(
+        &mut self,
+        result: Result<(), plumbing::pdf_ops::PdfWriteError>,
+    ) {
+        if self.metadata_write_cancelled() {
+            return;
+        }
+        match result {
             Ok(()) => {
                 self.model.metadata = plumbing::pdf_ops::PdfMetadata::default();
                 self.model.metadata_baseline = plumbing::pdf_ops::PdfMetadata::default();
                 self.model.error = None;
+                self.model.metadata_save_failure = None;
                 self.model.announce("Metadata cleared");
             }
             Err(error) if error.requires_metadata_copy() => {
@@ -391,25 +453,26 @@ impl App {
             destination: destination.clone(),
             arrangement: arrangement.clone(),
         });
-        self.model.arrangement_publish_failure = None;
-        self.model.error = None;
 
         // Retain the new output's authority until Save As settles.
         let custody_slot: crate::plumbing::pdf_ops::ArrangementUncertainSlot =
             std::sync::Arc::new(std::sync::Mutex::new(None));
         self.arrangement_publication_slot = Some(std::sync::Arc::clone(&custody_slot));
 
+        self.model.pdf_save = Default::default();
+        let progress = self.model.pdf_save.clone();
         let task_source = source.clone();
         let task_destination = destination.clone();
         let task_arrangement = arrangement.clone();
         let worker_slot = std::sync::Arc::clone(&custody_slot);
         self.dispatch_blocking(move || {
-            plumbing::pdf_ops::publish_arrangement_with_custody(
+            plumbing::pdf_ops::publish_with_progress(
                 &task_source,
                 &expected_fingerprint,
                 task_arrangement.entries(),
                 &task_destination,
                 Some(worker_slot),
+                &progress,
             )
         })
         .map(move |worker_result| Msg::PageArrangementPublished {
@@ -478,6 +541,10 @@ impl App {
         }
         self.model.arrangement_publication = None;
 
+        if self.model.pdf_save.cancelled() {
+            self.model.announce("Cancelled");
+            return Task::none();
+        }
         let publication = match result {
             Ok(publication) => publication,
             Err(error) => {
@@ -537,6 +604,7 @@ impl App {
         self.model.file_path = Some(destination.clone());
         self.save_annotations();
         self.model.arrangement_publish_failure = None;
+        self.model.error = None;
         self.model.announce(format!(
             "Saved {} pages to {}",
             publication.page_count,
