@@ -39,6 +39,7 @@ pub(crate) fn titlebar<'a>(
             // a name too long for the bar: a tap on it shows all of it
             bar = bar
                 .file_name_title(true)
+                .fluid_content(0.0)
                 .on_title_press(Msg::ShowDocumentName);
         }
         bar = bar.title(name);
