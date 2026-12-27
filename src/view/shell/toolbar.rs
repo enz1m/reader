@@ -440,8 +440,18 @@ pub(crate) fn toolbar_actions<'a>(
     }
 
     // Open is pinned last on desktop and on phone Library; while reading on a phone,
-    // tuck it into the overflow menu so the document title has room.
+    // tuck it and Library into the overflow menu so the document title has room.
     if enzui_iced_widgets::phone::is_phone() && model.screen == Screen::Reading {
+        items.push(metadata_action(
+            Descriptor::new("reader.library").always_overflow(),
+            "reader.library",
+            "Browse library",
+            "book-open",
+            "document",
+            Msg::GoLibrary,
+            true,
+            move || icon_button("book-open", Msg::GoLibrary, "Browse library", None),
+        ));
         items.push(metadata_action(
             Descriptor::new("reader.file.open").always_overflow(),
             "reader.file.open",

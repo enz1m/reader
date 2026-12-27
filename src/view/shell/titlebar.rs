@@ -21,7 +21,9 @@ pub(crate) fn titlebar<'a>(
         .action_overflow_trigger_id(super::super::widgets::toolbar_overflow_trigger_id())
         .overflow_open(model.toolbar_overflow_open);
 
-    if model.screen != Screen::Library {
+    // (reading on a phone it is in the menu: the name needs the room)
+    let phone = enzui_iced_widgets::phone::is_phone();
+    if model.screen != Screen::Library && !(is_reading && phone) {
         bar = bar.leading(super::super::widgets::icon_button_with_id(
             "book-open",
             Msg::GoLibrary,
@@ -35,7 +37,7 @@ pub(crate) fn titlebar<'a>(
 
     if is_reading {
         let name = super::super::states::document_name(model);
-        if enzui_iced_widgets::phone::is_phone() {
+        if phone {
             // a name too long for the bar: a tap on it shows all of it
             bar = bar
                 .file_name_title(true)

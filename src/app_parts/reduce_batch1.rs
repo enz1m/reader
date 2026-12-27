@@ -285,7 +285,7 @@ impl App {
             }
             Err(_) => self
                 .model
-                .refuse("Native PDF annotations could not be loaded."),
+                .refuse("Notes and highlights in this PDF can’t be shown."),
         }
         Task::none()
     }
