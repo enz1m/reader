@@ -151,7 +151,6 @@ pub fn view<'a>(model: &'a Model, theme: &'a EnzTheme, content_width: f32) -> El
         enz_toolbar_icon("x", Msg::ClosePageArranger)
             .id(iced::widget::Id::new("reader.arranger.exit"))
             .aria_label(EXIT_LABEL)
-            .tooltip("")
             .into_element()
     } else {
         enz_button(EXIT_LABEL, Msg::ClosePageArranger)
@@ -395,7 +394,6 @@ fn selection_icon<'a>(
             label,
         ))
         .aria_label(label)
-        .tooltip(super::widgets::hint(icon, label))
         .enabled(enabled)
         .into_element()
 }

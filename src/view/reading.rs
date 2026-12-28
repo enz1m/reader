@@ -697,25 +697,21 @@ fn floating_pager<'a>(model: &'a Model, theme: &'a EnzTheme) -> Element<'a, Msg>
     let first = enz_toolbar_icon("chevrons-left", Msg::GoToPage(0))
         .id(iced::widget::Id::new("reader.page.first"))
         .aria_label("First page")
-        .tooltip("")
         .enabled(current > 1)
         .into_element();
     let last = enz_toolbar_icon("chevrons-right", Msg::GoToPage(count.saturating_sub(1)))
         .id(iced::widget::Id::new("reader.page.last"))
         .aria_label("Last page")
-        .tooltip("")
         .enabled(current < count)
         .into_element();
     let previous = enz_toolbar_icon("chevron-left", Msg::PrevPage)
         .id(iced::widget::Id::new("reader.page.previous"))
         .aria_label("Previous page")
-        .tooltip("")
         .enabled(current > 1)
         .into_element();
     let next = enz_toolbar_icon("chevron-right", Msg::NextPage)
         .id(iced::widget::Id::new("reader.page.next"))
         .aria_label("Next page")
-        .tooltip("")
         .enabled(current < count)
         .into_element();
     let field = container(
