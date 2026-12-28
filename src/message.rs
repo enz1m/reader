@@ -20,6 +20,7 @@ pub enum LoadOutcome {
     Pages {
         pages: Vec<PageBitmap>,
         total_pages: usize,
+        author: String,
         /// The extent of every page of the document, `total_pages` long.
         extents: Vec<crate::raster::PageExtent>,
         /// The selectable text of each rendered page, parallel to `pages`, from the same

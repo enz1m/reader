@@ -33,6 +33,7 @@ fn open_pdf(label: &str) -> (App, std::path::PathBuf, std::path::PathBuf) {
         render.total_pages,
         render.extents,
         render.text,
+        render.author,
     );
     let scan = app.request_native_pdf_annotations();
     for message in crate::app::drain_task(scan) {
@@ -140,6 +141,7 @@ fn native_highlights_preserve_source_coordinates_and_survive_reopen() {
             render.total_pages,
             render.extents,
             render.text,
+            render.author,
         );
         let scan = app.request_native_pdf_annotations();
         for message in crate::app::drain_task(scan) {

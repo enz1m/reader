@@ -118,6 +118,7 @@ fn pdf_and_epub_restore_the_persisted_reading_position() {
             outcome: LoadOutcome::Pages {
                 pages: page_bitmaps(3),
                 total_pages: 3,
+                author: String::new(),
                 extents: vec![
                     crate::raster::PageExtent {
                         width: 1,

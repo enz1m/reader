@@ -138,10 +138,12 @@ impl App {
                 total_pages,
                 extents,
                 text,
+                author,
             } => {
                 self.complete_reopen_carryover(&path);
                 self.reuse_existing_library_entry(&path);
-                let allocations = self.finish_pages(path, pages, total_pages, extents, text);
+                let allocations =
+                    self.finish_pages(path, pages, total_pages, extents, text, author);
                 Task::batch([
                     allocations,
                     self.restored_position_task(),

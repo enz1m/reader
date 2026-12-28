@@ -233,6 +233,7 @@ fn load_document_blocking(path: PathBuf, format: Format) -> LoadOutcome {
             Ok(render) => LoadOutcome::Pages {
                 pages: render.pages,
                 total_pages: render.total_pages,
+                author: render.author,
                 extents: render.extents,
                 text: render.text,
             },
@@ -251,6 +252,7 @@ fn unlock_pdf_blocking(path: PathBuf, password: String) -> LoadOutcome {
         Ok(render) => LoadOutcome::Pages {
             pages: render.pages,
             total_pages: render.total_pages,
+            author: render.author,
             extents: render.extents,
             text: render.text,
         },

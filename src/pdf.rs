@@ -169,6 +169,8 @@ pub fn render_page_thumbnails(
 pub struct PdfRender {
     pub pages: Vec<PageBitmap>,
     pub total_pages: usize,
+    /// The author from the PDF document information.
+    pub author: String,
     /// The on-screen extent of every page in raster device pixels, in document order, so
     /// a page's scroll offset does not move when it rasterises.
     pub extents: Vec<PageExtent>,
@@ -638,6 +640,10 @@ pub fn render_pages(
         Ok(PdfRender {
             pages,
             total_pages,
+            author: doc
+                .author()
+                .map(|author| author.trim().to_owned())
+                .unwrap_or_default(),
             extents,
             text,
         })

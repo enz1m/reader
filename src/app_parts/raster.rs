@@ -125,10 +125,11 @@ impl App {
         total_pages: usize,
         extents: Vec<crate::raster::PageExtent>,
         text: Vec<crate::pdf::PdfPageText>,
+        author: String,
     ) -> Task<Msg> {
         self.model.format = Format::Pdf;
         self.model.cbz_entries = std::sync::Arc::new(Vec::new());
-        self.finish_page_document(path, pages, total_pages, extents, text, "pdf")
+        self.finish_page_document(path, pages, total_pages, extents, text, author)
     }
 
     pub(crate) fn finish_cbz(
@@ -143,18 +144,30 @@ impl App {
             self.model.sidebar_tab = model::SidebarTab::Bookmarks;
         }
         self.model.cbz_entries = std::sync::Arc::new(load.entries);
-        self.finish_page_document(path, load.pages, total_pages, extents, Vec::new(), "cbz")
+        self.finish_page_document(
+            path,
+            load.pages,
+            total_pages,
+            extents,
+            Vec::new(),
+            String::new(),
+        )
     }
 
-    pub(crate) fn finish_page_document(
+    fn finish_page_document(
         &mut self,
         path: PathBuf,
         pages: Vec<message::PageBitmap>,
         total_pages: usize,
         extents: Vec<crate::raster::PageExtent>,
         text: Vec<crate::pdf::PdfPageText>,
-        format_id: &str,
+        author: String,
     ) -> Task<Msg> {
+        let format_id = if self.model.format == Format::Pdf {
+            "pdf"
+        } else {
+            "cbz"
+        };
         // A fresh document starts with no selection, so the previous book's rectangle can
         // never arm this book's writer.
         self.model.pdf_selection = None;
@@ -228,8 +241,15 @@ impl App {
         }
 
         if self.model.pending_position_restore.is_none() {
-            let title = self.model.file_name.clone();
-            self.persist_progress(&path, title, String::new(), format_id);
+            self.persist_progress(&path, self.model.file_name.clone(), author, format_id);
+        } else if let Some(record) = std::sync::Arc::make_mut(&mut self.model.app_state)
+            .files
+            .get_mut(&key)
+            && record.author != author
+        {
+            record.author = author;
+            self.library_state_revision = self.library_state_revision.saturating_add(1);
+            self.progress_dirty = true;
         }
         allocations
     }

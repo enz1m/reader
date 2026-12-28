@@ -242,6 +242,7 @@ impl App {
                 total_pages,
                 extents,
                 text,
+                author,
             } => {
                 // The session key survives the reset below; later bands reopen the file.
                 let session_key = self.model.pdf_password.clone();
@@ -257,7 +258,7 @@ impl App {
                 self.model.session_start_secs = persistence::now_unix_secs();
                 self.model.pdf_password = session_key;
                 let allocations =
-                    self.finish_pages(path.clone(), pages, total_pages, extents, text);
+                    self.finish_pages(path.clone(), pages, total_pages, extents, text, author);
                 let annotations = self.request_annotations_for_document(&path);
                 let native_annotations = self.request_native_pdf_annotations();
                 let pdf_navigation = self.request_pdf_navigation();
