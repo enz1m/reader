@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.29 — 2026-12-28
+
+- You can view the properties of a recovered PDF. Reader keeps those details read-only.
+
 ## 0.1.28 — 2026-12-28
 
 - See the authors of PDFs in your library.

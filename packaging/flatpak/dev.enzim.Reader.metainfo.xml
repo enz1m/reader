@@ -34,6 +34,9 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.1.29" date="2026-12-28">
+      <description><p>You can view the properties of a recovered PDF. Reader keeps those details read-only.</p></description>
+    </release>
     <release version="0.1.28" date="2026-12-28">
       <description><p>See the authors of PDFs in your library.</p></description>
     </release>
