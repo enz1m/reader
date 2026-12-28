@@ -223,6 +223,10 @@ impl App {
                     self.model.pdf_search_hits.clear();
                     return Task::none();
                 }
+                self.model.pdf_recovered = data.recovered_properties.is_some();
+                if let Some(properties) = data.recovered_properties {
+                    self.model.properties = properties;
+                }
                 self.model.pdf_navigation_error = None;
                 self.model.pdf_navigation_truncated = data.outline_truncated;
                 self.model.pdf_search_truncated = data.text_truncated;

@@ -125,6 +125,7 @@ impl Model {
             pdf_save: Default::default(),
             metadata_save_failure: None,
             properties: DocProperties::default(),
+            pdf_recovered: false,
             merge_pick: None,
             merge_scan: None,
             undo_stack: UndoStack::new(),
@@ -444,6 +445,7 @@ impl Model {
         self.metadata_baseline = PdfMetadata::default();
         self.metadata_save_failure = None;
         self.properties = DocProperties::default();
+        self.pdf_recovered = false;
         // Zoom and rotation are per-document view state: carrying a 300% zoom
         // and a 90° turn into the next book would open it sideways.
         self.zoom = crate::viewport::Zoom::default();

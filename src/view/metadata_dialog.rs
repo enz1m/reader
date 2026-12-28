@@ -212,7 +212,7 @@ pub fn metadata_view<'a>(model: &'a Model, theme: &'a EnzTheme) -> Element<'a, M
 /// Property labels and formatted values in display order.
 pub fn property_rows(model: &Model) -> Vec<(String, String)> {
     let props = &model.properties;
-    vec![
+    let mut rows = vec![
         (translated_label("File name"), model.file_name.clone()),
         (translated_label("Pages"), props.page_count.to_string()),
         (
@@ -220,11 +220,14 @@ pub fn property_rows(model: &Model) -> Vec<(String, String)> {
             format_file_size(props.file_size_bytes),
         ),
         (translated_label("PDF version"), props.pdf_version.clone()),
-        (
+    ];
+    if !model.pdf_recovered || props.is_encrypted {
+        rows.push((
             translated_label("Encrypted"),
             translated_label(if props.is_encrypted { "Yes" } else { "No" }),
-        ),
-    ]
+        ));
+    }
+    rows
 }
 
 /// The read-only `Document Properties` surface.

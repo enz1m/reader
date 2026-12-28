@@ -1,6 +1,7 @@
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
+use super::pdf_ops::DocProperties;
 use lopdf::{Dictionary, Document, Object, ObjectId};
 
 pub const MAX_OUTLINE_ENTRIES: usize = 2_048;
@@ -23,11 +24,25 @@ pub struct PdfNavigationData {
     pub outline: Vec<PdfOutlineEntry>,
     pub outline_truncated: bool,
     pub outline_error: Option<String>,
+    pub recovered_properties: Option<DocProperties>,
 }
 
 pub fn load(path: &Path, password: Option<&str>) -> Result<PdfNavigationData, String> {
     let text = crate::pdf::searchable_page_text(&path.to_string_lossy(), password)?;
-    let (outline, outline_error) = match read_outline(path, password) {
+    let document = Document::load(path);
+    let recovered_properties = document.as_ref().err().and_then(|_| {
+        let (major, minor) = text.pdf_version;
+        Some(DocProperties {
+            page_count: text.page_count,
+            file_size_bytes: path.metadata().ok()?.len(),
+            pdf_version: format!("{major}.{minor}"),
+            is_encrypted: password.is_some(),
+        })
+    });
+    let outline = document
+        .map_err(|error| format!("Could not read PDF outline: {error}"))
+        .and_then(|document| read_outline(document, password));
+    let (outline, outline_error) = match outline {
         Ok(outline) => (outline, None),
         Err(error) => (OutlineResult::default(), Some(error)),
     };
@@ -38,6 +53,7 @@ pub fn load(path: &Path, password: Option<&str>) -> Result<PdfNavigationData, St
         outline: outline.entries,
         outline_truncated: outline.truncated,
         outline_error,
+        recovered_properties,
     })
 }
 
@@ -47,9 +63,7 @@ struct OutlineResult {
     truncated: bool,
 }
 
-fn read_outline(path: &Path, password: Option<&str>) -> Result<OutlineResult, String> {
-    let mut document =
-        Document::load(path).map_err(|error| format!("Could not read PDF outline: {error}"))?;
+fn read_outline(mut document: Document, password: Option<&str>) -> Result<OutlineResult, String> {
     if document.is_encrypted() {
         let Some(password) = password else {
             return Err("The PDF outline is encrypted.".to_string());

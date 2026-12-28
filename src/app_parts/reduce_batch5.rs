@@ -259,6 +259,10 @@ impl App {
             {
                 return crate::overlay_focus::open(&mut self.model, model::Overlay::Metadata);
             }
+            if self.model.pdf_recovered {
+                self.model.refuse("PDF metadata could not be loaded.");
+                return Task::none();
+            }
             match plumbing::pdf_ops::read_metadata(&path) {
                 Ok(meta) => {
                     self.model.metadata_baseline = meta.clone();
@@ -269,7 +273,7 @@ impl App {
                 }
                 Err(diagnostic) => {
                     eprintln!("enzim-reader PDF metadata load failure: diagnostic={diagnostic:?}");
-                    self.model.error = Some("PDF metadata could not be loaded.".into());
+                    self.model.refuse("PDF metadata could not be loaded.");
                 }
             }
         }
@@ -280,6 +284,9 @@ impl App {
         if self.model.metadata_supported()
             && let Some(path) = self.model.file_path.clone()
         {
+            if self.model.pdf_recovered {
+                return crate::overlay_focus::open(&mut self.model, model::Overlay::Properties);
+            }
             match plumbing::pdf_ops::read_properties(&path) {
                 Ok(props) => {
                     self.model.properties = props;
@@ -289,7 +296,7 @@ impl App {
                     eprintln!(
                         "enzim-reader PDF properties load failure: diagnostic={diagnostic:?}"
                     );
-                    self.model.error = Some("PDF properties could not be loaded.".into());
+                    self.model.refuse("PDF properties could not be loaded.");
                 }
             }
         }

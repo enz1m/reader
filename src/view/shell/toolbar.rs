@@ -325,7 +325,7 @@ pub(crate) fn toolbar_actions<'a>(
             "tag",
             "document",
             Msg::OpenMetadata,
-            true,
+            !model.pdf_recovered,
             move || {
                 super::super::widgets::icon_button_with_id(
                     "tag",

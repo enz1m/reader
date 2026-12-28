@@ -345,6 +345,7 @@ pub struct Model {
     pub metadata_save_failure: Option<MetadataSaveFailure>,
     /// Read-only document properties for the `Document Properties` overlay.
     pub properties: DocProperties,
+    pub pdf_recovered: bool,
     pub(crate) merge_pick: Option<u64>,
     pub(crate) merge_scan: Option<MergeScan>,
 

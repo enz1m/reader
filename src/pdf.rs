@@ -453,6 +453,7 @@ pub const MAX_PDF_SEARCH_TEXT_BYTES: usize = 16 * 1024 * 1024;
 
 #[derive(Clone, Debug, Default)]
 pub struct PdfSearchText {
+    pub pdf_version: (u32, u32),
     pub pages: Vec<PdfPageText>,
     pub page_count: usize,
     pub truncated: bool,
@@ -591,6 +592,7 @@ pub fn searchable_page_text(path: &str, password: Option<&str>) -> Result<PdfSea
         }
     }
     Ok(PdfSearchText {
+        pdf_version: doc.pdf_version(),
         pages,
         page_count,
         truncated,
