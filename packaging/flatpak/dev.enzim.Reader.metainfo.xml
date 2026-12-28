@@ -34,6 +34,9 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.1.28" date="2026-12-28">
+      <description><p>See the authors of PDFs in your library.</p></description>
+    </release>
     <release version="0.1.27" date="2026-12-26">
       <description><p>In full screen, the app reaches every edge of the screen.</p></description>
     </release>

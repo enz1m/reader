@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.28 — 2026-12-28
+
+- See the authors of PDFs in your library.
+
 ## 0.1.27 — 2026-12-26
 
 - In full screen, the app reaches every edge of the screen.
