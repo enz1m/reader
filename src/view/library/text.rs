@@ -11,7 +11,11 @@ pub(crate) fn book_author_text(book: &RecentBook) -> String {
     if book.author.is_empty() {
         "Unknown author".to_string()
     } else {
-        book.author.clone()
+        format!(
+            "{}: {}",
+            crate::actions::translated_label("Author"),
+            book.author
+        )
     }
 }
 
