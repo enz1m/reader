@@ -115,6 +115,7 @@ where
     let sender = sender.as_str().trim_start_matches(':').replace('.', "_");
     let path = OwnedObjectPath::try_from(format!("{PORTAL_PATH}/request/{sender}/{handle_token}"))?;
     let proxy = zbus::Proxy::new(bus, PORTAL, path.clone(), REQUEST).await?;
+    let mut owners = proxy.receive_owner_changed().await?;
     let mut replies = proxy.receive_signal("Response").await?;
     let reply = bus
         .call_method(Some(PORTAL), PORTAL_PATH, Some(PRINT), method, args)
@@ -122,9 +123,21 @@ where
     if reply.body().deserialize::<OwnedObjectPath>()? != path {
         return Err("Unexpected print request path".into());
     }
-    let reply = replies
-        .next()
+    let header = reply.header();
+    let owner = header.sender().ok_or("Missing print portal owner")?;
+    // Activation can announce the responding owner before the method returns.
+    let disconnected = async {
+        while let Some(Some(current)) = owners.next().await {
+            if &current != owner {
+                break;
+            }
+        }
+        None
+    };
+    let reply = iced::futures::future::select(replies.next(), std::pin::pin!(disconnected))
         .await
+        .factor_first()
+        .0
         .ok_or("Print request ended without a response")?;
     let (response, results): (u32, Dict) = reply.body().deserialize()?;
     match response {
