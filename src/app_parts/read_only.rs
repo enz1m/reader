@@ -25,7 +25,11 @@ fn write_copy(source: &Path, destination: &Path) -> Result<(), String> {
         let mut staged = tempfile::Builder::new()
             .permissions(std::os::unix::fs::PermissionsExt::from_mode(0o666))
             .tempfile_in(folder)?;
-        std::io::copy(&mut std::fs::File::open(source)?, staged.as_file_mut())?;
+        let mut opened = std::fs::File::open(source)?;
+        // The kernel's SMB client fills what a file gained since its folder was
+        // listed with zeros, unless its name is looked up after opening it.
+        let _ = std::fs::symlink_metadata(source);
+        std::io::copy(&mut opened, staged.as_file_mut())?;
         staged.as_file().sync_all()?;
         staged.persist(destination)?;
         Ok(())
