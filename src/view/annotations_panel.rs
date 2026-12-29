@@ -5,7 +5,7 @@ use enzui_iced_widgets::button::{ButtonKind, ButtonSize, enz_button};
 use enzui_iced_widgets::enz_text::{TextSize, TextTone, enz_text};
 use enzui_iced_widgets::expander::{ExpanderVariant, enz_expander};
 use enzui_iced_widgets::scroll_view::enz_scroll_view;
-use enzui_iced_widgets::sidebar_row::enz_sidebar_row;
+
 use enzui_iced_widgets::text_field::enz_text_field;
 use enzui_iced_widgets::toolbar_icon::enz_toolbar_icon;
 use iced::widget::{column, container, row};
@@ -234,19 +234,64 @@ fn annotation_list<'a>(model: &'a Model, theme: &'a EnzTheme) -> Element<'a, Msg
             } else {
                 ann.text.clone()
             };
-            enz_sidebar_row(primary, Msg::GoToAnnotation(id))
-                .count(meta)
-                .icon(if ann.kind == "highlight" {
-                    "highlighter"
-                } else {
-                    "sticky-note"
-                })
-                .sizing(theme.sizing)
-                .selected(model.selected_annotation == Some(id))
-                .id(crate::context_menu::annotation_row_id(id))
-                .on_context(move |at| Msg::OpenContextMenu(ContextTarget::Annotation(id), at))
-                .context_label(crate::context_menu::annotation_label(id, model))
-                .into_element()
+            let tint = match ann.color.as_str() {
+                "orange" => 0xE8872E,
+                "red" => 0xD9443A,
+                "magenta" => 0xC2409A,
+                "aqua" => 0x1E9FB5,
+                "lime" => 0x5C9E31,
+                _ => 0xC99A00,
+            };
+            let icon = if ann.kind == "highlight" {
+                enzui_iced_widgets::icon::enz_icon("highlighter").tint(iced::Color::from_rgb8(
+                    (tint >> 16) as u8,
+                    (tint >> 8) as u8,
+                    tint as u8,
+                ))
+            } else {
+                enzui_iced_widgets::icon::enz_icon("sticky-note")
+            };
+            let content = row![
+                container(icon.size(16.0).into_element()).padding([2.0, 0.0]),
+                column![
+                    enz_text(primary.clone())
+                        .lines(2)
+                        .size(TextSize::Callout)
+                        .full_width(),
+                    enz_text(
+                        if matches!(
+                            model.pdf_annotation_states.get(&id),
+                            Some(
+                                crate::model::PdfAnnotationState::Unverified
+                                    | crate::model::PdfAnnotationState::Orphaned
+                                    | crate::model::PdfAnnotationState::Conflict
+                                    | crate::model::PdfAnnotationState::VerifiedAfterDocumentChange
+                            )
+                        ) {
+                            meta.clone()
+                        } else {
+                            location_label(model, ann)
+                        }
+                    )
+                    .size(TextSize::Caption)
+                    .tone(TextTone::Muted),
+                ]
+                .spacing(2)
+                .width(Length::Fill),
+            ]
+            .spacing(spacing.sm());
+            enzui_iced_widgets::list_row_surface::enz_list_row_surface(
+                content,
+                Msg::GoToAnnotation(id),
+            )
+            .label(format!("{primary}, {meta}"))
+            .content_height(true)
+            .content_padding(8.0)
+            .selected(model.selected_annotation == Some(id))
+            .id(crate::context_menu::annotation_row_id(id))
+            .on_context(move |at| Msg::OpenContextMenu(ContextTarget::Annotation(id), at))
+            .context_label(crate::context_menu::annotation_label(id, model))
+            .into_element()
         };
 
         col = col.push(row_body);
