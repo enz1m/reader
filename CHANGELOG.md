@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.32 — 2026-12-29
+
+- PDFs you open from a server folder are complete, even when the file has just grown.
+
 ## 0.1.31 — 2026-12-29
 
 - See annotation excerpts above their location and identify highlights by color.

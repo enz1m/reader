@@ -34,6 +34,9 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.1.32" date="2026-12-29">
+      <description><p>PDFs you open from a server folder are complete, even when the file has just grown.</p></description>
+    </release>
     <release version="0.1.31" date="2026-12-29">
       <description><p>See annotation excerpts above their location and identify highlights by color.</p></description>
     </release>
