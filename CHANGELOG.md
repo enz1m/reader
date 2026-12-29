@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.30 — 2026-12-29
+
+- Reader reports a lost connection to the print service and lets you print again.
+
 ## 0.1.29 — 2026-12-28
 
 - You can view the properties of a recovered PDF. Reader keeps those details read-only.

@@ -34,6 +34,9 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.1.30" date="2026-12-29">
+      <description><p>Reader reports a lost connection to the print service and lets you print again.</p></description>
+    </release>
     <release version="0.1.29" date="2026-12-28">
       <description><p>You can view the properties of a recovered PDF. Reader keeps those details read-only.</p></description>
     </release>
