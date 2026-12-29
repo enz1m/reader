@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.31 — 2026-12-29
+
+- See annotation excerpts above their location and identify highlights by color.
+
 ## 0.1.30 — 2026-12-29
 
 - Reader reports a lost connection to the print service and lets you print again.
