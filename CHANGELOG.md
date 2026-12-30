@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.33 — 2026-12-30
+
+- The first window uses your chosen light or dark colors immediately. The app also redraws more reliably with software rendering.
+
 ## 0.1.32 — 2026-12-29
 
 - PDFs you open from a server folder are complete, even when the file has just grown.
