@@ -101,3 +101,7 @@ needed. Keep temporary documents and review artifacts outside version control.
 
 Licensed under [MIT](LICENSE). The interface uses system/theme fonts. The separate
 Great Vibes font used by typed signatures retains its [SIL Open Font License](assets/fonts/OFL.txt).
+
+## Community
+
+Questions, ideas or something to show? Join the [enzimOS forum](https://forum.enzim.dev).
