@@ -382,6 +382,7 @@ pub struct Model {
     // Native PDF annotations and the page identities they were validated
     // against. Absent for EPUB/CBZ and while background import is pending.
     pub(crate) pdf_annotation_snapshot: Option<crate::plumbing::pdf_ops::PdfAnnotationSnapshot>,
+    pub(crate) pdf_annotation_read_failed: bool,
     // Generation of the newest native-annotation scan or local PDF mutation.
     pub(crate) pdf_annotation_generation: u64,
     // Reconciliation result for each sidecar annotation id.

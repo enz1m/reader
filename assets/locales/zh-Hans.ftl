@@ -153,3 +153,4 @@ reader-unsaved-message = 如果不保存，您输入的内容将会丢失。
 
 reader-signed-metadata-title = 此 PDF 已签名
 reader-signed-metadata-question = 更改这些信息会使签名失效。要在原文件所在的文件夹中保存副本吗？
+reader-pdf-notes-unavailable = 无法显示此 PDF 中已有的笔记。文档未更改。

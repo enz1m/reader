@@ -153,3 +153,4 @@ reader-unsaved-message = সংরক্ষণ না করলে আপনি 
 
 reader-signed-metadata-title = এই PDF স্বাক্ষরিত
 reader-signed-metadata-question = এই তথ্য বদলালে স্বাক্ষরটি আর বৈধ থাকবে না। মূল ফাইলের পাশে একটি কপি রাখবেন?
+reader-pdf-notes-unavailable = এই PDF-এর আগের নোটগুলো দেখানো যাচ্ছে না। নথিটি অপরিবর্তিত আছে।

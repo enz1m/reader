@@ -152,3 +152,4 @@ reader-unsaved-message = Si vous ne l’enregistrez pas, votre saisie sera perdu
 
 reader-signed-metadata-title = Ce PDF est signé
 reader-signed-metadata-question = La modification de ces informations invalidera la signature. Enregistrer une copie à côté de l’original ?
+reader-pdf-notes-unavailable = Les notes de ce PDF ne peuvent pas être affichées. Le document reste inchangé.

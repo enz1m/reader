@@ -18,6 +18,8 @@ use crate::model::{Model, Screen};
 pub const EMPTY_NO_DOCUMENT: &str = "Open a document to start adding notes.";
 pub const LOADING_ANNOTATIONS: &str = "Loading annotations…";
 pub const ANNOTATIONS_UNAVAILABLE: &str = "Annotations are unavailable until recovery completes.";
+pub const PDF_NOTES_UNAVAILABLE: &str =
+    "Reader can’t show existing notes in this PDF. The document is unchanged.";
 pub const EMPTY_NO_NOTES: &str =
     "No annotations yet. Select a passage to highlight it or add a note.";
 pub const EMPTY_NO_BOOKMARKS: &str = "No Bookmarks";
@@ -65,6 +67,9 @@ pub fn list_empty_state(model: &Model) -> Option<&'static str> {
         return Some(ANNOTATIONS_UNAVAILABLE);
     }
     if model.annotations.annotations.is_empty() {
+        if model.pdf_annotation_read_failed {
+            return Some(PDF_NOTES_UNAVAILABLE);
+        }
         return Some(EMPTY_NO_NOTES);
     }
     if model.filtered_annotations().is_empty() {
@@ -378,10 +383,14 @@ fn copy_row<'a>(theme: &'a EnzTheme) -> Element<'a, Msg> {
 }
 
 fn empty_state<'a>(message: &'a str, theme: &'a EnzTheme) -> Element<'a, Msg> {
-    container(enz_text(message).size(TextSize::Body).tone(TextTone::Muted))
-        .padding(theme.spacing.lg())
-        .width(Length::Fill)
-        .into()
+    container(
+        enz_text(crate::actions::translated_label(message))
+            .size(TextSize::Body)
+            .tone(TextTone::Muted),
+    )
+    .padding(theme.spacing.lg())
+    .width(Length::Fill)
+    .into()
 }
 
 fn location_label(model: &Model, ann: &crate::plumbing::persistence::Annotation) -> String {

@@ -153,3 +153,4 @@ reader-unsaved-message = Jika tidak disimpan, yang Anda ketik akan hilang.
 
 reader-signed-metadata-title = PDF ini ditandatangani
 reader-signed-metadata-question = Mengubah detail ini akan membatalkan keabsahan tanda tangan. Simpan salinan di folder yang sama?
+reader-pdf-notes-unavailable = Catatan yang ada di PDF ini tidak dapat ditampilkan. Dokumen tidak berubah.

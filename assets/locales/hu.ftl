@@ -152,3 +152,4 @@ reader-unsaved-message = Ha nem menti, a beírt adatok elvesznek.
 
 reader-signed-metadata-title = Ez a PDF alá van írva
 reader-signed-metadata-question = Az adatok módosítása érvényteleníti az aláírást. Menti a másolatot az eredeti mellé?
+reader-pdf-notes-unavailable = A PDF meglévő jegyzetei nem jeleníthetők meg. A dokumentum nem változott.

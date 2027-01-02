@@ -152,3 +152,4 @@ reader-unsaved-message = Wenn Sie es nicht speichern, gehen Ihre Eingaben verlor
 
 reader-signed-metadata-title = Dieses PDF ist signiert
 reader-signed-metadata-question = Wenn du diese Angaben änderst, wird die Signatur ungültig. Eine Kopie neben dem Original speichern?
+reader-pdf-notes-unavailable = Vorhandene Notizen in dieser PDF können nicht angezeigt werden. Das Dokument ist unverändert.

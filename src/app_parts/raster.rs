@@ -172,6 +172,7 @@ impl App {
         // never arm this book's writer.
         self.model.pdf_selection = None;
         self.model.pdf_annotation_snapshot = None;
+        self.model.pdf_annotation_read_failed = false;
         self.model.pdf_annotation_states.clear();
         self.model.pdf_overlay_annotations.clear();
         self.model.selected_annotation = None;

@@ -146,3 +146,18 @@ fn document_navigation_rejects_stale_loads_and_preserves_last_good_progress() {
         assert_eq!(reloaded.files.get(&key), Some(&expected));
     }
 }
+
+#[test]
+fn unreadable_pdf_notes_are_not_reported_as_an_empty_list() {
+    use crate::view::annotations_panel::{PDF_NOTES_UNAVAILABLE, list_empty_state};
+
+    let (mut app, _dir) = sandboxed_app("unreadable-notes");
+    open_and_apply(&mut app, &pdf_b());
+    app.model.annotations_loading = false;
+    let generation = app.model.pdf_annotation_generation;
+    let _ = app.update(Msg::NativePdfAnnotationsLoaded {
+        generation,
+        outcome: Err("missing cross-reference table".into()),
+    });
+    assert_eq!(list_empty_state(&app.model), Some(PDF_NOTES_UNAVAILABLE));
+}

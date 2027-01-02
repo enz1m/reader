@@ -152,3 +152,4 @@ reader-unsaved-message = Si no lo guardas, se perderá lo que has escrito.
 
 reader-signed-metadata-title = Este PDF está firmado
 reader-signed-metadata-question = Cambiar estos datos invalidará la firma. ¿Quieres guardar una copia junto al original?
+reader-pdf-notes-unavailable = No se pueden mostrar las notas de este PDF. El documento no ha cambiado.

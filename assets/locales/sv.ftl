@@ -152,3 +152,4 @@ reader-unsaved-message = Om du inte sparar det går det du har skrivit förlorat
 
 reader-signed-metadata-title = Den här PDF-filen är signerad
 reader-signed-metadata-question = Om du ändrar uppgifterna blir signaturen ogiltig. Vill du spara en kopia bredvid originalet?
+reader-pdf-notes-unavailable = Det går inte att visa befintliga anteckningar i denna PDF. Dokumentet är oförändrat.

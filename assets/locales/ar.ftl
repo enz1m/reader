@@ -114,3 +114,4 @@ reader-unsaved-message = إذا لم تحفظها، فستفقد ما كتبته
 
 reader-signed-metadata-title = ملف PDF هذا موقّع
 reader-signed-metadata-question = سيؤدي تغيير هذه التفاصيل إلى إبطال التوقيع. هل تريد حفظ نسخة بجانب الملف الأصلي؟
+reader-pdf-notes-unavailable = يتعذّر عرض الملاحظات الموجودة في ملف PDF هذا. لم يتغير المستند.

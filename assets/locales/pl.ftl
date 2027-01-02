@@ -152,3 +152,4 @@ reader-unsaved-message = Jeśli go nie zapiszesz, wpisane dane zostaną utracone
 
 reader-signed-metadata-title = Ten PDF jest podpisany
 reader-signed-metadata-question = Zmiana tych danych unieważni podpis. Zapisać kopię obok oryginału?
+reader-pdf-notes-unavailable = Nie można wyświetlić istniejących notatek w tym pliku PDF. Dokument nie został zmieniony.

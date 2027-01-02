@@ -153,3 +153,4 @@ reader-unsaved-message = Если не сохранить, введённые д
 
 reader-signed-metadata-title = Этот PDF подписан
 reader-signed-metadata-question = Если изменить эти сведения, подпись станет недействительной. Сохранить копию рядом с оригиналом?
+reader-pdf-notes-unavailable = Не удалось показать существующие заметки в этом PDF. Документ не изменён.

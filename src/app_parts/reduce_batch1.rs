@@ -277,6 +277,7 @@ impl App {
         {
             return Task::none();
         }
+        self.model.pdf_annotation_read_failed = outcome.is_err();
         match outcome {
             Ok(snapshot) if self.model.annotations_loading => {
                 // Initial load: reconcile runs later against the full state.
@@ -287,9 +288,9 @@ impl App {
                 // only [`Self::retry_pdf_mutation_uncertain`] can, from retained bytes.
                 self.reconcile_native_pdf_annotations(snapshot);
             }
-            Err(_) => self
-                .model
-                .refuse("Native PDF annotations could not be loaded."),
+            Err(_) => self.model.refuse(crate::actions::translated_label(
+                crate::view::annotations_panel::PDF_NOTES_UNAVAILABLE,
+            )),
         }
         Task::none()
     }

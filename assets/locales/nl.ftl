@@ -152,3 +152,4 @@ reader-unsaved-message = Als je het niet opslaat, gaat je invoer verloren.
 
 reader-signed-metadata-title = Deze pdf is ondertekend
 reader-signed-metadata-question = Als je deze gegevens wijzigt, wordt de handtekening ongeldig. Een kopie naast het origineel bewaren?
+reader-pdf-notes-unavailable = Bestaande notities in deze pdf kunnen niet worden getoond. Het document is ongewijzigd.

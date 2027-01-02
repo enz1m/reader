@@ -147,6 +147,7 @@ impl Model {
             epub_geometry_estimate: std::cell::RefCell::new(None),
             metadata_dates: Default::default(),
             pdf_annotation_snapshot: None,
+            pdf_annotation_read_failed: false,
             pdf_annotation_generation: 0,
             pdf_annotation_states: HashMap::new(),
             pdf_overlay_annotations: HashMap::new(),
@@ -402,6 +403,7 @@ impl Model {
         });
         self.revealed_recovery_location = None;
         self.pdf_annotation_snapshot = None;
+        self.pdf_annotation_read_failed = false;
         self.pdf_annotation_generation = self.pdf_annotation_generation.wrapping_add(1);
         self.pdf_annotation_states.clear();
         self.pdf_overlay_annotations.clear();

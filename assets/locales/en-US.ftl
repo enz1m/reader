@@ -153,3 +153,4 @@ reader-unsaved-message = If you don’t save it, what you typed is lost.
 
 reader-signed-metadata-title = This PDF is signed
 reader-signed-metadata-question = Changing these details will invalidate the signature. Save a copy next to the original?
+reader-pdf-notes-unavailable = Reader can’t show existing notes in this PDF. The document is unchanged.

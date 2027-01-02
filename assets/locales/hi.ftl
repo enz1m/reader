@@ -153,3 +153,4 @@ reader-unsaved-message = अगर आप इसे नहीं सहेजत
 
 reader-signed-metadata-title = इस PDF पर हस्ताक्षर हैं
 reader-signed-metadata-question = ये जानकारी बदलने से हस्ताक्षर अमान्य हो जाएँगे। मूल फ़ाइल के साथ एक प्रति सहेजें?
+reader-pdf-notes-unavailable = इस PDF में मौजूदा नोट नहीं दिखाए जा सकते। दस्तावेज़ में कोई बदलाव नहीं हुआ है।
