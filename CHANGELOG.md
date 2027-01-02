@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.35 — 2027-01-02
+
+- Reader tells you when it cannot show notes already in a PDF.
+
 ## 0.1.34 — 2027-01-01
 
 - Menus and controls follow your desktop appearance more closely.
